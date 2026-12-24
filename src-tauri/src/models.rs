@@ -53,6 +53,8 @@ pub struct FlightMetadata {
     pub video_count: i32,
     pub rc_serial: Option<String>,
     pub battery_life: Option<i32>,
+    /// Who flew, as recorded in the log.
+    pub pilot: Option<crate::pilots::PilotDetails>,
 }
 
 /// Flight summary for list display
@@ -82,6 +84,8 @@ pub struct Flight {
     pub video_count: Option<i32>,
     pub rc_serial: Option<String>,
     pub battery_life: Option<i32>,
+    #[serde(default)]
+    pub pilot: Option<crate::pilots::Pilot>,
     #[serde(default)]
     pub tags: Vec<FlightTag>,
     pub notes: Option<String>,
@@ -646,6 +650,7 @@ impl From<&Flight> for FlightMetadata {
             cycle_count: flight.cycle_count,
             rc_serial: flight.rc_serial.clone(),
             battery_life: flight.battery_life,
+            pilot: flight.pilot.as_ref().map(|p| p.details.clone()),
             start_time: parse_flight_start_time(flight.start_time.as_deref()),
             end_time: None,
             duration_secs: flight.duration_secs,

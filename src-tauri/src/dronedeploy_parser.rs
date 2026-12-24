@@ -345,6 +345,7 @@ impl<'a> DroneDeployParser<'a> {
             .to_string();
 
         let metadata = FlightMetadata {
+            pilot: None,
             id: self.db.generate_flight_id(),
             file_name,
             display_name,

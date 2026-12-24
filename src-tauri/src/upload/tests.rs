@@ -438,3 +438,70 @@ fn the_rate_limit_is_per_key_and_recovers() {
     assert!(limiter.admit("b", start).is_ok());
     assert!(limiter.admit("a", start + Duration::from_secs(61)).is_ok());
 }
+
+#[tokio::test]
+async fn keeps_the_pilot_and_offers_the_pilot_list_only_to_users() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let pilot =
+        r#"{""pilot"":{""name"":""Jane Doe"",""pilot_id"":""107-1"",""agency"":""County""},"#;
+    let log = csv("2026-01-02T03:04:05Z").replacen("\"{", &format!("\"{pilot}"), 1);
+    let sent = f.upload(&key, "flight.csv", &log).await;
+    assert_eq!(sent.status(), StatusCode::CREATED);
+
+    let pilots = format!("{}/api/pilots", f.url);
+    let denied = f
+        .client
+        .get(&pilots)
+        .bearer_auth(&key)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(denied.status(), StatusCode::FORBIDDEN);
+
+    let list = body(f.client.get(&pilots).send().await.unwrap()).await;
+    let jane = &list[0];
+    assert_eq!(jane["name"], "Jane Doe");
+    assert_eq!(jane["pilotId"], "107-1");
+    assert_eq!(jane["agency"], "County");
+    assert_eq!(jane["flightCount"], 1);
+    let record = format!("{pilots}/{}", jane["id"].as_str().unwrap());
+
+    let flights = format!("{}/api/flights", f.url);
+    let flight = body(f.client.get(&flights).send().await.unwrap()).await[0].clone();
+    assert_eq!(flight["pilot"]["id"], jane["id"]);
+
+    let status = |request: RequestBuilder| async { request.send().await.unwrap().status() };
+    let same = json!({"name": "Jane", "pilotId": "107-1", "agency": "COUNTY"});
+    assert_eq!(
+        status(f.client.post(&pilots).json(&same)).await,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        status(f.client.put(&record).json(&same)).await,
+        StatusCode::OK
+    );
+    let blank = json!({"agency": "County"});
+    assert_eq!(
+        status(f.client.post(&pilots).json(&blank)).await,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(status(f.client.delete(&record)).await, StatusCode::CONFLICT);
+
+    let assign = format!("{flights}/pilot");
+    let ids = json!([flight["id"]]);
+    let missing = json!({"flight_ids": ids});
+    assert_eq!(
+        status(f.client.put(&assign).json(&missing)).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let nobody = json!({"flight_ids": ids, "pilot": null});
+    assert_eq!(
+        status(f.client.put(&assign).json(&nobody)).await,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        status(f.client.delete(&record)).await,
+        StatusCode::NO_CONTENT
+    );
+}

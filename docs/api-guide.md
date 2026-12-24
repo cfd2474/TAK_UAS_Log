@@ -13,6 +13,7 @@ The frontend automatically routes to the appropriate backend based on the deploy
 
 - [Flight Management](#flight-management)
 - [Telemetry and Data](#telemetry-and-data)
+- [Pilots](#pilots)
 - [Tags](#tags)
 - [Settings](#settings)
 - [Profiles and Authentication](#profiles-and-authentication)
@@ -28,7 +29,7 @@ The frontend automatically routes to the appropriate backend based on the deploy
 | Method | Endpoint / Command | Description |
 |--------|-------------------|-------------|
 | POST | `/api/import` | Upload and import a flight log file (multipart/form-data). Returns `ImportResult` with success status, flight ID, message, and point count. |
-| POST | `/api/manual_flight` | Create a manual flight entry without a log file. Requires aircraft name, serials, coordinates, and duration. |
+| POST | `/api/manual_flight` | Create a manual flight entry without a log file. Requires aircraft name, serials, coordinates, and duration. Optional `pilot: { name, pilotId, agency }`. |
 | GET | `/api/flights` | List all flights in the database. Returns array of `Flight` objects with metadata. |
 | DELETE | `/api/flights/delete?flight_id={id}` | Delete a single flight by ID. Removes flight metadata, telemetry, tags, and messages. |
 | DELETE | `/api/flights/delete_all` | Delete all flights from the database. Requires confirmation in UI. |
@@ -42,7 +43,7 @@ The frontend automatically routes to the appropriate backend based on the deploy
 | Command | Parameters | Description |
 |---------|------------|-------------|
 | `import_log` | `file_path: String` | Import a local flight log file |
-| `create_manual_flight` | `flight_title?, aircraft_name, drone_serial, battery_serial, start_time, duration_secs, total_distance?, max_altitude?, home_lat, home_lon, notes?` | Create manual entry |
+| `create_manual_flight` | `flight_title?, aircraft_name, drone_serial, battery_serial, start_time, duration_secs, total_distance?, max_altitude?, home_lat, home_lon, notes?, pilot?` | Create manual entry |
 | `get_flights` | - | Get all flights |
 | `delete_flight` | `flight_id: i64` | Delete single flight |
 | `delete_all_flights` | - | Delete all flights |
@@ -101,6 +102,30 @@ The telemetry response includes these arrays (all keyed by index):
 | `isVideo` | `bool[]` | Video recording state per frame |
 | `batteryFullCapacity` | `f64[]` | Battery design/full capacity (mAh) |
 | `batteryRemainedCapacity` | `f64[]` | Remaining usable capacity (mAh) |
+
+---
+
+## Pilots
+
+Each profile has its own pilot list. A pilot has a name, a pilot ID and an agency. Flights link to a pilot, so correcting a pilot corrects all their flights. Imports add pilots found in a log; see [the CSV format](upload-api.md#pilot) for how pilots are matched.
+
+| Method | Endpoint / Command | Description |
+|--------|-------------------|-------------|
+| GET | `/api/pilots` | List pilots: `{ id, name, pilotId, agency, flightCount }`. `id` is the record, `pilotId` the pilot's own ID. |
+| POST | `/api/pilots` | Add a pilot. Body: `{ name, pilotId, agency }`; a name or a pilot ID is required. `409` if already listed. |
+| PUT | `/api/pilots/{id}` | Correct a pilot. Same body and errors as adding. |
+| DELETE | `/api/pilots/{id}` | Delete a pilot. `409` while they have flights. |
+| PUT | `/api/flights/pilot` | Set the pilot of one or more flights. Body: `{ flight_ids, pilot }`, where `pilot` is a record `id` or `null` for nobody. Changes all the flights or none. |
+
+### Tauri Commands (Desktop)
+
+| Command | Parameters | Description |
+|---------|------------|-------------|
+| `list_pilots` | - | List pilots |
+| `create_pilot` | `details: PilotDetails` | Add a pilot |
+| `update_pilot` | `id: String, details: PilotDetails` | Correct a pilot |
+| `delete_pilot` | `id: String` | Delete a pilot without flights |
+| `assign_pilot` | `flight_ids: Vec<i64>, pilot: Option<String>` | Set or clear the pilot of flights |
 
 ---
 
@@ -275,6 +300,7 @@ The backup archive includes:
 - `keychains.parquet` - Cached DJI encryption keys
 - `flight_messages.parquet` - Flight tips and warnings
 - `equipment_names.parquet` - Custom drone/battery names
+- `pilots.parquet` - Pilot list
 - `flight_customizations.parquet` - Persistent renamed titles, notes, colors, and manual tags keyed by file hash
 - `settings.parquet` - Profile-scoped key-value settings (includes saved filter profiles and app flags)
 
@@ -379,6 +405,7 @@ interface Flight {
   notes?: string;
   cycleCount?: number;
   rcSerial?: string;      // Remote controller serial number
+  pilot: { id: string; name: string; pilotId: string; agency: string } | null; // Who flew
   batteryLife?: number;   // Battery capacity/life percentage
 }
 ```

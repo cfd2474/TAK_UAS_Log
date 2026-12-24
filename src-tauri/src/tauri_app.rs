@@ -563,6 +563,7 @@ pub async fn create_manual_flight(
     home_lat: f64,
     home_lon: f64,
     notes: Option<String>,
+    pilot: Option<crate::pilots::PilotDetails>,
     state: State<'_, AppState>,
 ) -> Result<ImportResult, String> {
     use chrono::DateTime;
@@ -589,6 +590,10 @@ pub async fn create_manual_flight(
         .map(|s| s.clone())
         .unwrap_or_else(|| aircraft_name.clone());
 
+    let pilot = pilot
+        .map(|pilot| pilot.validated())
+        .transpose()
+        .map_err(|e| format!("Invalid pilot: {}", e))?;
     let flight_id = state.db_authenticated()?.generate_flight_id();
     let metadata = crate::models::FlightMetadata {
         id: flight_id,
@@ -602,6 +607,7 @@ pub async fn create_manual_flight(
         cycle_count: None,
         rc_serial: None,
         battery_life: None,
+        pilot,
         start_time: Some(parsed_start_time),
         end_time: Some(end_time),
         duration_secs: Some(duration_secs),
@@ -998,6 +1004,51 @@ pub async fn update_flight_notes(
         .update_flight_notes(flight_id, notes_ref)
         .map(|_| true)
         .map_err(|e| format!("Failed to update flight notes: {}", e))
+}
+
+#[tauri::command]
+pub async fn list_pilots(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::pilots::PilotListEntry>, String> {
+    let pilots = state.db_authenticated()?.list_pilots();
+    pilots.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn create_pilot(
+    details: crate::pilots::PilotDetails,
+    state: State<'_, AppState>,
+) -> Result<crate::pilots::Pilot, String> {
+    let created = state.db_authenticated()?.create_pilot(&details);
+    created.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn update_pilot(
+    id: String,
+    details: crate::pilots::PilotDetails,
+    state: State<'_, AppState>,
+) -> Result<crate::pilots::Pilot, String> {
+    let updated = state.db_authenticated()?.update_pilot(&id, &details);
+    updated.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn delete_pilot(id: String, state: State<'_, AppState>) -> Result<(), String> {
+    let deleted = state.db_authenticated()?.delete_pilot(&id);
+    deleted.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn assign_pilot(
+    flight_ids: Vec<i64>,
+    pilot: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let assigned = state
+        .db_authenticated()?
+        .assign_pilot(&flight_ids, pilot.as_deref());
+    assigned.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -2100,6 +2151,11 @@ pub fn run() {
             deduplicate_flights,
             update_flight_name,
             update_flight_notes,
+            list_pilots,
+            create_pilot,
+            update_pilot,
+            delete_pilot,
+            assign_pilot,
             update_flight_color,
             has_api_key,
             get_api_key_type,

@@ -16,6 +16,7 @@ use crate::database::Database;
 use crate::flight_details::{DetailSample, FlightDetails, SAMPLE_KINDS};
 use crate::models::{FlightMessage, FlightMetadata, FlightStats, TelemetryPoint};
 use crate::parser::{LogParser, ParseResult, ParserError};
+use crate::pilots::PilotDetails;
 
 /// Parse a timestamp string flexibly, handling multiple formats:
 /// - RFC3339: "2026-02-01T14:35:52+00:00" or "2026-02-01T14:35:52Z"
@@ -533,6 +534,7 @@ impl<'a> DroneLogbookParser<'a> {
         // Parse first data row to extract metadata JSON and messages from their columns
         let mut imported_details = FlightDetails::default();
         let mut metadata_map: HashMap<String, String> = HashMap::new();
+        let mut imported_pilot: Option<PilotDetails> = None;
         let mut first_row_line: Option<String> = None;
         let mut imported_auto_tags: Vec<String> = Vec::new();
         let mut imported_manual_tags: Vec<String> = Vec::new();
@@ -577,6 +579,10 @@ impl<'a> DroneLogbookParser<'a> {
                                         imported_details.validate().map_err(ParserError::Parse)?;
                                     }
                                     for (key, val) in obj {
+                                        if key == "pilot" {
+                                            imported_pilot = PilotDetails::from_log(val);
+                                            continue;
+                                        }
                                         // Handle tags array separately
                                         if key == "tags" {
                                             if let Some(tags_arr) = val.as_array() {
@@ -1101,6 +1107,7 @@ impl<'a> DroneLogbookParser<'a> {
                 .map(|s| s.trim().to_uppercase())
                 .filter(|s| !s.is_empty()),
             battery_life: meta_battery_life,
+            pilot: imported_pilot,
             start_time,
             end_time: start_time
                 .map(|st| st + chrono::Duration::seconds(duration_secs.unwrap_or(0.0) as i64)),

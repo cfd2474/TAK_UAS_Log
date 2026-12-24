@@ -1,5 +1,5 @@
 {
-  "sourceFingerprint": "3c55dbe79278e9497f7f4110134b03e9db9ca97aa74a96058809c16dc0ae7487",
+  "sourceFingerprint": "9373d478a7871c5f32d71fd47bb750da672cb3dffde656cabfd9bfa24258ed15",
   "sourceFile": "src-tauri/src/server.rs",
   "routes": [
     {
@@ -91,6 +91,31 @@
       "path": "/api/flights/color",
       "method": "PUT",
       "handler": "update_flight_color"
+    },
+    {
+      "path": "/api/flights/pilot",
+      "method": "PUT",
+      "handler": "assign_pilot"
+    },
+    {
+      "path": "/api/pilots",
+      "method": "GET",
+      "handler": "list_pilots"
+    },
+    {
+      "path": "/api/pilots",
+      "method": "POST",
+      "handler": "create_pilot"
+    },
+    {
+      "path": "/api/pilots/:id",
+      "method": "PUT",
+      "handler": "update_pilot"
+    },
+    {
+      "path": "/api/pilots/:id",
+      "method": "DELETE",
+      "handler": "delete_pilot"
     },
     {
       "path": "/api/flights/tags/add",

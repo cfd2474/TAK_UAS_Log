@@ -8,6 +8,8 @@
 
 #[path = "flight_details_db.rs"]
 mod details_store;
+#[path = "pilot_store.rs"]
+mod pilot_store;
 use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
@@ -38,6 +40,27 @@ pub enum DatabaseError {
 
     #[error("Invalid maintenance entry: {0}")]
     InvalidMaintenance(&'static str),
+
+    #[error("Invalid pilot: {0}")]
+    InvalidPilot(&'static str),
+
+    #[error("Pilot not found")]
+    PilotNotFound,
+
+    #[error("This pilot is already in the list")]
+    PilotExists,
+
+    #[error("This pilot still has {0} flights")]
+    PilotHasFlights(i64),
+}
+
+/// The pilot linked to a flight. `pilot_ref` is column 23 in both flight queries.
+fn linked_pilot(
+    row: &duckdb::Row<'_>,
+    pilots: &std::collections::HashMap<String, crate::pilots::Pilot>,
+) -> DuckResult<Option<crate::pilots::Pilot>> {
+    let id: Option<String> = row.get(23)?;
+    Ok(id.and_then(|id| pilots.get(&id).cloned()))
 }
 
 /// Thread-safe database manager
@@ -492,6 +515,7 @@ impl Database {
         Self::migrate_flight_tags_table(&conn)?;
         Self::migrate_flight_messages_table(&conn)?;
         Self::migrate_keychains_table(&conn)?;
+        conn.execute_batch(pilot_store::CREATE_TABLE)?;
 
         // Run type optimization migration (DOUBLE -> FLOAT for non-critical metrics)
         // Must run before column order check since it recreates the table
@@ -576,6 +600,10 @@ impl Database {
             (
                 "battery_life",
                 "ALTER TABLE flights ADD COLUMN battery_life INTEGER",
+            ),
+            (
+                "pilot_ref",
+                "ALTER TABLE flights ADD COLUMN pilot_ref VARCHAR",
             ),
         ];
 
@@ -1139,6 +1167,11 @@ impl Database {
         let _workload = self.workload.write();
         let conn = self.conn.lock().unwrap();
 
+        let pilot_ref = match &flight.pilot {
+            Some(details) => Some(pilot_store::find_or_create(&conn, details)?),
+            None => None,
+        };
+
         conn.execute(
             r#"
             INSERT INTO flights (
@@ -1146,8 +1179,8 @@ impl Database {
                 aircraft_name, battery_serial, cycle_count,
                 start_time, end_time, duration_secs, total_distance,
                 max_altitude, max_speed, home_lat, home_lon, point_count,
-                photo_count, video_count, rc_serial, battery_life
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                photo_count, video_count, rc_serial, battery_life, pilot_ref
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             "#,
             params![
                 flight.id,
@@ -1172,6 +1205,7 @@ impl Database {
                 flight.video_count,
                 flight.rc_serial,
                 flight.battery_life,
+                pilot_ref,
             ],
         )?;
 
@@ -1279,6 +1313,7 @@ impl Database {
         let start = std::time::Instant::now();
         let conn = self.conn.lock().unwrap();
 
+        let pilots = pilot_store::by_id(&conn)?;
         let mut stmt = conn.prepare(
             r#"
             SELECT 
@@ -1289,7 +1324,7 @@ impl Database {
                 duration_secs, total_distance,
                 max_altitude, max_speed, home_lat, home_lon, point_count,
                 photo_count, video_count, notes, COALESCE(color, '#7dd3fc') AS color,
-                cycle_count, rc_serial, battery_life
+                cycle_count, rc_serial, battery_life, pilot_ref
             FROM flights
             ORDER BY start_time DESC
             "#,
@@ -1298,6 +1333,7 @@ impl Database {
         let mut flights: Vec<Flight> = stmt
             .query_map([], |row| {
                 Ok(Flight {
+                    pilot: linked_pilot(row, &pilots)?,
                     batteries: Vec::new(),
                     id: row.get(0)?,
                     file_name: row.get(1)?,
@@ -1398,6 +1434,7 @@ impl Database {
     pub fn get_flight_by_id(&self, flight_id: i64) -> Result<Flight, DatabaseError> {
         let conn = self.conn.lock().unwrap();
 
+        let pilots = pilot_store::by_id(&conn)?;
         let mut flight = conn
             .query_row(
                 r#"
@@ -1408,13 +1445,14 @@ impl Database {
                 duration_secs, total_distance,
                 max_altitude, max_speed, home_lat, home_lon, point_count,
                 photo_count, video_count, notes, COALESCE(color, '#7dd3fc') AS color,
-                cycle_count, rc_serial, battery_life
+                cycle_count, rc_serial, battery_life, pilot_ref
             FROM flights
             WHERE id = ?
             "#,
                 params![flight_id],
                 |row| {
                     Ok(Flight {
+                        pilot: linked_pilot(row, &pilots)?,
                         batteries: Vec::new(),
                         id: row.get(0)?,
                         file_name: row.get(1)?,
@@ -2570,6 +2608,7 @@ impl Database {
         };
 
         let conn = self.conn.lock().unwrap();
+        pilot_store::apply_saved_choice(&conn, flight_id, file_hash)?;
 
         if let Some(ref name) = display_name {
             conn.execute(
@@ -3334,6 +3373,7 @@ impl Database {
             "flight_batteries",
             "flight_detail_samples",
             "maintenance_logs",
+            "pilots",
         ] {
             conn.execute_batch(&format!(
                 "COPY {table} TO '{}' (FORMAT PARQUET, COMPRESSION ZSTD)",
@@ -3405,6 +3445,7 @@ impl Database {
             "flight_batteries.parquet",
             "flight_detail_samples.parquet",
             "maintenance_logs.parquet",
+            "pilots.parquet",
             "flights.parquet",
             "telemetry.parquet",
             "keychains.parquet",
@@ -3661,6 +3702,12 @@ impl Database {
                 "#,
                 customizations_path.to_string_lossy()
             ));
+        }
+
+        // --- Restore pilots (backward compatible — may not exist in old backups) ---
+        let pilots_path = temp_dir.join("pilots.parquet");
+        if pilots_path.exists() {
+            pilot_store::restore(&conn, &pilots_path)?;
         }
 
         // --- Restore settings (backward compatible — may not exist in old backups) ---

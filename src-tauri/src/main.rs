@@ -24,9 +24,13 @@ mod litchi_parser;
 mod mcp;
 mod models;
 mod parser;
+mod pilots;
 mod plugins;
 mod profile_auth;
 mod profile_lockout;
+
+#[cfg(all(feature = "web", not(feature = "tauri-app")))]
+mod pilot_api;
 
 #[cfg(all(feature = "web", not(feature = "tauri-app")))]
 mod server;

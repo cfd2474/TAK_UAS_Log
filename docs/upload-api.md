@@ -76,6 +76,22 @@ time_s,lat,lng,altitude_m,distance_to_home_m,height_m,battery_percent,metadata
 
 `drone_serial` and `start_time` let the server recognize the same flight when the file is exported again with different bytes. Without them, only an identical file counts as a duplicate.
 
+### Pilot
+
+Say who flew by adding a `pilot` object to the metadata:
+
+```json
+"pilot": {"name": "Jane Doe", "pilot_id": "107-4421", "agency": "County Sheriff"}
+```
+
+All three are text. Leave out or send `null` for `pilot` when nobody is set. A flight has one pilot, so if the pilot changes during a recording, send the one at the start.
+
+The server adds new pilots to the profile's pilot list. It treats two entries as the same person when the agency and `pilot_id` match, or, when neither has an ID, when the agency and name match. Case and extra spaces are ignored. If someone corrected the pilot's name on the server, the correction is kept.
+
+A bad `pilot` value never blocks an upload: unusable fields are ignored, and each field is cut to 200 characters. A flight that is already stored is reported as a `duplicate` and does not get the pilot from the new file.
+
+### Tags
+
 Tags can go in the metadata too: `"tags":[{"tag":"Pilot 2","tag_type":"manual"}]`. Use `manual` for tags that must stay, because regenerating smart tags in Settings replaces all `auto` tags.
 
 See [custom parsers](custom_parsers.md#3-the-target-csv-format) for all supported columns.

@@ -13,6 +13,10 @@ pub mod parser;
 pub mod plugins;
 pub mod profile_auth;
 mod profile_lockout;
+pub mod pilots;
+
+#[cfg(feature = "web")]
+pub mod pilot_api;
 
 #[cfg(feature = "web")]
 pub mod server;

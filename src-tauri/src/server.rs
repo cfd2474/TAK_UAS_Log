@@ -26,6 +26,9 @@ use crate::models::{
 use crate::parser::LogParser;
 use crate::profile_auth;
 use crate::session_store::SessionStore;
+use crate::pilot_api::{
+    assign_pilot, create_pilot, delete_pilot, list_pilots, update_pilot,
+};
 use crate::upload::http::{
     create_upload_key, list_upload_keys, reveal_upload_key, revoke_upload_key,
 };
@@ -399,6 +402,7 @@ struct CreateManualFlightPayload {
     home_lat: f64,
     home_lon: f64,
     notes: Option<String>,
+    pilot: Option<crate::pilots::PilotDetails>,
 }
 
 /// POST /api/manual_flight — Create a manual flight entry without log file
@@ -433,6 +437,13 @@ async fn create_manual_flight(
             "Battery serial is required",
         ));
     }
+
+    let pilot = payload
+        .pilot
+        .as_ref()
+        .map(|pilot| pilot.validated())
+        .transpose()
+        .map_err(|e| err_response(StatusCode::BAD_REQUEST, format!("Invalid pilot: {}", e)))?;
 
     // Parse the start time
     let parsed_start_time = DateTime::parse_from_rfc3339(&payload.start_time)
@@ -480,6 +491,7 @@ async fn create_manual_flight(
         cycle_count: None,
         rc_serial: None,
         battery_life: None,
+        pilot,
     };
     pdb.db
         .insert_flight_async(metadata.clone())
@@ -3084,6 +3096,9 @@ pub(crate) fn build_router_with_mcp(
         .route("/api/flights/name", put(update_flight_name))
         .route("/api/flights/notes", put(update_flight_notes))
         .route("/api/flights/color", put(update_flight_color))
+        .route("/api/flights/pilot", put(assign_pilot))
+        .route("/api/pilots", get(list_pilots).post(create_pilot))
+        .route("/api/pilots/:id", put(update_pilot).delete(delete_pilot))
         .route("/api/flights/tags/add", post(add_flight_tag))
         .route("/api/flights/tags/remove", post(remove_flight_tag))
         .route("/api/tags", get(get_all_tags))

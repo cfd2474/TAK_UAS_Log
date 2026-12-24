@@ -4,7 +4,7 @@
     "title": "Open DroneLog Generated API Surface",
     "version": "generated",
     "description": "Generated from src-tauri/src/server.rs router declarations.",
-    "x-source-fingerprint": "3c55dbe79278e9497f7f4110134b03e9db9ca97aa74a96058809c16dc0ae7487"
+    "x-source-fingerprint": "9373d478a7871c5f32d71fd47bb750da672cb3dffde656cabfd9bfa24258ed15"
   },
   "paths": {
     "/api/server-instance": {
@@ -178,6 +178,52 @@
     "/api/flights/color": {
       "put": {
         "operationId": "update_flight_color",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/flights/pilot": {
+      "put": {
+        "operationId": "assign_pilot",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/pilots": {
+      "get": {
+        "operationId": "list_pilots",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_pilot",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/pilots/:id": {
+      "put": {
+        "operationId": "update_pilot",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_pilot",
         "responses": {
           "200": {
             "description": "Success"

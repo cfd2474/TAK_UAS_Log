@@ -613,6 +613,7 @@ impl<'a> AirdataParser<'a> {
         let (photo_count, video_count) = crate::models::count_media_events(points);
 
         Ok(FlightMetadata {
+            pilot: None,
             id: self.db.generate_flight_id(),
             file_name,
             display_name,
