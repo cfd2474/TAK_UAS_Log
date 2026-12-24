@@ -14,6 +14,7 @@ import type {
   AdsbSummaryPage, DetailPage, DroneUsage, Flight, FlightDataResponse, FlightTag, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
+  PilotListEntry,
 } from '@/types';
 
 const isWeb = import.meta.env.VITE_BACKEND === 'web';
@@ -420,16 +421,35 @@ export async function updateFlightNotes(
   return invoke('update_flight_notes', { flightId, notes }) as Promise<boolean>;
 }
 
-export async function listPilots(): Promise<Pilot[]> {
-  if (isWeb) return fetchJson<Pilot[]>('/pilots');
+export async function listPilots(): Promise<PilotListEntry[]> {
+  if (isWeb) return fetchJson<PilotListEntry[]>('/pilots');
   const invoke = await getTauriInvoke();
-  return invoke('list_pilots') as Promise<Pilot[]>;
+  return invoke('list_pilots') as Promise<PilotListEntry[]>;
 }
 
 export async function createPilot(details: PilotDetails): Promise<Pilot> {
   if (isWeb) return fetchJson<Pilot>('/pilots', { method: 'POST', body: JSON.stringify(details) });
   const invoke = await getTauriInvoke();
   return invoke('create_pilot', { details }) as Promise<Pilot>;
+}
+
+/** Correct a pilot. The server shows the change on all their flights. */
+export async function updatePilot(id: string, details: PilotDetails): Promise<Pilot> {
+  if (isWeb) {
+    return fetchJson<Pilot>(`/pilots/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(details) });
+  }
+  const invoke = await getTauriInvoke();
+  return invoke('update_pilot', { id, details }) as Promise<Pilot>;
+}
+
+/** Delete a pilot who has no flights. */
+export async function deletePilot(id: string): Promise<void> {
+  if (isWeb) {
+    await fetchJson(`/pilots/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    return;
+  }
+  const invoke = await getTauriInvoke();
+  await invoke('delete_pilot', { id });
 }
 
 /** Set who flew these flights. `pilot` is a pilot record ID, or null for nobody. */

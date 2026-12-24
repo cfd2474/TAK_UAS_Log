@@ -47,6 +47,7 @@ import {
 import { useFlightStore } from '@/stores/flightStore';
 import { chartFontFamily, chartSeriesColors, getChartTheme } from '@/lib/chartTheme';
 import { FlightClusterMap } from './FlightClusterMap';
+import { PilotSummaryCard } from './PilotSummaryCard';
 import { EmailSignatureModal } from './EmailSignatureModal';
 import { DatePickerPopover } from '@/components/ui/DatePickerPopover';
 
@@ -389,6 +390,9 @@ export function Overview({ stats, flights, unitPrefs, onSelectFlight }: Overview
           hideSerialNumbers={hideSerialNumbers}
         />
       </div>
+
+      {/* Totals per pilot and agency */}
+      <PilotSummaryCard flights={filteredFlights} unitPrefs={unitPrefs} />
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

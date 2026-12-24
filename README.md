@@ -108,6 +108,7 @@
 - **Multi-Language Support**: Full internationalization with 11 language locales (English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Polish, Portuguese, Chinese) and locale-aware number and date formatting.
 - **Progressive Web App (PWA)**: Optionally install the application directly from the browser for a native-like experience on desktop and mobile.
 - **Backup & Restore**: Export/import full database across desktop and Docker instances.
+- **Pilots and Agencies**: Give each flight a pilot (name, pilot ID, agency), filter by pilot or agency, and see flights, hours and distance for each in the Overview. The summary follows the active filters and downloads as CSV.
 - **Profile System**: Create multiple profiles to separate flight data by pilot, drone fleet, or purpose. Each profile has its own database, config, uploads, and sync folder.Optionally lock any profile (including the default) with a password.
 
 ## Accessing flight log files

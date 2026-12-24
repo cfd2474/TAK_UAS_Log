@@ -51,6 +51,11 @@ export function pilotOptions(flights: Flight[], noPilot: string): FilterOption[]
   return uniqueOptions(flights, pilotFilterKey, pilotLabel, noPilot);
 }
 
+/** Agencies already in use, for suggestions. */
+export function knownAgencies(pilots: Pilot[]): string[] {
+  return Array.from(new Set(pilots.map((pilot) => pilot.agency).filter(Boolean)));
+}
+
 /** The pilot of every one of these flights, or null when they differ. */
 export function commonPilot(flights: Flight[]): Pilot | null {
   const first = flights[0]?.pilot ?? null;

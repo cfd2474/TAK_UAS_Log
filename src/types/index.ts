@@ -34,6 +34,10 @@ export interface Pilot extends PilotDetails {
   id: string;
 }
 
+export interface PilotListEntry extends Pilot {
+  flightCount: number;
+}
+
 /** Flight metadata for list display */
 export interface Flight {
   batteries?: BatteryInfo[];
