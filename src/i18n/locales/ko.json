@@ -535,7 +535,10 @@
     "removingDuplicates": "중복 비행 제거 중…",
     "removingAutoTags": "자동 생성 태그 제거 중…",
     "regeneratingSmartTags": "Smart Tags 재생성 중…",
-    "processedFlights": "{{y}}개 중 {{x}}개 비행 처리됨"
+    "processedFlights": "{{y}}개 중 {{x}}개 비행 처리됨",
+    "showChat": "채팅 표시",
+    "showChatDesc": "끄면 이 프로필을 사용하는 모든 사람에게 채팅 버튼이 숨겨집니다.",
+    "showChatError": "채팅 설정을 저장할 수 없습니다."
   },
   "flyCard": {
     "title": "FlyCard 생성",

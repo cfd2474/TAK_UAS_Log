@@ -528,7 +528,10 @@
     "removingDuplicates": "Removendo voos duplicados…",
     "removingAutoTags": "Removendo tags auto-geradas…",
     "regeneratingSmartTags": "Regenerando smart tags…",
-    "processedFlights": "Processados {{x}} de {{y}} voos"
+    "processedFlights": "Processados {{x}} de {{y}} voos",
+    "showChat": "Mostrar o chat",
+    "showChatDesc": "Quando desativado, o botão Chat fica oculto para todos que usam este perfil.",
+    "showChatError": "Não foi possível salvar a configuração do chat."
   },
   "flyCard": {
     "title": "Gerar FlyCard",

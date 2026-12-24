@@ -538,7 +538,10 @@
     "removingDuplicates": "Duplikált repülések eltávolítása…",
     "removingAutoTags": "Automatikus címkék eltávolítása…",
     "regeneratingSmartTags": "Intelligens címkék újragenerálása…",
-    "processedFlights": "{{x}} / {{y}} repülés feldolgozva"
+    "processedFlights": "{{x}} / {{y}} repülés feldolgozva",
+    "showChat": "Csevegés megjelenítése",
+    "showChatDesc": "Kikapcsolva a Csevegés gomb rejtve marad mindenki számára, aki ezt a profilt használja.",
+    "showChatError": "Nem sikerült menteni a csevegés beállítását."
   },
   "flyCard": {
     "title": "FlyCard Létrehozása",

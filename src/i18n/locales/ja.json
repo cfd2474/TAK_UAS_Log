@@ -535,7 +535,10 @@
     "removingDuplicates": "重複フライトを削除中…",
     "removingAutoTags": "自動生成タグを削除中…",
     "regeneratingSmartTags": "Smart Tags を再生成中…",
-    "processedFlights": "{{y}} 件中 {{x}} 件のフライトを処理済み"
+    "processedFlights": "{{y}} 件中 {{x}} 件のフライトを処理済み",
+    "showChat": "チャットを表示",
+    "showChatDesc": "オフにすると、このプロファイルを使用する全員に対してチャットボタンが非表示になります。",
+    "showChatError": "チャットの設定を保存できませんでした。"
   },
   "flyCard": {
     "title": "FlyCard を生成",

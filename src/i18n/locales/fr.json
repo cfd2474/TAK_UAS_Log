@@ -535,7 +535,10 @@
     "removingDuplicates": "Suppression des vols en double…",
     "removingAutoTags": "Suppression des tags auto-générés…",
     "regeneratingSmartTags": "Régénération des smart tags…",
-    "processedFlights": "{{x}} sur {{y}} vols traités"
+    "processedFlights": "{{x}} sur {{y}} vols traités",
+    "showChat": "Afficher la discussion",
+    "showChatDesc": "Si cette option est désactivée, le bouton Discussion est masqué pour tous les utilisateurs de ce profil.",
+    "showChatError": "Impossible d'enregistrer le réglage de la discussion."
   },
   "flyCard": {
     "title": "Générer FlyCard",

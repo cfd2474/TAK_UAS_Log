@@ -535,7 +535,10 @@
     "removingDuplicates": "Dubbele vluchten verwijderen…",
     "removingAutoTags": "Auto-gegenereerde tags verwijderen…",
     "regeneratingSmartTags": "Smart tags opnieuw genereren…",
-    "processedFlights": "{{x}} van {{y}} vluchten verwerkt"
+    "processedFlights": "{{x}} van {{y}} vluchten verwerkt",
+    "showChat": "Chat tonen",
+    "showChatDesc": "Als dit uit staat, is de knop Chat verborgen voor iedereen die dit profiel gebruikt.",
+    "showChatError": "De chatinstelling kon niet worden opgeslagen."
   },
   "flyCard": {
     "title": "FlyCard Genereren",

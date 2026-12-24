@@ -538,7 +538,10 @@
     "removingDuplicates": "Removing duplicate flights…",
     "removingAutoTags": "Removing auto-generated tags…",
     "regeneratingSmartTags": "Regenerating smart tags…",
-    "processedFlights": "Processed {{x}} of {{y}} flights"
+    "processedFlights": "Processed {{x}} of {{y}} flights",
+    "showChat": "Show chat",
+    "showChatDesc": "When off, the Chat button is hidden for everyone who uses this profile.",
+    "showChatError": "Could not save the chat setting."
   },
   "flyCard": {
     "title": "Generate FlyCard",

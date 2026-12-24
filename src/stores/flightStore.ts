@@ -19,12 +19,19 @@ import {
 import i18n from '@/i18n';
 
 const MAINTENANCE_THRESHOLDS_SETTING = 'maintenance_thresholds';
+const CHAT_ENABLED_SETTING = 'chat_enabled';
 
 /** Keep saved limits in the browser too, so they show at once on the next visit. */
 function cacheThresholds(text: string): MaintenanceLimits {
   const limits = parseLimits(text);
   if (typeof localStorage !== 'undefined') localStorage.setItem('maintenanceThresholds', JSON.stringify(limits));
   return limits;
+}
+
+/** Keep the choice in the browser too, so a hidden chat does not flash on the next visit. */
+function cacheChatEnabled(enabled: boolean): boolean {
+  if (typeof localStorage !== 'undefined') localStorage.setItem('chatEnabled', String(enabled));
+  return enabled;
 }
 
 interface FlightState {
@@ -129,6 +136,12 @@ interface FlightState {
   hideSerialNumbers: boolean;
   setHideSerialNumbers: (hide: boolean) => void;
   getDisplaySerial: (serial: string) => string;
+
+  /** Whether the Chat view is offered. Saved with the profile, so it applies to everyone using it. */
+  chatEnabled: boolean;
+  loadChatEnabled: () => Promise<void>;
+  /** Rejects when saving fails. */
+  setChatEnabled: (enabled: boolean) => Promise<void>;
 
   // Map-Chart sync state (session only, default off)
   mapSyncEnabled: boolean;
@@ -423,6 +436,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
 
       // Load equipment names from server (for cross-device sync)
       get().loadEquipmentNames();
+      void get().loadChatEnabled();
 
       // Auto-select last used flight if available (avoid heavy load on fresh startup)
       const selectedFlightId = get().selectedFlightId;
@@ -1039,6 +1053,20 @@ export const useFlightStore = create<FlightState>((set, get) => ({
     }
   },
 
+  chatEnabled: typeof localStorage === 'undefined' || localStorage.getItem('chatEnabled') !== 'false',
+  loadChatEnabled: async () => {
+    try {
+      const saved = await api.getSettingValue(CHAT_ENABLED_SETTING);
+      set({ chatEnabled: cacheChatEnabled(saved !== 'false') });
+    } catch (error) {
+      console.warn('Failed to load the chat setting:', error);
+    }
+  },
+  setChatEnabled: async (enabled) => {
+    await api.setSettingValue(CHAT_ENABLED_SETTING, String(enabled));
+    set({ chatEnabled: cacheChatEnabled(enabled) });
+  },
+
   setHideSerialNumbers: (hide: boolean) => {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('hideSerialNumbers', String(hide));
@@ -1161,7 +1189,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
     const perProfileKeys = [
       'unitPrefs', 'themeMode', 'appLanguage', 'locale', 'dateLocale',
       'timeFormat', 'hideSerialNumbers', 'batteryNameMap', 'droneNameMap',
-      'maintenanceThresholds', 'maintenanceLastReset',
+      'maintenanceThresholds', 'maintenanceLastReset', 'chatEnabled',
       'lastSelectedFlightId', 'sidebarWidth', 'chartFieldSelections',
       'syncFolderPath', 'htmlReportPilotName', 'htmlReportDocTitle',
       'enabledSmartTagTypes', 'telemetryColors',

@@ -55,7 +55,9 @@ export function Dashboard() {
   const [showSettings, setShowSettings] = useState(false);
   const [showMessagesModal, setShowMessagesModal] = useState(false);
   const flightScrollRef = useRef<HTMLDivElement>(null);
-  const [activeView, setActiveView] = useState<'flights' | 'overview' | 'equipment' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
+  const chatEnabled = useFlightStore((state) => state.chatEnabled);
+  const [selectedView, setActiveView] = useState<'flights' | 'overview' | 'equipment' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
+  const activeView = selectedView === 'chat' && !chatEnabled ? 'overview' : selectedView;
   const activeChatProfile = useFlightStore(state => state.activeProfile);
   const [environment, setEnvironment] = useState<{ flightId: number; profile: string; rows: DetailSample[] | null }>();
   const environmentFlightId = currentFlightData?.details?.capabilities.includes('environment') && activeView === 'flights'
@@ -428,13 +430,13 @@ export function Dashboard() {
               >
                 {t('equipment.title')}
               </button>
-              <button
+              {chatEnabled && <button
                 onClick={() => { setActiveView('chat'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
                 className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'chat' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
                 aria-pressed={activeView === 'chat'}
               >
                 {t('chat.tab')}
-              </button>
+              </button>}
               <ProfileSelector />
             </div>
           </div>

@@ -535,7 +535,10 @@
     "removingDuplicates": "Doppelte Flüge werden entfernt…",
     "removingAutoTags": "Auto-generierte Tags werden entfernt…",
     "regeneratingSmartTags": "Smart Tags werden generiert…",
-    "processedFlights": "{{x}} von {{y}} Flügen verarbeitet"
+    "processedFlights": "{{x}} von {{y}} Flügen verarbeitet",
+    "showChat": "Chat anzeigen",
+    "showChatDesc": "Wenn ausgeschaltet, ist die Chat-Schaltfläche für alle ausgeblendet, die dieses Profil verwenden.",
+    "showChatError": "Die Chat-Einstellung konnte nicht gespeichert werden."
   },
   "flyCard": {
     "title": "FlyCard erstellen",

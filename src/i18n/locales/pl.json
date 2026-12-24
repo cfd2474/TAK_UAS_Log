@@ -533,7 +533,10 @@
     "removingDuplicates": "Usuwanie zduplikowanych lotów…",
     "removingAutoTags": "Usuwanie auto-generowanych tagów…",
     "regeneratingSmartTags": "Regenerowanie smart tags…",
-    "processedFlights": "Przetworzono {{x}} z {{y}} lotów"
+    "processedFlights": "Przetworzono {{x}} z {{y}} lotów",
+    "showChat": "Pokaż czat",
+    "showChatDesc": "Po wyłączeniu przycisk Czat jest ukryty dla wszystkich korzystających z tego profilu.",
+    "showChatError": "Nie udało się zapisać ustawienia czatu."
   },
   "flyCard": {
     "title": "Generuj FlyCard",

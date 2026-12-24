@@ -538,7 +538,10 @@
     "removingDuplicates": "Yinelenen uçuşları kaldırma…",
     "removingAutoTags": "Otomatik olarak oluşturulan etiketleri kaldırma…",
     "regeneratingSmartTags": "Akıllı etiketlerin yenilenmesi…",
-    "processedFlights": "{{y}} uçuşun {{x}}'i işlendi"
+    "processedFlights": "{{y}} uçuşun {{x}}'i işlendi",
+    "showChat": "Sohbeti göster",
+    "showChatDesc": "Kapalıyken Sohbet düğmesi bu profili kullanan herkes için gizlenir.",
+    "showChatError": "Sohbet ayarı kaydedilemedi."
   },
   "flyCard": {
     "title": "FlyCard Oluştur",

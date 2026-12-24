@@ -35,12 +35,14 @@ interface SyncBlacklistEntryUi {
   isPresentInSyncFolder: boolean;
 }
 
-function SettingsSwitch({ label, checked, onClick, disabled, descriptionId }: {
+function SettingsSwitch({ label, checked, onClick, disabled, descriptionId, switchAtEnd }: {
   label: string;
   checked: boolean;
   onClick: () => void;
   disabled?: boolean;
   descriptionId?: string;
+  /** Put the switch on the right, across the full width. */
+  switchAtEnd?: boolean;
 }) {
   return (
     <button
@@ -50,7 +52,7 @@ function SettingsSwitch({ label, checked, onClick, disabled, descriptionId }: {
       aria-describedby={descriptionId}
       disabled={disabled}
       onClick={onClick}
-      className="flex items-center gap-3 text-left text-[0.85rem] text-gray-300 disabled:opacity-60"
+      className={`flex items-center gap-3 text-left text-[0.85rem] text-gray-300 disabled:opacity-60 ${switchAtEnd ? 'w-full flex-row-reverse justify-between' : ''}`}
     >
       <span
         aria-hidden="true"
@@ -98,6 +100,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [adsbCollection, setAdsbCollection] = useState<api.AdsbCollectionSettings | null>(null);
   const [savingAdsbCollection, setSavingAdsbCollection] = useState(false);
   const adsbDescriptionId = useId();
+  const [savingChatEnabled, setSavingChatEnabled] = useState(false);
+  const chatDescriptionId = useId();
 
   // Profile password management state
   const [pwCurrent, setPwCurrent] = useState('');
@@ -138,6 +142,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     loadApiKeyType,
     hideSerialNumbers,
     setHideSerialNumbers,
+    chatEnabled,
+    setChatEnabled,
     activeProfile,
     profilePasswords,
     loadProfiles,
@@ -1023,6 +1029,28 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <p className="text-xs text-gray-500 mt-1">
                   {t('settings.hideSerialDesc')}
                 </p>
+              </div>
+
+              {/* Chat */}
+              <div>
+                <SettingsSwitch
+                  label={t('settings.showChat')}
+                  checked={chatEnabled}
+                  disabled={savingChatEnabled}
+                  descriptionId={chatDescriptionId}
+                  switchAtEnd
+                  onClick={async () => {
+                    setSavingChatEnabled(true);
+                    try {
+                      await setChatEnabled(!chatEnabled);
+                    } catch {
+                      setMessage({ type: 'error', text: t('settings.showChatError') });
+                    } finally {
+                      setSavingChatEnabled(false);
+                    }
+                  }}
+                />
+                <p id={chatDescriptionId} className="text-xs text-gray-500 mt-1">{t('settings.showChatDesc')}</p>
               </div>
 
               {/* Smart Tags */}

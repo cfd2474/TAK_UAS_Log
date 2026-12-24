@@ -535,7 +535,10 @@
     "removingDuplicates": "正在移除重复飞行…",
     "removingAutoTags": "正在移除自动生成的标签…",
     "regeneratingSmartTags": "正在重新生成 Smart Tags…",
-    "processedFlights": "已处理 {{x}} / {{y}} 次飞行"
+    "processedFlights": "已处理 {{x}} / {{y}} 次飞行",
+    "showChat": "显示聊天",
+    "showChatDesc": "关闭后，使用此配置文件的所有人都不会看到“聊天”按钮。",
+    "showChatError": "无法保存聊天设置。"
   },
   "flyCard": {
     "title": "生成 FlyCard",
