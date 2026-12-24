@@ -52,7 +52,6 @@ interface FlightState {
   error: string | null;
   unitPrefs: UnitPreferences;
   themeMode: 'system' | 'dark' | 'light';
-  supporterBadgeActive: boolean;
   allTags: string[];
   smartTagsEnabled: boolean;
 
@@ -94,8 +93,6 @@ interface FlightState {
   setTimeFormat: (format: '12h' | '24h') => void;
   setUnitPref: (key: keyof UnitPreferences, value: UnitSystem | SpeedUnit) => void;
   setThemeMode: (themeMode: 'system' | 'dark' | 'light') => void;
-  setSupporterBadge: (active: boolean) => void;
-  loadSupporterStatus: () => Promise<void>;
   clearSelection: () => void;
   clearError: () => void;
   clearFlightDataCache: () => void;
@@ -277,7 +274,6 @@ export const useFlightStore = create<FlightState>((set, get) => ({
       ? stored
       : 'system';
   })(),
-  supporterBadgeActive: false,
   _flightDataCache: new Map(),
   allTags: [],
   smartTagsEnabled: true,
@@ -937,21 +933,6 @@ export const useFlightStore = create<FlightState>((set, get) => ({
       document.body.classList.add(resolved === 'dark' ? 'theme-dark' : 'theme-light');
     }
     set({ themeMode });
-  },
-
-  setSupporterBadge: (active) => {
-    set({ supporterBadgeActive: active });
-    // Note: activation is done via verifySupporterCode; removal via removeSupporterBadge.
-    // This setter is kept for local state updates after the API call succeeds.
-  },
-
-  loadSupporterStatus: async () => {
-    try {
-      const badgeActive = await api.getSupporterStatus();
-      set({ supporterBadgeActive: badgeActive });
-    } catch (err) {
-      console.warn('Failed to load supporter status from backend:', err);
-    }
   },
 
   renameBattery: async (serial: string, displayName: string) => {

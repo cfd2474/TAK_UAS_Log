@@ -42,7 +42,6 @@ export function Dashboard() {
     unitPrefs,
     themeMode,
     loadOverview,
-    supporterBadgeActive,
     isImporting,
     isBatchProcessing,
   } = useFlightStore();
@@ -326,31 +325,6 @@ export function Dashboard() {
               </div>
             </div>
             <div className="flex items-center gap-1.5">
-              {/* Supporter Badge */}
-              {supporterBadgeActive && (
-                <div className="supporter-badge hidden md:block" title={t('dashboard.verifiedSupporter')}>
-                  <div className="flex items-center justify-center w-9 h-9 rounded-md">
-                    <svg className="w-8 h-8 supporter-star" viewBox="0 0 100 120" fill="none">
-                      {/* Chevron body */}
-                      <path d="M50 115L5 65L20 45L50 70L80 45L95 65Z" fill="url(#badge-grad)" />
-                      {/* Wings */}
-                      <path d="M15 55L50 85L85 55L75 40L50 60L25 40Z" fill="url(#badge-grad)" opacity="0.7" />
-                      {/* Star */}
-                      <path d="M50 2L56.5 18L74 18L60 28L65 45L50 35L35 45L40 28L26 18L43.5 18Z" fill="url(#star-grad)" />
-                      <defs>
-                        <linearGradient id="badge-grad" x1="50" y1="40" x2="50" y2="115" gradientUnits="userSpaceOnUse">
-                          <stop offset="0%" stopColor="#f59e0b" />
-                          <stop offset="100%" stopColor="#d97706" />
-                        </linearGradient>
-                        <linearGradient id="star-grad" x1="50" y1="2" x2="50" y2="45" gradientUnits="userSpaceOnUse">
-                          <stop offset="0%" stopColor="#fbbf24" />
-                          <stop offset="100%" stopColor="#f59e0b" />
-                        </linearGradient>
-                      </defs>
-                    </svg>
-                  </div>
-                </div>
-              )}
               {/* Settings Button */}
               <button
                 onClick={() => setShowSettings(true)}
@@ -589,27 +563,6 @@ export function Dashboard() {
 
           {/* Mobile close + settings buttons for sidebar */}
           <div className="absolute right-4 mobile-safe-fixed-top flex items-center gap-2 z-50 md:hidden">
-            {supporterBadgeActive && (
-              <div className="supporter-badge" title={t('dashboard.verifiedSupporter')}>
-                <div className="flex items-center justify-center w-9 h-9 rounded-md">
-                  <svg className="w-8 h-8 supporter-star" viewBox="0 0 100 120" fill="none">
-                    <path d="M50 115L5 65L20 45L50 70L80 45L95 65Z" fill="url(#badge-grad-mobile)" />
-                    <path d="M15 55L50 85L85 55L75 40L50 60L25 40Z" fill="url(#badge-grad-mobile)" opacity="0.7" />
-                    <path d="M50 2L56.5 18L74 18L60 28L65 45L50 35L35 45L40 28L26 18L43.5 18Z" fill="url(#star-grad-mobile)" />
-                    <defs>
-                      <linearGradient id="badge-grad-mobile" x1="50" y1="40" x2="50" y2="115" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="#f59e0b" />
-                        <stop offset="100%" stopColor="#d97706" />
-                      </linearGradient>
-                      <linearGradient id="star-grad-mobile" x1="50" y1="2" x2="50" y2="45" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="#fbbf24" />
-                        <stop offset="100%" stopColor="#f59e0b" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
-              </div>
-            )}
             <button
               onClick={() => { setIsSidebarHidden(true); setShowSettings(true); }}
               className="sidebar-mobile-btn border rounded-lg p-2 transition-colors"

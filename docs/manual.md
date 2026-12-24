@@ -26,7 +26,6 @@
 - [Keyboard Shortcuts](#keyboard-shortcuts)
 - [Tips and Tricks](#tips-and-tricks)
 - [Troubleshooting](#troubleshooting)
-- [Socials and Support](#socials-and-support)
 
 ---
 
@@ -1032,10 +1031,6 @@ Required for decrypting V13+ DJI flight logs.
 - Data storage location
 - Log file location
 
-### Donation and Support
-
-Options to support the project and activate a supporter badge.
-
 ---
 
 ## Security Considerations (Web/Docker)
@@ -1181,12 +1176,4 @@ xattr -d com.apple.quarantine /path/to/Drone\ Logbook.app
 
 ---
 
-## Socials and Support
-
-If you need any help, want to discuss features, or report issues, join our community platforms:
-
-- **Discord**: [Join our server](https://discord.gg/YKgKTmSm7B)
-
----
-
-**For more information, visit the [GitHub repository](https://github.com/arpanghosh8453/open-dronelog) or check the README for technical details.**
+**For more information, visit the [GitHub repository](https://github.com/cfd2474/open-dronelog) or check the README for technical details.**

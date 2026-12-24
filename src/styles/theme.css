@@ -202,9 +202,6 @@ body .flycard-content .text-white,
 body.theme-light .flycard-content .text-white,
 body.theme-light .msg-badge-count { color: #ffffff !important; }
 
-.supporter-star { animation: none; filter: none; }
-body.theme-light .supporter-badge svg { filter: none !important; }
-
 /* Shared chart, map, and floating-control chrome. */
 .echarts-tooltip,
 body.theme-light .echarts-tooltip {

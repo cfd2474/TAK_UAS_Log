@@ -355,18 +355,13 @@ class AppErrorBoundary extends React.Component<
 }
 
 function App() {
-  const { loadFlights, error, clearError, isFlightsInitialized, needsAuth, loadSupporterStatus } = useFlightStore();
+  const { loadFlights, error, clearError, isFlightsInitialized, needsAuth } = useFlightStore();
   const isMobileRuntime = useIsMobileRuntime();
 
   // Load flights on mount
   useEffect(() => {
     loadFlights();
   }, [loadFlights]);
-
-  // Read verified status only after profile authentication and initialization.
-  useEffect(() => {
-    if (isFlightsInitialized && !needsAuth) void loadSupporterStatus();
-  }, [loadSupporterStatus, isFlightsInitialized, needsAuth]);
 
   // Ctrl+Q to close window (Tauri desktop only)
   useEffect(() => {
