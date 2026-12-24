@@ -3,8 +3,16 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::dronelogbook_parser::REIMPORTED_TAG;
 use crate::parser::{LogParser, ParserError};
 use crate::server::{compute_file_hash, copy_uploaded_file_web, ProfileDb};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ImportSource {
+    Browser,
+    /// Sent with an upload key by the app that recorded the flight.
+    Device,
+}
 
 pub enum ImportOutcome {
     Imported {
@@ -51,7 +59,12 @@ fn keep_copy(folder: Option<&PathBuf>, path: &Path, name: &str, file_hash: Optio
     }
 }
 
-pub async fn import_file(pdb: &ProfileDb, path: &Path, file_name: &str) -> ImportOutcome {
+pub async fn import_file(
+    pdb: &ProfileDb,
+    path: &Path,
+    file_name: &str,
+    source: ImportSource,
+) -> ImportOutcome {
     let import_start = std::time::Instant::now();
     log::info!("Importing uploaded log file: {}", file_name);
 
@@ -76,6 +89,10 @@ pub async fn import_file(pdb: &ProfileDb, path: &Path, file_name: &str) -> Impor
             return ImportOutcome::ParseFailed(e);
         }
     };
+    if source == ImportSource::Device {
+        // A device writes this format for new flights, not earlier exports.
+        parse_result.tags.retain(|tag| tag != REIMPORTED_TAG);
+    }
     let file_hash = parse_result.metadata.file_hash.clone();
     keep_copy(keep.as_ref(), path, file_name, file_hash.as_deref());
 

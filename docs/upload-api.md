@@ -76,6 +76,8 @@ time_s,lat,lng,altitude_m,distance_to_home_m,height_m,battery_percent,metadata
 
 `drone_serial` and `start_time` let the server recognize the same flight when the file is exported again with different bytes. Without them, only an identical file counts as a duplicate.
 
+Tags can go in the metadata too: `"tags":[{"tag":"Pilot 2","tag_type":"manual"}]`. Use `manual` for tags that must stay, because regenerating smart tags in Settings replaces all `auto` tags.
+
 See [custom parsers](custom_parsers.md#3-the-target-csv-format) for all supported columns.
 
 ## Reverse proxies

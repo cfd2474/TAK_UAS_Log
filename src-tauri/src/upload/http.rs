@@ -25,7 +25,7 @@ use super::{
 };
 use crate::parser::ParserError;
 use crate::server::{err_response, has_allowed_extension, ErrorResponse, ProfileDb, WebAppState};
-use crate::web_import::{import_file, ImportOutcome};
+use crate::web_import::{import_file, ImportOutcome, ImportSource};
 
 pub const MAX_FILE_BYTES: usize = 100 * 1024 * 1024;
 /// Room for the multipart boundaries and headers around the file.
@@ -307,7 +307,7 @@ async fn upload_log(
     let outcome = tokio::spawn(async move {
         let _pending = pending;
         let _turn = importing.acquire_owned().await;
-        let outcome = import_file(&target, &path, &file_name).await;
+        let outcome = import_file(&target, &path, &file_name, ImportSource::Device).await;
         drop(temp_dir);
         outcome
     })

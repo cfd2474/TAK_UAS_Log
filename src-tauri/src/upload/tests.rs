@@ -82,6 +82,7 @@ fn csv(start_time: &str) -> String {
     let metadata = json!({
         "drone_model": "Synthetic", "drone_serial": "SYNTH-1",
         "battery_serial": "BATT-1", "start_time": start_time,
+        "tags": [{ "tag": "Pilot 2", "tag_type": "auto" }],
     })
     .to_string()
     .replace('"', "\"\"");
@@ -141,6 +142,28 @@ async fn imports_into_the_keys_profile_and_accepts_retries() {
     assert_eq!(f.flights("pilot"), 1);
     let listed = keys::list(f.root.path(), "pilot").unwrap();
     assert!(listed[0].last_used_at.is_some());
+}
+
+#[tokio::test]
+async fn only_browser_imports_are_tagged_as_reimported() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let sent = f.upload(&key, "a.csv", csv("2026-01-01T00:00:00Z")).await;
+    assert_eq!(sent.status(), StatusCode::CREATED);
+    let request = f
+        .client
+        .post(format!("{}/api/import", f.url))
+        .header("X-Profile", "pilot")
+        .header("Content-Type", "multipart/form-data; boundary=synthetic")
+        .body(form("a.csv", csv("2026-01-01T00:00:00Z").as_bytes()));
+    assert_eq!(body(request.send().await.unwrap()).await["success"], true);
+
+    for (profile, reimported) in [("default", false), ("pilot", true)] {
+        let db = f.state.db_for_profile(profile).unwrap();
+        let tags = db.get_all_unique_tags().unwrap();
+        assert!(tags.contains(&"Pilot 2".to_string()), "{tags:?}");
+        assert_eq!(tags.contains(&"Re-imported".to_string()), reimported);
+    }
 }
 
 #[tokio::test]

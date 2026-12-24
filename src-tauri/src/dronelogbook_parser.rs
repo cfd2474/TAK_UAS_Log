@@ -198,6 +198,9 @@ fn parse_separate_detail_row(
     })
 }
 
+/// Marks flights read from an Open DroneLog CSV, normally an earlier export.
+pub const REIMPORTED_TAG: &str = "Re-imported";
+
 type DetailFields<'a> = BTreeMap<&'a str, Vec<(usize, &'a str)>>;
 
 const STANDARD_BATTERY_COLUMNS: &[(&str, &str)] = &[
@@ -1146,11 +1149,11 @@ impl<'a> DroneLogbookParser<'a> {
         };
 
         // Start with "Re-imported" tag and merge with imported auto tags
-        let mut tags = vec!["Re-imported".to_string()];
+        let mut tags = vec![REIMPORTED_TAG.to_string()];
 
         // Add imported auto tags (from the original export) - skip "Re-imported" to avoid duplicate
         for tag in &imported_auto_tags {
-            if tag != "Re-imported" && !tags.contains(tag) {
+            if tag != REIMPORTED_TAG && !tags.contains(tag) {
                 tags.push(tag.clone());
             }
         }

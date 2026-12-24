@@ -350,8 +350,8 @@ async fn import_log(
     // Release multipart payload bytes before parse/import work starts.
     drop(data);
 
-    use crate::web_import::ImportOutcome;
-    let result = match crate::web_import::import_file(&pdb, &temp_path, &safe_name).await {
+    use crate::web_import::{import_file, ImportOutcome, ImportSource};
+    let result = match import_file(&pdb, &temp_path, &safe_name, ImportSource::Browser).await {
         ImportOutcome::Imported {
             flight_id,
             point_count,
