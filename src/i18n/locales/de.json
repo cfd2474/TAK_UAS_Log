@@ -36,6 +36,7 @@
     "configureSyncFolder": "Sync-Ordner konfigurieren",
     "flightsImported": "{{count}} Flug/Flüge importiert",
     "starOnGithub": "Auf GitHub markieren",
+    "sourceCode": "Quellcode",
     "updateTo": "Update auf v{{version}}",
     "clickToUpdate": "Klicken Sie hier für die neueste Version",
     "hideSidebar": "Seitenleiste ausblenden",

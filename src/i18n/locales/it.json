@@ -36,6 +36,7 @@
     "configureSyncFolder": "Configura cartella di sincronizzazione",
     "flightsImported": "{{count}} volo/i importato/i",
     "starOnGithub": "Dai una stella su GitHub",
+    "sourceCode": "Codice sorgente",
     "updateTo": "Aggiorna a v{{version}}",
     "clickToUpdate": "Clicca per ottenere l'ultima versione",
     "hideSidebar": "Nascondi barra laterale",

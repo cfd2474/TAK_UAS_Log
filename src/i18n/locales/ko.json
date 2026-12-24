@@ -36,6 +36,7 @@
     "configureSyncFolder": "동기화 폴더 구성",
     "flightsImported": "{{count}}회 비행 가져옴",
     "starOnGithub": "GitHub에서 스타",
+    "sourceCode": "소스 코드",
     "updateTo": "v{{version}}으로 업데이트",
     "clickToUpdate": "클릭하여 최신 버전 받기",
     "hideSidebar": "사이드바 숨기기",

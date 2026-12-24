@@ -36,6 +36,7 @@
     "configureSyncFolder": "Настроить папку синхронизации",
     "flightsImported": "Импортировано {{count}} полётов",
     "starOnGithub": "Поставить звезду на GitHub",
+    "sourceCode": "Исходный код",
     "updateTo": "Обновить до v{{version}}",
     "clickToUpdate": "Нажмите, чтобы получить последнюю версию",
     "hideSidebar": "Скрыть боковую панель",

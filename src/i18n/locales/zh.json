@@ -36,6 +36,7 @@
     "configureSyncFolder": "配置同步文件夹",
     "flightsImported": "已导入 {{count}} 次飞行",
     "starOnGithub": "在 GitHub 上加星",
+    "sourceCode": "源代码",
     "updateTo": "更新到 v{{version}}",
     "clickToUpdate": "点击获取最新版本",
     "hideSidebar": "隐藏侧边栏",

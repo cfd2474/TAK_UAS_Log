@@ -36,6 +36,7 @@
     "configureSyncFolder": "同期フォルダを設定",
     "flightsImported": "{{count}} 件のフライトをインポートしました",
     "starOnGithub": "GitHub でスターを付ける",
+    "sourceCode": "ソースコード",
     "updateTo": "v{{version}} に更新",
     "clickToUpdate": "クリックして最新版を取得",
     "hideSidebar": "サイドバーを隠す",

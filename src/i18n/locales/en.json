@@ -36,6 +36,7 @@
     "configureSyncFolder": "Configure sync folder",
     "flightsImported": "{{count}} flight(s) imported",
     "starOnGithub": "Star on GitHub",
+    "sourceCode": "Source code",
     "updateTo": "Update to v{{version}}",
     "clickToUpdate": "Click to get the latest version",
     "hideSidebar": "Hide sidebar",

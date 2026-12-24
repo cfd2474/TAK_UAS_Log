@@ -36,6 +36,7 @@
     "configureSyncFolder": "Szinkronizálási mappa konfigurálása",
     "flightsImported": "{{count}} repülés importálva",
     "starOnGithub": "Csillag a GitHubon",
+    "sourceCode": "Forráskód",
     "updateTo": "Frissítés v{{version}} verzióra",
     "clickToUpdate": "Kattints a legújabb verzió letöltéséhez",
     "hideSidebar": "Oldalsáv elrejtése",
