@@ -7,7 +7,7 @@
 > [!NOTE]
 > **TAK UAS Log is a modified version of [Open DroneLog](https://github.com/arpanghosh8453/open-dronelog) by Arpan Ghosh**, changed since December 2026 and under the same [AGPL-3.0 license](LICENSE). It adds pilots and agencies, an equipment and maintenance page, and automatic log uploads from a flight controller app. The source of this version is at [cfd2474/open-dronelog](https://github.com/cfd2474/open-dronelog).
 >
-> The downloads, ready-made Docker images, hosted web app, sponsors and support channels linked below belong to the original project and do not include these changes. To run this version, [build the Docker image from source](#docker-deployment-self-hosted-web).
+> The downloads, ready-made Docker images and hosted web app linked below belong to the original project and do not include these changes. To run this version, [build the Docker image from source](#docker-deployment-self-hosted-web).
 
 <p align="center">A high-performance application for analyzing drone flight logs (DJI and Litchi CSV formats). Available as a Tauri v2 desktop app or a Docker-deployable web app. Built with DuckDB and React.</p>
 
@@ -15,9 +15,6 @@
 
 > [!IMPORTANT]
 > *DJI is a registered trademark of SZ DJI Technology Co., Ltd. DroneLogbook® is a registered trademark of DroneAnalytics Inc. Litchi is a trademark of VC Technology Ltd. Airdata or Airdata UAV is a trademark of Airdata UAV, Inc. This project is independent and is not affiliated with, sponsored by, authorized by, or endorsed by SZ DJI Technology Co., Ltd., DroneAnalytics Inc., VC Technology Ltd., Airdata UAV, Inc., or their affiliates.*
-
-> [!NOTE]
-> This project repository is dynamically mirrored in [Codeberg](https://codeberg.org/arpanghosh8453/open-dronelog) as a backup. An alternative docker image is available at [codeberg.org/arpanghosh8453/open-dronelog](https://codeberg.org/arpanghosh8453/-/packages/container/open-dronelog).
 
 ## Contents
 
@@ -30,7 +27,6 @@
   - [Airdata Exports](#airdata-exports)
 - [Setup and installation (Windows/MacOS/Android)](#setup-and-installation-windowsmacos)
   - [Try the Webapp First](#try-the-webapp-first-no-installation-required)
-  - [Hosting Open Drone Log for Teams](#hosting-open-drone-log-for-teams)
   - [macOS Users: "Damaged File" Error Fix](#macos-users-damaged-file-error-fix)
 - [Usage](#usage)
 - [Building from source (Linux users)](#building-from-source-linux-users)
@@ -45,8 +41,6 @@
 - [Project Structure](#project-structure)
 - [How to obtain your own DJI Developer API key](#how-to-obtain-your-own-dji-developer-api-key)
 - [Contribution Guidelines](#contribution-guidelines)
-- [Socials and Support](#socials-and-support)
-- [Love this project?](#love-this-project)
 - [License](#license)
 - [Acknowledgments](#acknowledgments)
 
@@ -211,24 +205,6 @@ Want to quickly test the tool before committing to a full installation? Try the 
 - **No data persistence** – your data is processed locally in the browser and not stored on any server
 
 > **Note:** For the full experience with multi-flight management, database persistence, filtering, overview analytics, and backup/restore capabilities, use the desktop app or self-hosted Docker deployment. 
-
-### Hosting Open Drone Log for Teams
-
-If you are using Open Drone Log for a team with multiple drone operators, and want a common hosted instance where everyone can import their logs from their own machine to the server, without managing your own self-hosted server, an easy option is [PikaPods](https://www.pikapods.com/pods?run=opendronelog). They host and manage the application in a container, and you get a unique URL for your own hosted instance of Open Drone Log for a monthly fee **less than $2 USD!**
-
-<p align="center">
-    <a href="https://www.pikapods.com/pods?run=opendronelog">
-        <img src="https://img.shields.io/badge/Deploy%20with-PikaPods-0A7A46?style=for-the-badge&logo=pikapods&logoColor=white" alt="Deploy with PikaPods" height="48"/>
-    </a>
-</p>
-
-Need more than a shared container? **Hostinger** deploys **Open Drone Log** in one click with dedicated resources, full control panel access, high speed NVMe storage, and networking for fast log imports. You can choose your data center region, lock down access with a built-in firewall, and import logs for all your team members. Your Open Drone Log instance is accessible on the web, via internet, on any device keeping everything centralized and in sync.
-
-<p align="center">
-    <a href="https://www.hostg.xyz/aff_c?offer_id=48&amp;aff_id=250039&amp;url_id=7193">
-        <img alt="Deploy on Hostinger" src="https://assets.hostinger.com/vps/deploy.svg" height="48"/>
-    </a>
-</p>
 
 ### macOS Users: "Damaged File" Error Fix
 
@@ -594,7 +570,7 @@ I have shipped this project with my own API key to save you from some extra pain
 
 ## Contribution Guidelines
 
-We welcome meaningful contributions to Open DroneLog! 
+We welcome meaningful contributions to TAK UAS Log! 
 
 > [!IMPORTANT]
 >
@@ -604,13 +580,9 @@ We welcome meaningful contributions to Open DroneLog!
 
 For more details, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### User Scripts
-
-Looking to extend functionality without waiting for official features? Check out the **[Discussions](https://github.com/arpanghosh8453/open-dronelog/discussions)** channel with the `User-Script` tag, where community members share custom scripts, collaborate with developers, and find useful enhancements for custom workflow.
-
 ### Custom Parsers
 
-Open DroneLog supports optional external parser plugins for bringing in logs from additional formats beyond the built-in DJI, DroneDeploy, Litchi, Airdata, and Open DroneLog CSV support. You can configure parser definitions, map fields, and control how imported data is normalized.
+TAK UAS Log supports optional external parser plugins for bringing in logs from additional formats beyond the built-in DJI, DroneDeploy, Litchi, Airdata, and Open DroneLog CSV support. You can configure parser definitions, map fields, and control how imported data is normalized.
 
 See the guide: [custom parser documentation](/docs/custom_parsers.md).
 
@@ -618,43 +590,9 @@ See the guide: [custom parser documentation](/docs/custom_parsers.md).
 
 Check out the [Open Drone Log telemetry overlay poject](https://github.com/arpanghosh8453/opendronelog-overlay) for details on how to export overlay telemetry data on your videos.
 
-
-## Socials and Support
-
-<p align="center">
-    <a href="https://discord.gg/YKgKTmSm7B">
-        <img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord" alt="Discord" height="48"/>
-    </a>
-    &nbsp;&nbsp;
-    <a href="https://opendronelog.com/#about">
-        <img src="https://img.shields.io/badge/Contact-Get%20in%20Touch-0EA5E9?style=for-the-badge" alt="Contact" height="48"/>
-    </a>
-</p>
-
-## Love this project?
-
-I'm thrilled that you're using this dashboard. Your interest and engagement mean a lot to me! You can view and analyze more detailed DJI flight statistics with this setup than paying for any commertial solution.
-
-> [!NOTE]
-> I am a big drone enthusiast myself, and currently fundraising for a DJI Neo 2 drone for myself to test the new features of this budget friendly drone. If you'd like to support this goal, please consider [donating here](https://ko-fi.com/arpandesign/goal).
-
-Maintaining and improving this project takes a significant amount of my free time. Your support helps keep me motivated to add new features and work on similar projects that benefit the community.
-
-If you find this project helpful, please consider:
-
-⭐ Starring this repository to show your support and spread the news!
-
-☕ Buying me a coffee if you'd like to contribute to its maintenance and future development.
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/arpandesign)
-
 ## License
 
 AGPL-3.0 - see [LICENSE](LICENSE) for details.
-
-## Declaration
-
-While some parts of this codebase were written with AI assistance (Claude Opus 4.6 and GPT-5.3-Codex) for convinience, the entirety of OpenDroneLog is thoughtfully architected, manually tested before every release, and managed by me in my free time. Long-term maintenance remain my priority with this project as it grows. See [`docs/context-management.md`](docs/context-management.md) for more details on how the context management works for this project. This schema is given for people interested in building on top of this project with agentic workflow.  
 
 ## Acknowledgments
 
@@ -664,46 +602,3 @@ While some parts of this codebase were written with AI assistance (Claude Opus 4
 - [Esri World Imagery](https://www.esri.com/en-us/arcgis/products/arcgis-online/basemaps) - Satellite map tiles
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) - Base map data and contributors
 - [OpenTopoMap](https://opentopomap.org/about) - Topographic map tiles and style (CC-BY-SA)
-
-## Sponsors
-
-<table width="100%" style="table-layout: fixed;">
-    <tr>
-        <th width="33.33%"><div align="center">Platinum Supporters</div></th>
-        <th width="33.33%"><div align="center">Gold Supporters</div></th>
-        <th width="33.33%"><div align="center">Silver Supporters</div></th>
-    </tr>
-    <tr>
-        <td align="center">
-            <a href="https://opendronelog.zenithdronesolutions.com/">
-                <img src="https://opendronelog.com/sponsors/zenithdronesolutions_dark.png" alt="Zenith Drone Solutions" style="width: 160px; max-width: 100%; height: auto; margin: 8px 12px;" />
-            </a>
-            <br>
-            <a href="https://www.hostg.xyz/aff_c?offer_id=48&amp;aff_id=250039&amp;url_id=7193">
-                <img src="https://opendronelog.com/sponsors/Hostinger_Horizontal_Purple.png" alt="Hostinger" style="width: 160px; max-width: 100%; height: auto; margin: 8px 12px;" />
-            </a>
-        </td>
-        <td align="center"><em>-</em></td>
-        <td align="center"><em>-</em></td>
-    </tr>
-</table>
-
-#### *Want to feature your logo and sponsor this project? [Get in touch](https://opendronelog.com/#sponsors).*
-<br>
-<table width="100%" style="table-layout: fixed;">
-    <tr>
-        <td align="center" width="64">
-            <a href="https://signpath.io">
-                <img src="https://avatars.githubusercontent.com/u/34448643" alt="SignPath" width="40" height="40" />
-            </a>
-        </td>
-        <td>
-            Free code signing on Windows provided by <a href="https://signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>
-        </td>
-    </tr>
-</table>
-
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=arpanghosh8453/open-dronelog&type=date&legend=top-left)](https://www.star-history.com/#arpanghosh8453/open-dronelog&type=date&legend=top-left)
