@@ -991,6 +991,23 @@
     "reportSaved": "Bericht gespeichert.",
     "recordedEvents": "Aufgezeichnete Ereignisse ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Geräte-Uploads",
+    "badge": "Nur Upload",
+    "description": "Erlaubt einer Flugsteuerungs-App, Logs an {{profile}} zu senden. Schlüssel können Flüge hinzufügen, aber nicht lesen, ändern oder löschen.",
+    "endpoint": "Upload-Endpunkt",
+    "name": "Gerätename",
+    "namePlaceholder": "z. B. Feld-Tablet 1",
+    "generate": "Schlüssel erstellen",
+    "newKey": "Neuer Upload-Schlüssel",
+    "oneTime": "Kopiere diesen Schlüssel jetzt. Er wird nur einmal angezeigt und gilt, bis du ihn widerrufst.",
+    "keys": "Upload-Schlüssel",
+    "none": "Keine Upload-Schlüssel für dieses Profil.",
+    "lastUsed": "Letzter Upload {{date}}",
+    "neverUsed": "Noch nicht verwendet",
+    "limit": "Dieses Profil hat die Höchstzahl von {{max}} Schlüsseln. Widerrufe einen, um einen neuen zu erstellen.",
+    "loadFailed": "Upload-Schlüssel konnten nicht geladen werden. Öffne die Einstellungen erneut."
+  },
   "mcp": {
     "title": "Externe Agenten",
     "description": "Codex, Claude Code oder einen anderen MCP-Client mit {{profile}} verbinden. Der Zugriff ist schreibgeschützt.",

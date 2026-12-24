@@ -530,6 +530,18 @@ Tauri commands: `chat_operation(profile, operation, payload)`, `chat_stream(prof
 
 See [chat.md](chat.md) for tool schemas, encrypted storage and deployment details.
 
+## Device uploads
+
+`POST /upload/v1/logs` and `GET /upload/v1/status` accept only an upload key, sent as `Authorization: Bearer odl_up_...`. Upload keys cannot authenticate any `/api/` operation. See the [Device Upload API](upload-api.md).
+
+Keys are managed with the app's own authorization, for the caller's profile:
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/upload-keys` | List keys, without the secrets. |
+| POST | `/api/upload-keys` | Body `{ profile, name }`. Returns `{ key, info }`; the key cannot be retrieved again. |
+| DELETE | `/api/upload-keys/{id}` | Revoke a key immediately. |
+
 ## MCP external agents
 
 `POST /mcp` provides authenticated, read-only MCP Streamable HTTP when `ODL_MCP_ENABLED=true`. Each bearer grant is fixed to one profile; `X-Profile` cannot override it. MCP bearer tokens cannot authenticate any `/api/` operation. Unsupported GET/DELETE streams return 405 after authentication; sessions and standalone SSE streams are not used.

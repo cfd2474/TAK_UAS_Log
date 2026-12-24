@@ -991,6 +991,23 @@
     "reportSaved": "Rapport opgeslagen.",
     "recordedEvents": "Vastgelegde gebeurtenissen ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Uploads vanaf apparaten",
+    "badge": "Alleen uploaden",
+    "description": "Laat een vluchtbesturingsapp logs naar {{profile}} sturen. Sleutels kunnen vluchten toevoegen, maar niet lezen, wijzigen of verwijderen.",
+    "endpoint": "Uploadadres",
+    "name": "Apparaatnaam",
+    "namePlaceholder": "bijv. Veldtablet 1",
+    "generate": "Sleutel maken",
+    "newKey": "Nieuwe uploadsleutel",
+    "oneTime": "Kopieer deze sleutel nu. Hij wordt één keer getoond en werkt totdat je hem intrekt.",
+    "keys": "Uploadsleutels",
+    "none": "Geen uploadsleutels voor dit profiel.",
+    "lastUsed": "Laatste upload: {{date}}",
+    "neverUsed": "Nog niet gebruikt",
+    "limit": "Dit profiel heeft het maximum van {{max}} sleutels. Trek er een in om een nieuwe te maken.",
+    "loadFailed": "Uploadsleutels konden niet worden geladen. Open Instellingen opnieuw."
+  },
   "mcp": {
     "title": "Externe agents",
     "description": "Verbind Codex, Claude Code of een andere MCP-client met {{profile}}. Toegang is alleen-lezen.",

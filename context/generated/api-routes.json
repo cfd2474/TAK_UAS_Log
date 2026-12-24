@@ -1,5 +1,5 @@
 {
-  "sourceFingerprint": "5b08fb941b98cd21ee28f625cead3355e374587207ffbafd3499c93742adb27a",
+  "sourceFingerprint": "0112c1e1caf73f21397634801dd7e01494af3edbd52b207d19a8b82b1de6e516",
   "sourceFile": "src-tauri/src/server.rs",
   "routes": [
     {
@@ -316,6 +316,21 @@
       "path": "/api/manager/overview",
       "method": "POST",
       "handler": "manager_overview"
+    },
+    {
+      "path": "/api/upload-keys",
+      "method": "GET",
+      "handler": "list_upload_keys"
+    },
+    {
+      "path": "/api/upload-keys",
+      "method": "POST",
+      "handler": "create_upload_key"
+    },
+    {
+      "path": "/api/upload-keys/:id",
+      "method": "DELETE",
+      "handler": "revoke_upload_key"
     },
     {
       "path": "/api/supporter/verify",

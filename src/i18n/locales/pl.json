@@ -989,6 +989,23 @@
     "reportSaved": "Raport zapisany.",
     "recordedEvents": "Zarejestrowane zdarzenia ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Przesyłanie z urządzeń",
+    "badge": "Tylko przesyłanie",
+    "description": "Pozwól aplikacji sterującej lotem wysyłać logi do {{profile}}. Klucze mogą dodawać loty, ale nie mogą ich odczytywać, zmieniać ani usuwać.",
+    "endpoint": "Adres przesyłania",
+    "name": "Nazwa urządzenia",
+    "namePlaceholder": "np. Tablet terenowy 1",
+    "generate": "Utwórz klucz",
+    "newKey": "Nowy klucz przesyłania",
+    "oneTime": "Skopiuj ten klucz teraz. Jest wyświetlany tylko raz i działa do czasu unieważnienia.",
+    "keys": "Klucze przesyłania",
+    "none": "Brak kluczy przesyłania dla tego profilu.",
+    "lastUsed": "Ostatnie przesłanie: {{date}}",
+    "neverUsed": "Jeszcze nieużywany",
+    "limit": "Ten profil ma maksymalną liczbę kluczy ({{max}}). Unieważnij jeden, aby utworzyć nowy.",
+    "loadFailed": "Nie udało się wczytać kluczy przesyłania. Otwórz ponownie Ustawienia."
+  },
   "mcp": {
     "title": "Agenci zewnętrzni",
     "description": "Połącz Codex, Claude Code lub innego klienta MCP z profilem {{profile}}. Dostęp jest tylko do odczytu.",

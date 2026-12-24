@@ -15,6 +15,7 @@ import { SMART_TAG_TYPES, getEnabledSmartTagTypes, setEnabledSmartTagTypes, Smar
 import { FaComments, FaDiscord, FaGithub } from 'react-icons/fa';
 import { FiBookOpen, FiGlobe, FiMail } from 'react-icons/fi';
 import { McpSettings } from './McpSettings';
+import { UploadKeySettings } from './UploadKeySettings';
 import { useIsMobileRuntime } from '@/hooks/platform/useIsMobileRuntime';
 
 interface SettingsModalProps {
@@ -1384,6 +1385,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               </div>
 
               {!isMobileRuntime && <McpSettings key={activeProfile} profile={activeProfile} />}
+              {api.isWebMode() && <UploadKeySettings key={`upload-${activeProfile}`} profile={activeProfile} />}
             </div>
 
             {/* Vertical Divider */}

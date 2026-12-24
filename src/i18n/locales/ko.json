@@ -991,6 +991,23 @@
     "reportSaved": "보고서가 저장되었습니다.",
     "recordedEvents": "기록된 이벤트 ({{count}})"
   },
+  "uploadKeys": {
+    "title": "기기 업로드",
+    "badge": "업로드 전용",
+    "description": "비행 제어 앱이 {{profile}}(으)로 로그를 보낼 수 있게 합니다. 키로 비행을 추가할 수 있지만 조회, 변경, 삭제는 할 수 없습니다.",
+    "endpoint": "업로드 주소",
+    "name": "기기 이름",
+    "namePlaceholder": "예: 현장 태블릿 1",
+    "generate": "키 만들기",
+    "newKey": "새 업로드 키",
+    "oneTime": "지금 이 키를 복사하세요. 한 번만 표시되며 취소할 때까지 유효합니다.",
+    "keys": "업로드 키",
+    "none": "이 프로필에 업로드 키가 없습니다.",
+    "lastUsed": "마지막 업로드: {{date}}",
+    "neverUsed": "아직 사용 안 함",
+    "limit": "이 프로필의 키가 최대 {{max}}개입니다. 새로 만들려면 하나를 취소하세요.",
+    "loadFailed": "업로드 키를 불러올 수 없습니다. 설정을 다시 열어 주세요."
+  },
   "mcp": {
     "title": "외부 에이전트",
     "description": "Codex, Claude Code 또는 다른 MCP 클라이언트를 {{profile}}에 연결합니다. 읽기 전용으로 접근합니다.",

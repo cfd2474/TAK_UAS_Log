@@ -992,6 +992,23 @@
     "reportSaved": "Rapporto salvato.",
     "recordedEvents": "Eventi registrati ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Caricamenti da dispositivi",
+    "badge": "Solo caricamento",
+    "description": "Consenti a un'app di controllo del volo di inviare log a {{profile}}. Le chiavi possono aggiungere voli, ma non leggerli, modificarli o eliminarli.",
+    "endpoint": "Endpoint di caricamento",
+    "name": "Nome del dispositivo",
+    "namePlaceholder": "es. Tablet da campo 1",
+    "generate": "Crea chiave",
+    "newKey": "Nuova chiave di caricamento",
+    "oneTime": "Copia ora questa chiave. Viene mostrata una sola volta e funziona finché non la revochi.",
+    "keys": "Chiavi di caricamento",
+    "none": "Nessuna chiave di caricamento per questo profilo.",
+    "lastUsed": "Ultimo caricamento: {{date}}",
+    "neverUsed": "Non ancora usata",
+    "limit": "Questo profilo ha il massimo di {{max}} chiavi. Revocane una per crearne un'altra.",
+    "loadFailed": "Impossibile caricare le chiavi. Riapri le Impostazioni per riprovare."
+  },
   "mcp": {
     "title": "Agenti esterni",
     "description": "Collega Codex, Claude Code o un altro client MCP a {{profile}}. Accesso in sola lettura.",

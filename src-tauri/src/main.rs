@@ -34,6 +34,12 @@ mod server;
 #[cfg(all(feature = "web", not(feature = "tauri-app")))]
 mod session_store;
 
+#[cfg(all(feature = "web", not(feature = "tauri-app")))]
+mod upload;
+
+#[cfg(all(feature = "web", not(feature = "tauri-app")))]
+mod web_import;
+
 // ============================================================================
 // TAURI DESKTOP MODE
 // ============================================================================

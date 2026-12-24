@@ -26,6 +26,7 @@ use crate::models::{
 use crate::parser::LogParser;
 use crate::profile_auth;
 use crate::session_store::SessionStore;
+use crate::upload::http::{create_upload_key, list_upload_keys, revoke_upload_key};
 
 /// Shared application state for Axum handlers.
 ///
@@ -197,12 +198,12 @@ pub struct ErrorResponse {
     error: String,
 }
 
-fn err_response(status: StatusCode, msg: impl Into<String>) -> (StatusCode, Json<ErrorResponse>) {
+pub(crate) fn err_response(status: StatusCode, msg: impl Into<String>) -> (StatusCode, Json<ErrorResponse>) {
     (status, Json(ErrorResponse { error: msg.into() }))
 }
 
 /// Compute SHA256 hash of a file
-fn compute_file_hash(path: &std::path::Path) -> Result<String, String> {
+pub(crate) fn compute_file_hash(path: &std::path::Path) -> Result<String, String> {
     LogParser::calculate_file_hash(path).map_err(|e| format!("Failed to compute hash: {}", e))
 }
 
@@ -215,7 +216,7 @@ fn should_apply_sync_cooldown(config_path: &std::path::Path) -> bool {
     key_type != "personal"
 }
 
-fn has_allowed_extension(
+pub(crate) fn has_allowed_extension(
     file_name: &str,
     allowed_extensions: &std::collections::HashSet<String>,
 ) -> bool {
@@ -227,7 +228,7 @@ fn has_allowed_extension(
 }
 
 /// Copy uploaded file to the keep folder with hash-based deduplication (web mode)
-fn copy_uploaded_file_web(
+pub(crate) fn copy_uploaded_file_web(
     src_path: &std::path::PathBuf,
     dest_folder: &std::path::PathBuf,
     file_name: &str,
@@ -347,165 +348,39 @@ async fn import_log(
     // Release multipart payload bytes before parse/import work starts.
     drop(data);
 
-    let import_start = std::time::Instant::now();
-    log::info!("Importing uploaded log file: {}", file_name);
-
-    // Check if we should keep uploaded files (via env var or config) - check early for all code paths
-    let upload_config_path = pdb.config_path();
-    let upload_config: serde_json::Value = if upload_config_path.exists() {
-        std::fs::read_to_string(&upload_config_path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or(serde_json::json!({}))
-    } else {
-        serde_json::json!({})
-    };
-    let keep_enabled = std::env::var("KEEP_UPLOADED_FILES")
-        .map(|v| v.to_lowercase() == "true" || v == "1")
-        .unwrap_or_else(|_| {
-            upload_config
-                .get("keep_uploaded_files")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(false)
-        });
-    let default_upload_folder = pdb.default_upload_folder();
-    let upload_folder = upload_config
-        .get("uploaded_files_path")
-        .and_then(|v| v.as_str())
-        .map(|s| std::path::PathBuf::from(s))
-        .unwrap_or(default_upload_folder);
-
-    // Helper to copy uploaded file if setting is enabled
-    let try_copy_file = |file_hash: Option<&str>| {
-        if keep_enabled {
-            if let Err(e) =
-                copy_uploaded_file_web(&temp_path, &upload_folder, &safe_name, file_hash)
-            {
-                log::warn!("Failed to copy uploaded file: {}", e);
-            }
+    use crate::web_import::ImportOutcome;
+    let result = match crate::web_import::import_file(&pdb, &temp_path, &safe_name).await {
+        ImportOutcome::Imported {
+            flight_id,
+            point_count,
+            file_hash,
+        } => ImportResult {
+            success: true,
+            flight_id: Some(flight_id),
+            message: format!("Successfully imported {} telemetry points", point_count),
+            point_count,
+            file_hash,
+        },
+        ImportOutcome::FlightNotSaved(message) => {
+            return Err(err_response(StatusCode::INTERNAL_SERVER_ERROR, message));
         }
-    };
-
-    let parser = LogParser::new(&pdb.db);
-
-    let mut parse_result = match parser.parse_log(&temp_path).await {
-        Ok(result) => result,
-        Err(crate::parser::ParserError::AlreadyImported(matching_flight)) => {
-            // Compute file hash so copy_uploaded_file_web can properly deduplicate
-            let file_hash = compute_file_hash(&temp_path).ok();
-            // Copy the file even though flight is already imported
-            try_copy_file(file_hash.as_deref());
-            return Ok(Json(ImportResult {
-                success: false,
-                flight_id: None,
-                message: format!(
-                    "This flight log has already been imported (matches: {})",
-                    matching_flight
-                ),
-                point_count: 0,
-                file_hash,
-            }));
-        }
-        Err(e) => {
-            log::error!("Failed to parse log {}: {}", file_name, e);
-            return Ok(Json(ImportResult {
-                success: false,
-                flight_id: None,
-                message: format!("Failed to parse log: {}", e),
-                point_count: 0,
-                file_hash: None,
-            }));
-        }
-    };
-
-    try_copy_file(parse_result.metadata.file_hash.as_deref());
-    drop(temp_dir);
-
-    // Check for duplicate flight based on signature (drone_serial + battery_serial + start_time)
-    if let Some(matching_flight) = pdb
-        .db
-        .is_duplicate_flight(
-            parse_result.metadata.drone_serial.as_deref(),
-            parse_result.metadata.battery_serial.as_deref(),
-            parse_result.metadata.start_time,
-        )
-        .unwrap_or(None)
-    {
-        log::info!(
-            "Skipping duplicate flight (signature match): {} - matches flight '{}' in database",
-            file_name,
-            matching_flight
-        );
-        return Ok(Json(ImportResult {
+        ImportOutcome::Duplicate { message, file_hash }
+        | ImportOutcome::TelemetryNotSaved { message, file_hash } => ImportResult {
             success: false,
             flight_id: None,
-            message: format!(
-                "Duplicate flight: matches '{}' (same drone, battery, and start time)",
-                matching_flight
-            ),
+            message,
             point_count: 0,
-            file_hash: parse_result.metadata.file_hash.clone(),
-        }));
-    }
-
-    // Insert flight metadata
-    let flight_id = pdb
-        .db
-        .insert_flight_async(parse_result.metadata.clone())
-        .await
-        .map_err(|e| {
-            err_response(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                format!("Failed to insert flight: {}", e),
-            )
-        })?;
-
-    // Bulk insert telemetry data
-    let point_count = match pdb
-        .db
-        .bulk_insert_telemetry_async(flight_id, std::mem::take(&mut parse_result.points))
-        .await
-    {
-        Ok(count) => count,
-        Err(e) => {
-            log::error!(
-                "Failed to insert telemetry for flight {}: {}. Cleaning up.",
-                flight_id,
-                e
-            );
-            if let Err(cleanup_err) = pdb.db.delete_flight_async(flight_id).await {
-                log::error!("Failed to clean up flight {}: {}", flight_id, cleanup_err);
-            }
-            return Ok(Json(ImportResult {
-                success: false,
-                flight_id: None,
-                message: format!("Failed to insert telemetry data: {}", e),
-                point_count: 0,
-                file_hash: parse_result.metadata.file_hash.clone(),
-            }));
-        }
+            file_hash,
+        },
+        ImportOutcome::ParseFailed(error) => ImportResult {
+            success: false,
+            flight_id: None,
+            message: format!("Failed to parse log: {}", error),
+            point_count: 0,
+            file_hash: None,
+        },
     };
-
-    // Run all post-import steps (smart tags, manual tags, profile tags,
-    // notes, color, messages, and customization restore)
-    let config = crate::models::load_profile_config(&pdb.config_path());
-    crate::parser::run_post_import_steps(&pdb.db, flight_id, &parse_result, &config, &pdb.profile)
-        .await;
-
-    log::info!(
-        "Successfully imported flight {} with {} points in {:.1}s",
-        flight_id,
-        point_count,
-        import_start.elapsed().as_secs_f64()
-    );
-
-    Ok(Json(ImportResult {
-        success: true,
-        flight_id: Some(flight_id),
-        message: format!("Successfully imported {} telemetry points", point_count),
-        point_count,
-        file_hash: parse_result.metadata.file_hash.clone(),
-    }))
+    Ok(Json(result))
 }
 
 /// Request payload for manual flight creation
@@ -2615,6 +2490,9 @@ async fn delete_profile_endpoint(
     // Remove auth entry
     profile_auth::remove_auth_entry(&state.data_dir, &profile);
 
+    crate::upload::keys::revoke_profile(&state.data_dir, &profile)
+        .map_err(|e| err_response(StatusCode::INTERNAL_SERVER_ERROR, e))?;
+
     database::delete_profile(&state.data_dir, &profile)
         .map_err(|e| err_response(StatusCode::INTERNAL_SERVER_ERROR, e))?;
 
@@ -3150,6 +3028,8 @@ pub(crate) fn build_router_with_mcp(
         .allow_methods(Any)
         .allow_headers(Any);
 
+    // Merged after the CORS layer: device uploads are not a browser API.
+    let device_uploads = crate::upload::http::router(state.clone());
     let lookup = state.clone();
     if endpoint.is_err() {
         log::error!("Invalid ODL_MCP_PUBLIC_URL; MCP is disabled");
@@ -3273,6 +3153,11 @@ pub(crate) fn build_router_with_mcp(
         )
         .route("/api/manager/enabled", get(manager_overview_status))
         .route("/api/manager/overview", post(manager_overview))
+        .route(
+            "/api/upload-keys",
+            get(list_upload_keys).post(create_upload_key),
+        )
+        .route("/api/upload-keys/:id", delete(revoke_upload_key))
         .route("/api/supporter/verify", post(verify_supporter_code))
         .route("/api/supporter/status", get(get_supporter_status))
         .route("/api/supporter/remove", post(remove_supporter_badge))
@@ -3280,7 +3165,9 @@ pub(crate) fn build_router_with_mcp(
         .layer(cors)
         .layer(DefaultBodyLimit::max(250 * 1024 * 1024)) // 250 MB
         .with_state(state);
-    let routes = routes.layer(axum::middleware::from_fn(reject_mcp_credentials_on_api));
+    let routes = routes
+        .layer(axum::middleware::from_fn(reject_mcp_credentials_on_api))
+        .merge(device_uploads);
     if enabled {
         routes.merge(mcp.router())
     } else {

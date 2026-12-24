@@ -992,6 +992,23 @@
     "reportSaved": "Rapport enregistré.",
     "recordedEvents": "Événements enregistrés ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Envois depuis un appareil",
+    "badge": "Envoi uniquement",
+    "description": "Permet à une application de pilotage d’envoyer des journaux vers {{profile}}. Les clés peuvent ajouter des vols, mais pas les lire, les modifier ni les supprimer.",
+    "endpoint": "Adresse d’envoi",
+    "name": "Nom de l’appareil",
+    "namePlaceholder": "ex. Tablette terrain 1",
+    "generate": "Créer une clé",
+    "newKey": "Nouvelle clé d’envoi",
+    "oneTime": "Copiez cette clé maintenant. Elle n’est affichée qu’une fois et reste valable jusqu’à sa révocation.",
+    "keys": "Clés d’envoi",
+    "none": "Aucune clé d’envoi pour ce profil.",
+    "lastUsed": "Dernier envoi : {{date}}",
+    "neverUsed": "Pas encore utilisée",
+    "limit": "Ce profil a atteint le maximum de {{max}} clés. Révoquez-en une pour en créer une autre.",
+    "loadFailed": "Impossible de charger les clés d’envoi. Rouvrez les paramètres pour réessayer."
+  },
   "mcp": {
     "title": "Agents externes",
     "description": "Connectez Codex, Claude Code ou un autre client MCP à {{profile}}. Accès en lecture seule.",

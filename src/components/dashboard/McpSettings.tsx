@@ -2,20 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FiCheck, FiCopy, FiLink, FiLoader } from 'react-icons/fi';
 import * as api from '@/lib/api';
+import { copyText } from '@/lib/clipboard';
 import './mcp-settings.css';
-
-async function copyText(value: string) {
-  try {
-    if (navigator.clipboard) { await navigator.clipboard.writeText(value); return; }
-  } catch { /* HTTP deployments may require the selection-based fallback. */ }
-  const previous = document.activeElement;
-  const input = document.createElement('textarea');
-  input.value = value;
-  input.style.position = 'fixed'; input.style.opacity = '0';
-  document.body.appendChild(input); input.select();
-  try { if (!document.execCommand('copy')) throw new Error('copy'); }
-  finally { input.remove(); if (previous instanceof HTMLElement) previous.focus(); }
-}
 
 export function McpSettings({ profile }: { profile: string }) {
   const { t, i18n } = useTranslation();

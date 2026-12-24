@@ -1,0 +1,8 @@
+//! Device upload API: lets a flight controller app push logs with a key that
+//! can only upload, and only to one profile.
+
+pub mod http;
+pub mod keys;
+mod rate_limit;
+#[cfg(test)]
+mod tests;

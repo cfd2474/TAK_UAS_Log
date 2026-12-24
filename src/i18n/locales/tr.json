@@ -994,6 +994,23 @@
     "reportSaved": "Rapor kaydedildi.",
     "recordedEvents": "Kaydedilen olaylar ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Cihazdan yükleme",
+    "badge": "Yalnızca yükleme",
+    "description": "Bir uçuş kontrol uygulamasının {{profile}} profiline kayıt göndermesini sağlar. Anahtarlar uçuş ekleyebilir ancak uçuşları okuyamaz, değiştiremez veya silemez.",
+    "endpoint": "Yükleme adresi",
+    "name": "Cihaz adı",
+    "namePlaceholder": "örn. Saha tableti 1",
+    "generate": "Anahtar oluştur",
+    "newKey": "Yeni yükleme anahtarı",
+    "oneTime": "Bu anahtarı şimdi kopyalayın. Yalnızca bir kez gösterilir ve iptal edene kadar geçerlidir.",
+    "keys": "Yükleme anahtarları",
+    "none": "Bu profil için yükleme anahtarı yok.",
+    "lastUsed": "Son yükleme: {{date}}",
+    "neverUsed": "Henüz kullanılmadı",
+    "limit": "Bu profilde en fazla {{max}} anahtar olabilir. Yenisini oluşturmak için birini iptal edin.",
+    "loadFailed": "Yükleme anahtarları alınamadı. Yeniden denemek için Ayarları tekrar açın."
+  },
   "mcp": {
     "title": "Harici ajanlar",
     "description": "Codex, Claude Code veya başka bir MCP istemcisini {{profile}} profiline bağlayın. Erişim salt okunurdur.",

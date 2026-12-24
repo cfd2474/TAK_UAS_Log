@@ -994,6 +994,23 @@
     "reportSaved": "Jelentés mentve.",
     "recordedEvents": "Rögzített események ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Feltöltés eszközökről",
+    "badge": "Csak feltöltés",
+    "description": "Lehetővé teszi, hogy egy repülésirányító alkalmazás naplókat küldjön ide: {{profile}}. A kulcsok hozzáadhatnak repüléseket, de nem olvashatják, módosíthatják vagy törölhetik őket.",
+    "endpoint": "Feltöltési végpont",
+    "name": "Eszköz neve",
+    "namePlaceholder": "pl. Terepi tablet 1",
+    "generate": "Kulcs létrehozása",
+    "newKey": "Új feltöltési kulcs",
+    "oneTime": "Másold ki most a kulcsot. Csak egyszer jelenik meg, és a visszavonásáig érvényes.",
+    "keys": "Feltöltési kulcsok",
+    "none": "Ehhez a profilhoz nincs feltöltési kulcs.",
+    "lastUsed": "Utolsó feltöltés: {{date}}",
+    "neverUsed": "Még nem használt",
+    "limit": "Ez a profil elérte a legfeljebb {{max}} kulcsot. Új létrehozásához vonj vissza egyet.",
+    "loadFailed": "A feltöltési kulcsok nem tölthetők be. Nyisd meg újra a Beállításokat."
+  },
   "mcp": {
     "title": "Külső ügynökök",
     "description": "Codex, Claude Code vagy más MCP-kliens csatlakoztatása ehhez a profilhoz: {{profile}}. A hozzáférés csak olvasási.",

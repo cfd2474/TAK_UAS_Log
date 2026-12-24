@@ -992,6 +992,23 @@
     "reportSaved": "Informe guardado.",
     "recordedEvents": "Eventos registrados ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Subidas desde dispositivos",
+    "badge": "Solo subida",
+    "description": "Permite que una app de control de vuelo envíe registros a {{profile}}. Las claves pueden añadir vuelos, pero no leerlos, modificarlos ni eliminarlos.",
+    "endpoint": "Dirección de subida",
+    "name": "Nombre del dispositivo",
+    "namePlaceholder": "p. ej. Tableta de campo 1",
+    "generate": "Crear clave",
+    "newKey": "Nueva clave de subida",
+    "oneTime": "Copia esta clave ahora. Se muestra una sola vez y funciona hasta que la revoques.",
+    "keys": "Claves de subida",
+    "none": "No hay claves de subida para este perfil.",
+    "lastUsed": "Última subida: {{date}}",
+    "neverUsed": "Aún sin usar",
+    "limit": "Este perfil tiene el máximo de {{max}} claves. Revoca una para crear otra.",
+    "loadFailed": "No se pudieron cargar las claves de subida. Vuelve a abrir Ajustes para reintentarlo."
+  },
   "mcp": {
     "title": "Agentes externos",
     "description": "Conecta Codex, Claude Code u otro cliente MCP a {{profile}}. El acceso es de solo lectura.",

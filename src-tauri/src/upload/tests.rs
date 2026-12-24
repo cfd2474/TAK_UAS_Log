@@ -1,0 +1,348 @@
+//! Synthetic keys and flights only.
+
+use std::time::{Duration, Instant};
+
+use reqwest::{RequestBuilder, Response, StatusCode};
+use serde_json::{json, Value};
+
+use super::{http::MAX_FILE_BYTES, keys, rate_limit::RateLimiter};
+use crate::server::{build_router_with_mcp, WebAppState};
+
+struct Fixture {
+    root: tempfile::TempDir,
+    state: WebAppState,
+    url: String,
+    client: reqwest::Client,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+impl Fixture {
+    async fn new() -> Self {
+        let root = tempfile::tempdir().unwrap();
+        let state = WebAppState::chat_test_state(root.path().into());
+        for profile in ["default", "pilot"] {
+            state.db_for_profile(profile).unwrap();
+        }
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let router = build_router_with_mcp(state.clone(), false, Ok(None));
+        let task = tokio::spawn(async move {
+            axum::serve(listener, router).await.unwrap();
+        });
+        Self {
+            root,
+            state,
+            url,
+            client: reqwest::Client::new(),
+            task,
+        }
+    }
+
+    fn key(&self, profile: &str) -> String {
+        keys::create(self.root.path(), profile, "Tablet").unwrap().0
+    }
+
+    fn upload_request(&self, key: &str, body: Vec<u8>) -> RequestBuilder {
+        self.client
+            .post(format!("{}/upload/v1/logs", self.url))
+            .bearer_auth(key)
+            .header("Content-Type", "multipart/form-data; boundary=synthetic")
+            .body(body)
+    }
+
+    async fn upload(&self, key: &str, name: &str, data: impl AsRef<[u8]>) -> Response {
+        let request = self.upload_request(key, form(name, data.as_ref()));
+        request.send().await.unwrap()
+    }
+
+    fn flights(&self, profile: &str) -> usize {
+        let db = self.state.db_for_profile(profile).unwrap();
+        db.get_all_flights().unwrap().len()
+    }
+}
+
+fn form(name: &str, data: &[u8]) -> Vec<u8> {
+    let mut body = format!(
+        "--synthetic\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n\r\n"
+    )
+    .into_bytes();
+    body.extend_from_slice(data);
+    body.extend_from_slice(b"\r\n--synthetic--\r\n");
+    body
+}
+
+/// A short flight in the Open DroneLog CSV format.
+fn csv(start_time: &str) -> String {
+    let metadata = json!({
+        "drone_model": "Synthetic", "drone_serial": "SYNTH-1",
+        "battery_serial": "BATT-1", "start_time": start_time,
+    })
+    .to_string()
+    .replace('"', "\"\"");
+    let mut text = String::from(
+        "time_s,lat,lng,altitude_m,distance_to_home_m,height_m,battery_percent,metadata\n",
+    );
+    for second in 0..30 {
+        let metadata = if second == 0 {
+            format!("\"{metadata}\"")
+        } else {
+            String::new()
+        };
+        text += &format!(
+            "{second}.0,{},-117.0,{second}.0,{second}.0,{second}.0,90,{metadata}\n",
+            34.0 + f64::from(second) * 0.00001
+        );
+    }
+    text
+}
+
+async fn body(response: Response) -> Value {
+    response.json().await.unwrap()
+}
+
+#[tokio::test]
+async fn imports_into_the_keys_profile_and_accepts_retries() {
+    let f = Fixture::new().await;
+    let key = f.key("pilot");
+    let log = csv("2026-01-02T03:04:05Z");
+
+    let first = f.upload(&key, "flight.csv", &log).await;
+    assert_eq!(first.status(), StatusCode::CREATED);
+    let first = body(first).await;
+    assert_eq!(first["status"], "imported");
+    assert_eq!(first["point_count"], 30);
+    assert_eq!((f.flights("pilot"), f.flights("default")), (1, 0));
+
+    // Same bytes, then the same flight re-exported with different bytes.
+    for data in [log.clone(), log + "\n"] {
+        let retry = f.upload(&key, "flight.csv", data).await;
+        assert_eq!(retry.status(), StatusCode::OK);
+        assert_eq!(body(retry).await["status"], "duplicate");
+    }
+    assert_eq!(f.flights("pilot"), 1);
+    let listed = keys::list(f.root.path(), "pilot").unwrap();
+    assert!(listed[0].last_used_at.is_some());
+}
+
+#[tokio::test]
+async fn overlapping_retries_store_one_flight() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let log = csv("2026-02-02T03:04:05Z");
+    let (a, b, c) = tokio::join!(
+        f.upload(&key, "a.csv", log.clone()),
+        f.upload(&key, "a.csv", log.clone()),
+        f.upload(&key, "a.csv", log.clone()),
+    );
+    let mut statuses = [a.status(), b.status(), c.status()];
+    statuses.sort();
+    assert_eq!(
+        statuses,
+        [StatusCode::OK, StatusCode::OK, StatusCode::CREATED]
+    );
+    assert_eq!(f.flights("default"), 1);
+}
+
+#[tokio::test]
+async fn rejects_missing_wrong_and_revoked_keys() {
+    let f = Fixture::new().await;
+    let status_url = format!("{}/upload/v1/status", f.url);
+    let bare = f.client.get(&status_url).send().await.unwrap();
+    assert_eq!(bare.status(), StatusCode::UNAUTHORIZED);
+
+    let (key, info) = keys::create(f.root.path(), "default", "Tablet").unwrap();
+    let ok = f.client.get(&status_url).bearer_auth(&key).send().await;
+    let ok = ok.unwrap();
+    assert_eq!(ok.status(), StatusCode::OK);
+    assert_eq!(body(ok).await["key_name"], "Tablet");
+
+    // Another profile cannot revoke it; its own profile can.
+    assert!(!keys::revoke(f.root.path(), "pilot", &info.id).unwrap());
+    assert!(keys::revoke(f.root.path(), "default", &info.id).unwrap());
+    let wrong = format!("odl_up_{}", "0".repeat(64));
+    for bad in [key.as_str(), wrong.as_str(), "nonsense", ""] {
+        let response = f.upload(bad, "a.csv", csv("2026-01-01T00:00:00Z")).await;
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(body(response).await["error"], "invalid_key");
+    }
+    assert_eq!(f.flights("default"), 0);
+}
+
+#[tokio::test]
+async fn a_key_can_only_upload() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    for path in ["flights", "upload-keys", "backup", "profiles"] {
+        let request = f.client.get(format!("{}/api/{path}", f.url));
+        let response = request.bearer_auth(&key).send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{path}");
+    }
+    // A session header cannot redirect the upload to another profile.
+    let log = form("a.csv", csv("2026-01-01T00:00:00Z").as_bytes());
+    let response = f
+        .upload_request(&key, log)
+        .header("X-Profile", "pilot")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+    assert_eq!((f.flights("default"), f.flights("pilot")), (1, 0));
+}
+
+#[tokio::test]
+async fn unusable_files_get_final_errors() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let cases: [(&str, Vec<u8>, StatusCode, &str); 5] = [
+        (
+            "a.csv",
+            b"not,a,flight\n1,2,3\n".to_vec(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "unreadable_log",
+        ),
+        (
+            "a.csv",
+            vec![0xff, 0xfe, 0x00, 0x80],
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "unreadable_log",
+        ),
+        (
+            "a.exe",
+            b"MZ".to_vec(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "unsupported_type",
+        ),
+        ("a.csv", Vec::new(), StatusCode::BAD_REQUEST, "bad_request"),
+        (
+            "a.csv",
+            vec![b'x'; MAX_FILE_BYTES + 1],
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "too_large",
+        ),
+    ];
+    for (name, data, status, code) in cases {
+        let response = f.upload(&key, name, data).await;
+        assert_eq!(response.status(), status, "{code}");
+        assert_eq!(body(response).await["error"], code);
+    }
+    assert_eq!(f.flights("default"), 0);
+}
+
+#[tokio::test]
+async fn a_cut_off_upload_stores_nothing_and_can_be_retried() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let log = csv("2026-01-01T00:00:00Z");
+    let mut partial = form("a.csv", log.as_bytes());
+    partial.truncate(partial.len() / 2);
+    let response = f.upload_request(&key, partial).send().await.unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(f.flights("default"), 0);
+    let retry = f.upload(&key, "a.csv", log).await;
+    assert_eq!(retry.status(), StatusCode::CREATED);
+}
+
+#[tokio::test]
+async fn file_names_cannot_escape_the_upload_folder() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let log = csv("2026-01-01T00:00:00Z");
+    let response = f.upload(&key, "../../escaped.csv", log).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    assert!(!f.root.path().join("../../escaped.csv").exists());
+    assert!(!f.root.path().join("../escaped.csv").exists());
+}
+
+#[tokio::test]
+async fn keys_are_managed_per_profile_and_stored_hashed() {
+    let f = Fixture::new().await;
+    let url = format!("{}/api/upload-keys", f.url);
+    let create = |profile: &'static str, name: &'static str| {
+        f.client
+            .post(&url)
+            .header("X-Profile", "pilot")
+            .json(&json!({ "profile": profile, "name": name }))
+            .send()
+    };
+    assert_eq!(
+        create("default", "x").await.unwrap().status(),
+        StatusCode::CONFLICT
+    );
+    assert_eq!(
+        create("pilot", "  ").await.unwrap().status(),
+        StatusCode::BAD_REQUEST
+    );
+    let created = body(create("pilot", "Tablet").await.unwrap()).await;
+    let key = created["key"].as_str().unwrap();
+    let stored = std::fs::read_to_string(f.root.path().join("upload_keys.json")).unwrap();
+    assert!(!stored.contains(key));
+
+    let list = f.client.get(&url).header("X-Profile", "pilot").send().await;
+    let list = body(list.unwrap()).await;
+    assert_eq!(list["keys"][0]["name"], "Tablet");
+    assert!(list["keys"][0].get("hash").is_none());
+    let other = body(f.client.get(&url).send().await.unwrap()).await;
+    assert_eq!(other["keys"], json!([]));
+
+    let delete = format!("{url}/{}", created["info"]["id"].as_str().unwrap());
+    let denied = f.client.delete(&delete).send().await.unwrap();
+    assert_eq!(denied.status(), StatusCode::NOT_FOUND);
+    let request = f.client.delete(&delete).header("X-Profile", "pilot");
+    assert_eq!(request.send().await.unwrap().status(), StatusCode::OK);
+    assert_eq!(
+        keys::validate(f.root.path(), key).unwrap_err(),
+        keys::KeyError::Invalid
+    );
+
+    // A locked profile's keys need its session, like everything else in it.
+    crate::profile_auth::set_password(f.root.path(), "pilot", "synthetic-pass", None).unwrap();
+    let locked = f.client.get(&url).header("X-Profile", "pilot").send().await;
+    assert_eq!(locked.unwrap().status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn deleting_a_profile_revokes_its_keys() {
+    let f = Fixture::new().await;
+    let key = f.key("pilot");
+    let response = f
+        .client
+        .post(format!("{}/api/profiles/delete", f.url))
+        .json(&json!({ "name": "pilot" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    f.state.db_for_profile("pilot").unwrap(); // recreated under the same name
+    assert_eq!(
+        keys::validate(f.root.path(), &key).unwrap_err(),
+        keys::KeyError::Invalid
+    );
+}
+
+#[test]
+fn an_unreadable_key_store_is_not_reported_as_a_bad_key() {
+    let root = tempfile::tempdir().unwrap();
+    let (key, _) = keys::create(root.path(), "default", "Tablet").unwrap();
+    std::fs::write(root.path().join("upload_keys.json"), "{").unwrap();
+    assert!(matches!(
+        keys::validate(root.path(), &key),
+        Err(keys::KeyError::Unavailable(_))
+    ));
+}
+
+#[test]
+fn the_rate_limit_is_per_key_and_recovers() {
+    let limiter = RateLimiter::new(2, Duration::from_secs(60));
+    let start = Instant::now();
+    assert!(limiter.admit("a", start).is_ok());
+    assert!(limiter.admit("a", start).is_ok());
+    assert!(limiter.admit("a", start).unwrap_err() <= 61);
+    assert!(limiter.admit("b", start).is_ok());
+    assert!(limiter.admit("a", start + Duration::from_secs(61)).is_ok());
+}

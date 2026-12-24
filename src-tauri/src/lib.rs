@@ -20,6 +20,12 @@ pub mod server;
 #[cfg(feature = "web")]
 pub mod session_store;
 
+#[cfg(feature = "web")]
+pub mod upload;
+
+#[cfg(feature = "web")]
+pub mod web_import;
+
 #[cfg(feature = "tauri-app")]
 mod tauri_app;
 

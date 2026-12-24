@@ -1498,6 +1498,24 @@ export function absoluteMcpEndpoint(endpoint: string | null): string {
   return new URL(endpoint, new URL(API_BASE, window.location.href)).href;
 }
 
+// Upload keys let a flight controller app push logs. Web/Docker only.
+export interface UploadKey {
+  id: string; name: string; profile: string; created_at: string; last_used_at: string | null;
+}
+export interface UploadKeyList { profile: string; keys: UploadKey[]; max_keys: number; }
+export async function listUploadKeys(): Promise<UploadKeyList> {
+  return fetchJson<UploadKeyList>('/upload-keys');
+}
+export async function createUploadKey(profile: string, name: string): Promise<{ key: string; info: UploadKey }> {
+  return fetchJson('/upload-keys', { method: 'POST', body: JSON.stringify({ profile, name }) });
+}
+export async function revokeUploadKey(id: string): Promise<UploadKeyList> {
+  return fetchJson<UploadKeyList>(`/upload-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+export function uploadEndpoint(): string {
+  return new URL('/upload/v1/logs', new URL(API_BASE, window.location.href)).href;
+}
+
 /** Process identity for resetting temporary banner dismissal after a server restart. */
 export async function getServerInstance(): Promise<string> {
   return fetchJson<string>('/server-instance', { cache: 'no-store' });

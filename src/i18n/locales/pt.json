@@ -985,6 +985,23 @@
     "reportSaved": "Relatório salvo.",
     "recordedEvents": "Eventos registrados ({{count}})"
   },
+  "uploadKeys": {
+    "title": "Envios de dispositivos",
+    "badge": "Somente envio",
+    "description": "Permita que um app de controle de voo envie registros para {{profile}}. As chaves podem adicionar voos, mas não podem lê-los, alterá-los nem excluí-los.",
+    "endpoint": "Endereço de envio",
+    "name": "Nome do dispositivo",
+    "namePlaceholder": "ex.: Tablet de campo 1",
+    "generate": "Criar chave",
+    "newKey": "Nova chave de envio",
+    "oneTime": "Copie esta chave agora. Ela é exibida uma única vez e funciona até ser revogada.",
+    "keys": "Chaves de envio",
+    "none": "Nenhuma chave de envio para este perfil.",
+    "lastUsed": "Último envio: {{date}}",
+    "neverUsed": "Ainda não usada",
+    "limit": "Este perfil tem o máximo de {{max}} chaves. Revogue uma para criar outra.",
+    "loadFailed": "Não foi possível carregar as chaves de envio. Reabra as Configurações para tentar novamente."
+  },
   "mcp": {
     "title": "Agentes externos",
     "description": "Ligue o Codex, Claude Code ou outro cliente MCP a {{profile}}. O acesso é só de leitura.",
