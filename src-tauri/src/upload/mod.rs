@@ -4,5 +4,6 @@
 pub mod http;
 pub mod keys;
 mod rate_limit;
+mod secrets;
 #[cfg(test)]
 mod tests;

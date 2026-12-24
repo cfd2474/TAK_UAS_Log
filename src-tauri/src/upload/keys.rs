@@ -1,4 +1,5 @@
-//! Upload keys. Only a hash is stored; the key itself is shown once.
+//! Upload keys. Uploads are checked against hashes; `secrets` keeps an
+//! encrypted copy of each key so it can be viewed again.
 //!
 //! Keys last until they are revoked. An expiry would silently stop uploads
 //! from devices in the field.
@@ -14,6 +15,8 @@ use chrono::Utc;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+
+use super::secrets;
 
 const PREFIX: &str = "odl_up_";
 const KEY_LENGTH: usize = PREFIX.len() + 64;
@@ -107,8 +110,7 @@ pub fn list(root: &Path, profile: &str) -> Result<Vec<KeyInfo>, String> {
         .collect())
 }
 
-/// Create a key and return it with its public details. This is the only time
-/// the key itself is available.
+/// Create a key and return it with its public details.
 pub fn create(root: &Path, profile: &str, name: &str) -> Result<(String, KeyInfo), String> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > 80 || name.chars().any(char::is_control) {
@@ -143,7 +145,11 @@ pub fn create(root: &Path, profile: &str, name: &str) -> Result<(String, KeyInfo
         info: info.clone(),
         hash: digest(&key),
     });
-    write(root, &store)?;
+    secrets::save(root, profile, &info.id, &key)?;
+    if let Err(e) = write(root, &store) {
+        let _ = secrets::forget(root, profile, &info.id);
+        return Err(e);
+    }
     Ok((key, info))
 }
 
@@ -168,6 +174,23 @@ pub fn validate(root: &Path, key: &str) -> Result<KeyInfo, KeyError> {
     Ok(info)
 }
 
+/// The key itself, for showing in Settings. `None` if the profile has no such
+/// key, or if it was created before keys could be viewed.
+pub fn reveal(root: &Path, profile: &str, id: &str) -> Result<Option<String>, String> {
+    if !list(root, profile)?.iter().any(|info| info.id == id) {
+        return Ok(None);
+    }
+    secrets::load(root, profile, id)
+}
+
+/// Ids of this profile's keys that `reveal` can return.
+pub fn viewable(root: &Path, profile: &str) -> std::collections::BTreeSet<String> {
+    secrets::ids(root, profile).unwrap_or_else(|e| {
+        log::error!("Stored upload keys cannot be viewed: {e}");
+        Default::default()
+    })
+}
+
 pub fn record_use(root: &Path, id: &str) -> Result<(), String> {
     let _guard = lock();
     let mut store = read(root)?;
@@ -180,11 +203,19 @@ pub fn record_use(root: &Path, id: &str) -> Result<(), String> {
 
 /// Revoke one key. Returns false if this profile has no such key.
 pub fn revoke(root: &Path, profile: &str, id: &str) -> Result<bool, String> {
-    remove(root, |info| info.profile == profile && info.id == id)
+    let removed = remove(root, |info| info.profile == profile && info.id == id)?;
+    // The key has already stopped working, so this must not fail the revocation.
+    if removed {
+        if let Err(e) = secrets::forget(root, profile, id) {
+            log::warn!("Could not remove the stored copy of a revoked upload key: {e}");
+        }
+    }
+    Ok(removed)
 }
 
 pub fn revoke_profile(root: &Path, profile: &str) -> Result<(), String> {
-    remove(root, |info| info.profile == profile).map(|_| ())
+    remove(root, |info| info.profile == profile)?;
+    secrets::forget_profile(root, profile)
 }
 
 fn remove(root: &Path, matches: impl Fn(&KeyInfo) -> bool) -> Result<bool, String> {

@@ -359,6 +359,16 @@ type ApiError = (StatusCode, Json<ErrorResponse>);
 fn key_list(pdb: &ProfileDb) -> Result<Json<Value>, ApiError> {
     keys::list(&pdb.data_dir, &pdb.profile)
         .map(|keys| {
+            let viewable = keys::viewable(&pdb.data_dir, &pdb.profile);
+            let keys: Vec<Value> = keys
+                .into_iter()
+                .map(|key| {
+                    let viewable = viewable.contains(&key.id);
+                    let mut value = json!(key);
+                    value["viewable"] = viewable.into();
+                    value
+                })
+                .collect();
             Json(json!({
                 "profile": pdb.profile,
                 "keys": keys,
@@ -379,7 +389,7 @@ pub struct CreateKey {
     name: String,
 }
 
-/// POST /api/upload-keys — Create a key. The response is the only copy.
+/// POST /api/upload-keys — Create a key.
 pub async fn create_upload_key(
     pdb: ProfileDb,
     Json(payload): Json<CreateKey>,
@@ -394,6 +404,24 @@ pub async fn create_upload_key(
     let (key, info) = keys::create(&pdb.data_dir, &pdb.profile, &payload.name)
         .map_err(|e| err_response(StatusCode::BAD_REQUEST, e))?;
     Ok(Json(json!({ "key": key, "info": info })))
+}
+
+/// GET /api/upload-keys/:id/key — Show a key again.
+pub async fn reveal_upload_key(
+    pdb: ProfileDb,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    match keys::reveal(&pdb.data_dir, &pdb.profile, &id) {
+        Ok(Some(key)) => Ok((
+            [(header::CACHE_CONTROL, "no-store")],
+            Json(json!({ "key": key })),
+        )),
+        Ok(None) => Err(err_response(
+            StatusCode::NOT_FOUND,
+            "This upload key cannot be viewed",
+        )),
+        Err(e) => Err(err_response(StatusCode::INTERNAL_SERVER_ERROR, e)),
+    }
 }
 
 /// DELETE /api/upload-keys/:id — Revoke a key immediately.

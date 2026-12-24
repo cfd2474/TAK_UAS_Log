@@ -538,8 +538,9 @@ Keys are managed with the app's own authorization, for the caller's profile:
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/upload-keys` | List keys, without the secrets. |
-| POST | `/api/upload-keys` | Body `{ profile, name }`. Returns `{ key, info }`; the key cannot be retrieved again. |
+| GET | `/api/upload-keys` | List keys, without the keys themselves. |
+| POST | `/api/upload-keys` | Body `{ profile, name }`. Returns `{ key, info }`. |
+| GET | `/api/upload-keys/{id}/key` | Show a key again. Returns `{ key }`, or `404` if it was created before keys could be viewed. |
 | DELETE | `/api/upload-keys/{id}` | Revoke a key immediately. |
 
 ## MCP external agents

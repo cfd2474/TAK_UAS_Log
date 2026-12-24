@@ -26,7 +26,9 @@ use crate::models::{
 use crate::parser::LogParser;
 use crate::profile_auth;
 use crate::session_store::SessionStore;
-use crate::upload::http::{create_upload_key, list_upload_keys, revoke_upload_key};
+use crate::upload::http::{
+    create_upload_key, list_upload_keys, reveal_upload_key, revoke_upload_key,
+};
 
 /// Shared application state for Axum handlers.
 ///
@@ -3158,6 +3160,7 @@ pub(crate) fn build_router_with_mcp(
             get(list_upload_keys).post(create_upload_key),
         )
         .route("/api/upload-keys/:id", delete(revoke_upload_key))
+        .route("/api/upload-keys/:id/key", get(reveal_upload_key))
         .route("/api/supporter/verify", post(verify_supporter_code))
         .route("/api/supporter/status", get(get_supporter_status))
         .route("/api/supporter/remove", post(remove_supporter_badge))

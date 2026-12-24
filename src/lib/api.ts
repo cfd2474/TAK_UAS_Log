@@ -1501,13 +1501,19 @@ export function absoluteMcpEndpoint(endpoint: string | null): string {
 // Upload keys let a flight controller app push logs. Web/Docker only.
 export interface UploadKey {
   id: string; name: string; profile: string; created_at: string; last_used_at: string | null;
+  /** False for keys created before they could be viewed again. */
+  viewable: boolean;
 }
 export interface UploadKeyList { profile: string; keys: UploadKey[]; max_keys: number; }
 export async function listUploadKeys(): Promise<UploadKeyList> {
   return fetchJson<UploadKeyList>('/upload-keys');
 }
-export async function createUploadKey(profile: string, name: string): Promise<{ key: string; info: UploadKey }> {
+export async function createUploadKey(profile: string, name: string): Promise<{ key: string; info: Omit<UploadKey, 'viewable'> }> {
   return fetchJson('/upload-keys', { method: 'POST', body: JSON.stringify({ profile, name }) });
+}
+export async function viewUploadKey(id: string): Promise<string> {
+  const { key } = await fetchJson<{ key: string }>(`/upload-keys/${encodeURIComponent(id)}/key`, { cache: 'no-store' });
+  return key;
 }
 export async function revokeUploadKey(id: string): Promise<UploadKeyList> {
   return fetchJson<UploadKeyList>(`/upload-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });

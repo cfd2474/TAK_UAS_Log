@@ -102,6 +102,19 @@ fn csv(start_time: &str) -> String {
     text
 }
 
+fn files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let paths = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path());
+    paths
+        .flat_map(|path| {
+            if path.is_dir() {
+                files(&path)
+            } else {
+                vec![path]
+            }
+        })
+        .collect()
+}
+
 async fn body(response: Response) -> Value {
     response.json().await.unwrap()
 }
@@ -260,7 +273,7 @@ async fn file_names_cannot_escape_the_upload_folder() {
 }
 
 #[tokio::test]
-async fn keys_are_managed_per_profile_and_stored_hashed() {
+async fn keys_are_managed_per_profile_and_never_stored_in_plain_text() {
     let f = Fixture::new().await;
     let url = format!("{}/api/upload-keys", f.url);
     let create = |profile: &'static str, name: &'static str| {
@@ -280,8 +293,11 @@ async fn keys_are_managed_per_profile_and_stored_hashed() {
     );
     let created = body(create("pilot", "Tablet").await.unwrap()).await;
     let key = created["key"].as_str().unwrap();
-    let stored = std::fs::read_to_string(f.root.path().join("upload_keys.json")).unwrap();
-    assert!(!stored.contains(key));
+    for path in files(f.root.path()) {
+        let data = std::fs::read(&path).unwrap();
+        let found = data.windows(key.len()).any(|part| part == key.as_bytes());
+        assert!(!found, "{}", path.display());
+    }
 
     let list = f.client.get(&url).header("X-Profile", "pilot").send().await;
     let list = body(list.unwrap()).await;
@@ -307,6 +323,58 @@ async fn keys_are_managed_per_profile_and_stored_hashed() {
 }
 
 #[tokio::test]
+async fn keys_can_be_viewed_again_only_from_their_own_profile() {
+    let f = Fixture::new().await;
+    let root = f.root.path();
+    let (key, info) = keys::create(root, "pilot", "Tablet").unwrap();
+    let url = format!("{}/api/upload-keys/{}/key", f.url, info.id);
+    let view = |profile: &'static str| f.client.get(&url).header("X-Profile", profile).send();
+
+    let shown = view("pilot").await.unwrap();
+    assert_eq!(shown.status(), StatusCode::OK);
+    assert_eq!(shown.headers()["cache-control"], "no-store");
+    assert_eq!(body(shown).await["key"], key);
+    assert_eq!(
+        view("default").await.unwrap().status(),
+        StatusCode::NOT_FOUND
+    );
+    let with_key = f.client.get(&url).bearer_auth(&key).send().await.unwrap();
+    assert_eq!(with_key.status(), StatusCode::FORBIDDEN);
+
+    crate::profile_auth::set_password(root, "pilot", "synthetic-pass", None).unwrap();
+    assert_eq!(
+        view("pilot").await.unwrap().status(),
+        StatusCode::UNAUTHORIZED
+    );
+
+    keys::revoke(root, "pilot", &info.id).unwrap();
+    assert_eq!(keys::reveal(root, "pilot", &info.id).unwrap(), None);
+    assert!(keys::viewable(root, "pilot").is_empty());
+}
+
+#[tokio::test]
+async fn uploads_and_revocation_survive_a_lost_vault() {
+    let f = Fixture::new().await;
+    let root = f.root.path();
+    let (key, info) = keys::create(root, "default", "Tablet").unwrap();
+    let url = format!("{}/api/upload-keys", f.url);
+    let listed = body(f.client.get(&url).send().await.unwrap()).await;
+    assert_eq!(listed["keys"][0]["viewable"], true);
+
+    // Damaged, then absent like a key created before keys could be viewed.
+    std::fs::remove_file(root.join("chat/master.key")).unwrap();
+    let listed = body(f.client.get(&url).send().await.unwrap()).await;
+    assert_eq!(listed["keys"][0]["viewable"], false);
+    std::fs::remove_dir_all(root.join("chat")).unwrap();
+    let listed = body(f.client.get(&url).send().await.unwrap()).await;
+    assert_eq!(listed["keys"][0]["viewable"], false);
+
+    let sent = f.upload(&key, "a.csv", csv("2026-01-01T00:00:00Z")).await;
+    assert_eq!(sent.status(), StatusCode::CREATED);
+    assert!(keys::revoke(root, "default", &info.id).unwrap());
+}
+
+#[tokio::test]
 async fn deleting_a_profile_revokes_its_keys() {
     let f = Fixture::new().await;
     let key = f.key("pilot");
@@ -318,6 +386,7 @@ async fn deleting_a_profile_revokes_its_keys() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
+    assert!(keys::viewable(f.root.path(), "pilot").is_empty());
     f.state.db_for_profile("pilot").unwrap(); // recreated under the same name
     assert_eq!(
         keys::validate(f.root.path(), &key).unwrap_err(),

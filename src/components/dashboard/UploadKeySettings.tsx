@@ -25,7 +25,7 @@ export function UploadKeySettings({ profile }: { profile: string }) {
   const { t, i18n } = useTranslation();
   const [list, setList] = useState<api.UploadKeyList | null>(null);
   const [name, setName] = useState('');
-  const [fresh, setFresh] = useState<{ key: string; info: api.UploadKey } | null>(null);
+  const [shown, setShown] = useState<{ id: string; key: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const mounted = useRef(true);
@@ -47,15 +47,18 @@ export function UploadKeySettings({ profile }: { profile: string }) {
   const create = () => run(async () => {
     const created = await api.createUploadKey(profile, name.trim());
     if (!mounted.current) return;
-    // Show the key before anything else can fail: it cannot be fetched again.
-    setFresh(created); setName('');
-    setList(current => current && { ...current, keys: [...current.keys, created.info] });
+    setShown({ id: created.info.id, key: created.key }); setName('');
+    setList(current => current && { ...current, keys: [...current.keys, { ...created.info, viewable: true }] });
+  });
+  const view = (id: string) => run(async () => {
+    const key = await api.viewUploadKey(id);
+    if (mounted.current) setShown({ id, key });
   });
   const revoke = (id: string) => run(async () => {
     const value = await api.revokeUploadKey(id);
     if (!mounted.current) return;
     setList(value);
-    if (fresh?.info.id === id) setFresh(null);
+    if (shown?.id === id) setShown(null);
   });
 
   const endpoint = api.uploadEndpoint();
@@ -86,19 +89,28 @@ export function UploadKeySettings({ profile }: { profile: string }) {
         </div>
         {full && <p className="mcp-help">{t('uploadKeys.limit', { max: list.max_keys })}</p>}
       </form>
-      {fresh && <div className="mcp-fresh">
-        <label htmlFor="upload-key">{t('uploadKeys.newKey')}</label>
-        <textarea id="upload-key" readOnly rows={2} value={fresh.key} spellCheck={false} autoComplete="off" onFocus={event => event.target.select()} />
-        <div className="mcp-token-footer"><p>{t('uploadKeys.oneTime')}</p><CopyButton label={t('uploadKeys.newKey')} value={fresh.key} onError={copyFailed} /></div>
-      </div>}
       <div className="mcp-connections">
         <h4>{t('uploadKeys.keys')}</h4>
-        {list.keys.length === 0 ? <p>{t('uploadKeys.none')}</p> : <ul>{list.keys.map(key => <li key={key.id}>
-          <div><strong>{key.name}</strong><span>{key.last_used_at
-            ? t('uploadKeys.lastUsed', { date: new Date(key.last_used_at).toLocaleString(i18n.language) })
-            : t('uploadKeys.neverUsed')}</span></div>
-          <button type="button" className="mcp-revoke" disabled={busy} aria-label={`${t('mcp.revoke')} ${key.name}`} onClick={() => void revoke(key.id)}>{t('mcp.revoke')}</button>
-        </li>)}</ul>}
+        {list.keys.length === 0 ? <p>{t('uploadKeys.none')}</p> : <ul>{list.keys.map(key => {
+          const open = shown?.id === key.id;
+          return <li key={key.id} className="upload-key">
+            <div className="upload-key-row">
+              <div><strong>{key.name}</strong><span>{key.last_used_at
+                ? t('uploadKeys.lastUsed', { date: new Date(key.last_used_at).toLocaleString(i18n.language) })
+                : t('uploadKeys.neverUsed')}</span>
+                {!key.viewable && <span>{t('uploadKeys.notViewable')}</span>}</div>
+              <div className="upload-key-actions">
+                {key.viewable && <button type="button" disabled={busy} aria-expanded={open} aria-label={`${t(open ? 'uploadKeys.hide' : 'uploadKeys.view')} ${key.name}`}
+                  onClick={() => { if (open) setShown(null); else void view(key.id); }}>{t(open ? 'uploadKeys.hide' : 'uploadKeys.view')}</button>}
+                <button type="button" className="mcp-revoke" disabled={busy} aria-label={`${t('mcp.revoke')} ${key.name}`} onClick={() => void revoke(key.id)}>{t('mcp.revoke')}</button>
+              </div>
+            </div>
+            {open && <div className="mcp-copy-row upload-key-value">
+              <textarea readOnly rows={2} value={shown.key} aria-label={`${t('uploadKeys.key')} ${key.name}`} spellCheck={false} autoComplete="off" onFocus={event => event.target.select()} />
+              <CopyButton label={`${t('uploadKeys.key')} ${key.name}`} value={shown.key} onError={copyFailed} />
+            </div>}
+          </li>;
+        })}</ul>}
       </div>
     </>}
     {error && <p className="mcp-error" role="alert">{error}</p>}

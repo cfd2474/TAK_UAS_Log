@@ -6,10 +6,10 @@ Lets a flight controller app send flight logs straight to a self-hosted Open Dro
 
 1. Open **Settings** and find **Device uploads**.
 2. Enter a name for the device and select **Create key**.
-3. Copy the key. It is shown once.
+3. Copy the key. You can select **View** beside it later to see it again.
 4. Enter the upload endpoint and the key in the flight app.
 
-A key belongs to one profile. It can add flights to that profile, but cannot read, change or delete anything. It works until you revoke it. Changing the profile password does not revoke it; deleting the profile does. Use one key per device, so that losing a device means revoking one key.
+A key belongs to one profile. It can add flights to that profile, but cannot read, change or delete anything. It works until you revoke it. Changing the profile password does not revoke it; deleting the profile does. Anyone who can open the profile can view its keys. Use one key per device, so that losing a device means revoking one key.
 
 ## Upload a log
 
@@ -84,4 +84,6 @@ If a login proxy such as Authentik protects the site, let `/upload/v1/*` through
 
 ## Storage
 
-Keys are stored as SHA-256 hashes in `upload_keys.json` in the data directory. They are not part of flight backups.
+Uploads are checked against SHA-256 hashes in `upload_keys.json` in the data directory. A copy of each key for viewing is encrypted with AES-256-GCM in the `chat` directory, using the same `chat/master.key` as [Flight Chat](chat.md#encrypted-storage-and-docker-operations). Someone who can read the whole data directory can decrypt them.
+
+Back up `upload_keys.json` and the whole `chat` directory together; flight backups contain neither. Without `chat/master.key`, existing keys keep working but cannot be viewed.
