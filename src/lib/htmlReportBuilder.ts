@@ -6,6 +6,7 @@
  * Layout uses grouped cards per flight for A4 print readability.
  */
 
+import { pilotLabel } from '@/lib/pilots';
 import type { TFunction } from 'i18next';
 import type { Flight, FlightDataResponse, TelemetryData } from '@/types';
 import type { WeatherData } from '@/lib/weather';
@@ -34,6 +35,7 @@ export interface HtmlReportFieldConfig {
   landingTime: boolean;
   takeoffCoordinates: boolean;
   notes: boolean;
+  flightPilot: boolean;
 
   // Equipment
   aircraftName: boolean;
@@ -80,6 +82,7 @@ export const DEFAULT_FIELD_CONFIG: HtmlReportFieldConfig = {
   landingTime: true,
   takeoffCoordinates: true,
   notes: true,
+  flightPilot: true,
   aircraftName: true,
   droneModel: true,
   droneSerial: true,
@@ -122,6 +125,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       { key: 'landingTime', label: 'Landing Time' },
       { key: 'takeoffCoordinates', label: 'Takeoff Coordinates' },
       { key: 'notes', label: 'Notes' },
+      { key: 'flightPilot', label: 'Pilot' },
     ],
   },
   {
@@ -449,6 +453,7 @@ function buildFlightColumns(
     const lon = fd.flight.homeLon ?? fd.data.telemetry.longitude?.[0];
     generalItems.push({ label: tr('report.takeoffLocation', 'Takeoff Location'), value: lat != null && lon != null ? `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}` : '—' });
   }
+  if (fc.flightPilot && fd.flight.pilot) generalItems.push({ label: tr('report.flightPilot', 'Pilot'), value: esc(pilotLabel(fd.flight.pilot)) });
   if (fc.notes && fd.flight.notes) generalItems.push({ label: tr('report.notes', 'Notes'), value: esc(fd.flight.notes) });
   if (generalItems.length > 0) columns.push({ isStacked: false, groups: [{ group: tr('report.generalInfo', 'General Info'), items: generalItems }] });
 

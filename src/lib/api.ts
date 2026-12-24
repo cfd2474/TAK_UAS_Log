@@ -12,6 +12,8 @@
 
 import type {
   AdsbSummaryPage, DetailPage, DroneUsage, Flight, FlightDataResponse, FlightTag, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats,
+  Pilot,
+  PilotDetails,
 } from '@/types';
 
 const isWeb = import.meta.env.VITE_BACKEND === 'web';
@@ -122,6 +124,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     }
     throw new Error(errorMsg);
   }
+  if (response.status === 204) return undefined as T;
   return response.json();
 }
 
@@ -278,6 +281,7 @@ export interface CreateManualFlightParams {
   homeLat: number;
   homeLon: number;
   notes?: string;
+  pilot?: PilotDetails;
 }
 
 export async function createManualFlight(
@@ -298,6 +302,7 @@ export async function createManualFlight(
         home_lat: params.homeLat,
         home_lon: params.homeLon,
         notes: params.notes ?? null,
+        pilot: params.pilot ?? null,
       }),
     });
   }
@@ -314,6 +319,7 @@ export async function createManualFlight(
     homeLat: params.homeLat,
     homeLon: params.homeLon,
     notes: params.notes ?? null,
+    pilot: params.pilot ?? null,
   }) as Promise<ImportResult>;
 }
 
@@ -412,6 +418,31 @@ export async function updateFlightNotes(
   }
   const invoke = await getTauriInvoke();
   return invoke('update_flight_notes', { flightId, notes }) as Promise<boolean>;
+}
+
+export async function listPilots(): Promise<Pilot[]> {
+  if (isWeb) return fetchJson<Pilot[]>('/pilots');
+  const invoke = await getTauriInvoke();
+  return invoke('list_pilots') as Promise<Pilot[]>;
+}
+
+export async function createPilot(details: PilotDetails): Promise<Pilot> {
+  if (isWeb) return fetchJson<Pilot>('/pilots', { method: 'POST', body: JSON.stringify(details) });
+  const invoke = await getTauriInvoke();
+  return invoke('create_pilot', { details }) as Promise<Pilot>;
+}
+
+/** Set who flew these flights. `pilot` is a pilot record ID, or null for nobody. */
+export async function assignPilot(flightIds: number[], pilot: string | null): Promise<void> {
+  if (isWeb) {
+    await fetchJson('/flights/pilot', {
+      method: 'PUT',
+      body: JSON.stringify({ flight_ids: flightIds, pilot }),
+    });
+    return;
+  }
+  const invoke = await getTauriInvoke();
+  await invoke('assign_pilot', { flightIds, pilot });
 }
 
 export async function updateFlightColor(

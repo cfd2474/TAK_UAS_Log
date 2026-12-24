@@ -3,6 +3,9 @@
  * Allows users to create flight entries without log files.
  */
 
+import { PilotPicker } from './PilotPicker';
+import { pilotLabel } from '@/lib/pilots';
+import type { Pilot } from '@/types';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import 'react-day-picker/dist/style.css';
@@ -71,6 +74,8 @@ const getInitialFormData = (): FormData => ({
 
 export function ManualEntryModal({ isOpen, onClose }: ManualEntryModalProps) {
   const [formData, setFormData] = useState<FormData>(getInitialFormData);
+  const [pilot, setPilot] = useState<Pilot | null>(null);
+  const [isPickingPilot, setIsPickingPilot] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -85,6 +90,8 @@ export function ManualEntryModal({ isOpen, onClose }: ManualEntryModalProps) {
   useEffect(() => {
     if (isOpen) {
       setFormData(getInitialFormData());
+      setPilot(null);
+      setIsPickingPilot(false);
       setErrors({});
       setMessage(null);
       setIsDatePickerOpen(false);
@@ -217,6 +224,9 @@ export function ManualEntryModal({ isOpen, onClose }: ManualEntryModalProps) {
         homeLat: parseFloat(formData.homeLat),
         homeLon: parseFloat(formData.homeLon),
         notes: formData.notes.trim() || undefined,
+        pilot: pilot
+          ? { name: pilot.name, pilotId: pilot.pilotId, agency: pilot.agency }
+          : undefined,
       });
 
       if (result.success) {
@@ -360,6 +370,26 @@ export function ManualEntryModal({ isOpen, onClose }: ManualEntryModalProps) {
               {errors.batterySerial && <p className="mt-1 text-xs text-red-400">{errors.batterySerial}</p>}
             </div>
           </div>
+
+          {/* Pilot */}
+          <div>
+            <span className="block text-sm font-medium text-gray-300 mb-1">{t('pilots.pilot')}</span>
+            <button
+              type="button"
+              onClick={() => setIsPickingPilot(true)}
+              className={`w-full px-3 py-2 bg-drone-dark border border-gray-600 rounded-lg text-left truncate focus:outline-none focus:ring-1 focus:ring-drone-primary ${pilot ? 'text-white' : 'text-gray-500'}`}
+            >
+              {pilot ? pilotLabel(pilot) : t('pilots.noPilot')}
+            </button>
+          </div>
+          {isPickingPilot && (
+            <PilotPicker
+              title={t('pilots.setPilot')}
+              current={pilot}
+              onSave={setPilot}
+              onClose={() => setIsPickingPilot(false)}
+            />
+          )}
 
           {/* Date and Time Row */}
           <div className="grid grid-cols-2 gap-3">

@@ -351,6 +351,9 @@ export function buildCsv(data: FlightDataResponse, unitPrefs?: UnitPreferences):
     battery_serial: flight.batterySerial,
     cycle_count: flight.cycleCount,
     rc_serial: flight.rcSerial ?? null,
+    pilot: flight.pilot
+      ? { name: flight.pilot.name, pilot_id: flight.pilot.pilotId, agency: flight.pilot.agency }
+      : null,
     battery_life: flight.batteryLife ?? null,
     start_time: flight.startTime,
     duration_secs: flight.durationSecs,

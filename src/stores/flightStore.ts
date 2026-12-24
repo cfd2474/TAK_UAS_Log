@@ -5,7 +5,7 @@
 
 import { create } from 'zustand';
 import * as api from '@/lib/api';
-import type { Flight, FlightDataResponse, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats } from '@/types';
+import type { Flight, FlightDataResponse, Pilot, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats } from '@/types';
 import {
   normalizeSerial,
   LEGACY_DATE_LOCALE_MAP,
@@ -60,6 +60,8 @@ interface FlightState {
   updateFlightName: (flightId: number, displayName: string) => Promise<void>;
   updateFlightNotes: (flightId: number, notes: string | null) => Promise<void>;
   updateFlightColor: (flightId: number, color: string) => Promise<void>;
+  /** Rejects on failure, so the picker can show the reason. */
+  assignPilot: (flightIds: number[], pilot: Pilot | null) => Promise<void>;
   addTag: (flightId: number, tag: string) => Promise<void>;
   removeTag: (flightId: number, tag: string) => Promise<void>;
   loadAllTags: () => Promise<void>;
@@ -663,6 +665,20 @@ export const useFlightStore = create<FlightState>((set, get) => ({
     } catch (err) {
       set({ error: `Failed to update flight notes: ${err}` });
     }
+  },
+
+  // Set who flew one or more flights
+  assignPilot: async (flightIds: number[], pilot: Pilot | null) => {
+    await api.assignPilot(flightIds, pilot?.id ?? null);
+    const changed = new Set(flightIds);
+    const withPilot = (data: FlightDataResponse): FlightDataResponse =>
+      changed.has(data.flight.id) ? { ...data, flight: { ...data.flight, pilot } } : data;
+    const { flights, currentFlightData, _flightDataCache } = get();
+    set({
+      flights: flights.map((flight) => (changed.has(flight.id) ? { ...flight, pilot } : flight)),
+      currentFlightData: currentFlightData && withPilot(currentFlightData),
+      _flightDataCache: new Map(Array.from(_flightDataCache, ([id, data]) => [id, withPilot(data)])),
+    });
   },
 
   // Update flight color

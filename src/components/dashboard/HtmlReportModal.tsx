@@ -17,6 +17,9 @@ import {
     type HtmlReportFieldConfig,
 } from '@/lib/htmlReportBuilder';
 
+import { pilotLabel } from '@/lib/pilots';
+import type { Pilot } from '@/types';
+
 interface HtmlReportModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -26,9 +29,11 @@ interface HtmlReportModalProps {
         fieldConfig: HtmlReportFieldConfig;
     }) => void;
     flightCount: number;
+    /** Who flew all of these flights, if one pilot did. */
+    pilot?: Pilot | null;
 }
 
-export function HtmlReportModal({ isOpen, onClose, onGenerate, flightCount }: HtmlReportModalProps) {
+export function HtmlReportModal({ isOpen, onClose, onGenerate, flightCount, pilot }: HtmlReportModalProps) {
     const { t } = useTranslation();
     const [documentTitle, setDocumentTitle] = useState('Flight Regulation Report');
     const [pilotName, setPilotName] = useState('');
@@ -44,6 +49,11 @@ export function HtmlReportModal({ isOpen, onClose, onGenerate, flightCount }: Ht
             if (storedTitle) setDocumentTitle(storedTitle);
         } catch { /* ignore */ }
     }, []);
+
+    // The recorded pilot replaces the name used in the last report.
+    useEffect(() => {
+        if (isOpen && pilot) setPilotName(pilotLabel(pilot));
+    }, [isOpen, pilot]);
 
     // Save field config on change
     useEffect(() => {

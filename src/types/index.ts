@@ -21,6 +21,19 @@ export interface MaintenanceLog {
 
 export type NewMaintenanceLog = Omit<MaintenanceLog, 'id' | 'recordedAt'>;
 
+/** Who flew. Unset parts are empty strings. */
+export interface PilotDetails {
+  name: string;
+  /** Certificate, badge or call number */
+  pilotId: string;
+  agency: string;
+}
+
+/** A pilot in the profile's list. `id` is the record, not the pilot's own ID. */
+export interface Pilot extends PilotDetails {
+  id: string;
+}
+
 /** Flight metadata for list display */
 export interface Flight {
   batteries?: BatteryInfo[];
@@ -48,6 +61,7 @@ export interface Flight {
   color?: string | null;
   rcSerial?: string | null;
   batteryLife?: number | null;
+  pilot?: Pilot | null;
 }
 
 /** Telemetry data formatted for ECharts */

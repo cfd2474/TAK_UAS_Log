@@ -10,6 +10,8 @@ import { buildCsv, buildJson, buildGpx, buildKml, buildKmlRelative } from '@/lib
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { WeatherModal } from './WeatherModal';
 import { HtmlReportModal } from './HtmlReportModal';
+import { PilotPicker } from './PilotPicker';
+import { pilotLabel } from '@/lib/pilots';
 import weatherIcon from '@/assets/weather-icon.svg';
 import {
   formatDuration,
@@ -36,6 +38,8 @@ export function FlightStats({ data }: FlightStatsProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [showHtmlReportModal, setShowHtmlReportModal] = useState(false);
   const [isWeatherOpen, setIsWeatherOpen] = useState(false);
+  const [isPickingPilot, setIsPickingPilot] = useState(false);
+  const assignPilot = useFlightStore((state) => state.assignPilot);
   const [isAddingTag, setIsAddingTag] = useState(false);
   const [newTagValue, setNewTagValue] = useState('');
   const [tagSuggestions, setTagSuggestions] = useState<string[]>([]);
@@ -299,6 +303,17 @@ export function FlightStats({ data }: FlightStatsProps) {
                 {t('flightStats.controller')} {getDisplaySerial(flight.rcSerial)}
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setIsPickingPilot(true)}
+              title={t('pilots.setPilot')}
+              className={`px-2 py-0.5 rounded-full text-xs border transition-colors ${flight.pilot
+                ? 'border-sky-500/40 text-sky-400 bg-sky-500/10 hover:bg-sky-500/20'
+                : 'border-dashed border-gray-500 text-gray-400 hover:border-sky-400 hover:text-sky-400'
+                }`}
+            >
+              {flight.pilot ? `${t('pilots.pilot')}: ${pilotLabel(flight.pilot)}` : t('pilots.setPilot')}
+            </button>
             {/* Flight Tags */}
             {flightTags.map((tagObj) => {
               const tagName = typeof tagObj === 'string' ? tagObj : tagObj.tag;
@@ -515,7 +530,16 @@ export function FlightStats({ data }: FlightStatsProps) {
         onClose={() => setShowHtmlReportModal(false)}
         onGenerate={handleHtmlReportExport}
         flightCount={1}
+        pilot={flight.pilot}
       />
+      {isPickingPilot && (
+        <PilotPicker
+          title={t('pilots.setPilot')}
+          current={flight.pilot ?? null}
+          onSave={(pilot) => assignPilot([flight.id], pilot)}
+          onClose={() => setIsPickingPilot(false)}
+        />
+      )}
     </div>
   );
 }
