@@ -996,6 +996,25 @@
     "reportSaved": "Jelentés mentve.",
     "recordedEvents": "Rögzített események ({{count}})"
   },
+  "equipment": {
+    "title": "Eszközök",
+    "aircraft": "Légi járművek",
+    "batteries": "Akkumulátorok",
+    "name": "Név",
+    "model": "Modell",
+    "serial": "Sorozatszám",
+    "cycles": "Ciklusok",
+    "rename": "Átnevezés",
+    "renameNote": "Hagyja üresen az eredeti név visszaállításához.",
+    "ok": "Rendben",
+    "soon": "Hamarosan esedékes",
+    "due": "Esedékes",
+    "dueCount": "{{count}} esedékes",
+    "retired": "Kivonva",
+    "scope": "A profil összes repülése alapján. Az oldalsáv szűrői nem változtatják ezt az oldalt.",
+    "noAircraft": "Még nincs légi jármű. Az első repüléssel jelennek meg itt.",
+    "noBatteries": "Még nincs akkumulátor. Az első repüléssel jelennek meg itt."
+  },
   "pilots": {
     "pilot": "Pilóta",
     "agency": "Szervezet",

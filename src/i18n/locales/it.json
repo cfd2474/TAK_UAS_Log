@@ -994,6 +994,25 @@
     "reportSaved": "Rapporto salvato.",
     "recordedEvents": "Eventi registrati ({{count}})"
   },
+  "equipment": {
+    "title": "Attrezzatura",
+    "aircraft": "Aeromobili",
+    "batteries": "Batterie",
+    "name": "Nome",
+    "model": "Modello",
+    "serial": "Numero di serie",
+    "cycles": "Cicli",
+    "rename": "Rinomina",
+    "renameNote": "Lascia vuoto per ripristinare il nome originale.",
+    "ok": "OK",
+    "soon": "In scadenza",
+    "due": "Da fare",
+    "dueCount": "{{count}} da fare",
+    "retired": "Ritirato",
+    "scope": "Basato su tutti i voli di questo profilo. I filtri della barra laterale non cambiano questa pagina.",
+    "noAircraft": "Ancora nessun aeromobile. Compaiono qui con il primo volo.",
+    "noBatteries": "Ancora nessuna batteria. Compaiono qui con il primo volo."
+  },
   "pilots": {
     "pilot": "Pilota",
     "agency": "Ente",

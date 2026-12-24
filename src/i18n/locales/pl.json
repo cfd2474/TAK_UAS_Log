@@ -991,6 +991,25 @@
     "reportSaved": "Raport zapisany.",
     "recordedEvents": "Zarejestrowane zdarzenia ({{count}})"
   },
+  "equipment": {
+    "title": "Sprzęt",
+    "aircraft": "Statki powietrzne",
+    "batteries": "Baterie",
+    "name": "Nazwa",
+    "model": "Model",
+    "serial": "Numer seryjny",
+    "cycles": "Cykle",
+    "rename": "Zmień nazwę",
+    "renameNote": "Pozostaw puste, aby przywrócić pierwotną nazwę.",
+    "ok": "OK",
+    "soon": "Wkrótce",
+    "due": "Wymagana",
+    "dueCount": "Wymagane: {{count}}",
+    "retired": "Wycofany",
+    "scope": "Na podstawie wszystkich lotów w tym profilu. Filtry paska bocznego nie zmieniają tej strony.",
+    "noAircraft": "Brak statków powietrznych. Pojawią się tu z pierwszym lotem.",
+    "noBatteries": "Brak baterii. Pojawią się tu z pierwszym lotem."
+  },
   "pilots": {
     "pilot": "Pilot",
     "agency": "Jednostka",

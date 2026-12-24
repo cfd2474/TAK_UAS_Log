@@ -996,6 +996,25 @@
     "reportSaved": "Rapor kaydedildi.",
     "recordedEvents": "Kaydedilen olaylar ({{count}})"
   },
+  "equipment": {
+    "title": "Ekipman",
+    "aircraft": "Hava araçları",
+    "batteries": "Bataryalar",
+    "name": "Ad",
+    "model": "Model",
+    "serial": "Seri numarası",
+    "cycles": "Döngü",
+    "rename": "Yeniden adlandır",
+    "renameNote": "Özgün adı geri yüklemek için boş bırakın.",
+    "ok": "Tamam",
+    "soon": "Yakında",
+    "due": "Gerekli",
+    "dueCount": "{{count}} gerekli",
+    "retired": "Kullanım dışı",
+    "scope": "Bu profildeki tüm uçuşlara dayanır. Kenar çubuğu filtreleri bu sayfayı değiştirmez.",
+    "noAircraft": "Henüz hava aracı yok. İlk uçuşlarıyla burada görünürler.",
+    "noBatteries": "Henüz batarya yok. İlk uçuşlarıyla burada görünürler."
+  },
   "pilots": {
     "pilot": "Pilot",
     "agency": "Kurum",

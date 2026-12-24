@@ -996,6 +996,25 @@
     "reportSaved": "Report saved.",
     "recordedEvents": "Recorded events ({{count}})"
   },
+  "equipment": {
+    "title": "Equipment",
+    "aircraft": "Aircraft",
+    "batteries": "Batteries",
+    "name": "Name",
+    "model": "Model",
+    "serial": "Serial number",
+    "cycles": "Cycles",
+    "rename": "Rename",
+    "renameNote": "Leave empty to restore the original name.",
+    "ok": "OK",
+    "soon": "Due soon",
+    "due": "Due",
+    "dueCount": "{{count}} due",
+    "retired": "Retired",
+    "scope": "Based on all flights in this profile. The sidebar filters do not change this page.",
+    "noAircraft": "No aircraft yet. They appear here with their first flight.",
+    "noBatteries": "No batteries yet. They appear here with their first flight."
+  },
   "pilots": {
     "pilot": "Pilot",
     "agency": "Agency",

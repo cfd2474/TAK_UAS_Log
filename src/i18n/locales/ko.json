@@ -993,6 +993,25 @@
     "reportSaved": "보고서가 저장되었습니다.",
     "recordedEvents": "기록된 이벤트 ({{count}})"
   },
+  "equipment": {
+    "title": "장비",
+    "aircraft": "기체",
+    "batteries": "배터리",
+    "name": "이름",
+    "model": "모델",
+    "serial": "일련번호",
+    "cycles": "사이클",
+    "rename": "이름 변경",
+    "renameNote": "비워 두면 원래 이름으로 돌아갑니다.",
+    "ok": "정상",
+    "soon": "곧 필요",
+    "due": "필요",
+    "dueCount": "{{count}}개 필요",
+    "retired": "퇴역",
+    "scope": "이 프로필의 모든 비행을 기준으로 합니다. 사이드바 필터는 이 페이지에 영향을 주지 않습니다.",
+    "noAircraft": "아직 기체가 없습니다. 첫 비행과 함께 표시됩니다.",
+    "noBatteries": "아직 배터리가 없습니다. 첫 비행과 함께 표시됩니다."
+  },
   "pilots": {
     "pilot": "조종사",
     "agency": "기관",

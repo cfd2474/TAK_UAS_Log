@@ -357,3 +357,16 @@ export function normalizeSerial(serial: string | null | undefined): string {
 export function isDecommissioned(displayName: string): boolean {
   return displayName.includes('[X]');
 }
+
+/** The theme to show; "system" follows the device. */
+export function resolveThemeMode(mode: 'system' | 'dark' | 'light'): 'dark' | 'light' {
+  if (mode === 'system') {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light';
+    }
+    return 'dark';
+  }
+  return mode;
+}

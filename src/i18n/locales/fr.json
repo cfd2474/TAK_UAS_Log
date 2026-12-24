@@ -994,6 +994,25 @@
     "reportSaved": "Rapport enregistré.",
     "recordedEvents": "Événements enregistrés ({{count}})"
   },
+  "equipment": {
+    "title": "Équipement",
+    "aircraft": "Aéronefs",
+    "batteries": "Batteries",
+    "name": "Nom",
+    "model": "Modèle",
+    "serial": "Numéro de série",
+    "cycles": "Cycles",
+    "rename": "Renommer",
+    "renameNote": "Laissez vide pour rétablir le nom d’origine.",
+    "ok": "OK",
+    "soon": "Bientôt",
+    "due": "À faire",
+    "dueCount": "{{count}} à faire",
+    "retired": "Retiré",
+    "scope": "D’après tous les vols de ce profil. Les filtres de la barre latérale ne changent pas cette page.",
+    "noAircraft": "Aucun aéronef pour le moment. Ils apparaissent ici dès leur premier vol.",
+    "noBatteries": "Aucune batterie pour le moment. Elles apparaissent ici dès leur premier vol."
+  },
   "pilots": {
     "pilot": "Pilote",
     "agency": "Agence",

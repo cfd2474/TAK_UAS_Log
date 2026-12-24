@@ -993,6 +993,25 @@
     "reportSaved": "Rapport opgeslagen.",
     "recordedEvents": "Vastgelegde gebeurtenissen ({{count}})"
   },
+  "equipment": {
+    "title": "Materieel",
+    "aircraft": "Toestellen",
+    "batteries": "Accu’s",
+    "name": "Naam",
+    "model": "Model",
+    "serial": "Serienummer",
+    "cycles": "Cycli",
+    "rename": "Hernoemen",
+    "renameNote": "Laat leeg om de oorspronkelijke naam te herstellen.",
+    "ok": "OK",
+    "soon": "Binnenkort",
+    "due": "Nodig",
+    "dueCount": "{{count}} nodig",
+    "retired": "Buiten gebruik",
+    "scope": "Gebaseerd op alle vluchten in dit profiel. De filters in de zijbalk veranderen deze pagina niet.",
+    "noAircraft": "Nog geen toestellen. Ze verschijnen hier met hun eerste vlucht.",
+    "noBatteries": "Nog geen accu’s. Ze verschijnen hier met hun eerste vlucht."
+  },
   "pilots": {
     "pilot": "Piloot",
     "agency": "Instantie",

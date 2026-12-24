@@ -993,6 +993,25 @@
     "reportSaved": "报告已保存。",
     "recordedEvents": "已记录事件（{{count}}）"
   },
+  "equipment": {
+    "title": "设备",
+    "aircraft": "飞行器",
+    "batteries": "电池",
+    "name": "名称",
+    "model": "型号",
+    "serial": "序列号",
+    "cycles": "循环次数",
+    "rename": "重命名",
+    "renameNote": "留空可恢复原名称。",
+    "ok": "正常",
+    "soon": "即将到期",
+    "due": "需维护",
+    "dueCount": "{{count}} 个需维护",
+    "retired": "已退役",
+    "scope": "基于此配置文件中的所有飞行。侧边栏筛选不影响此页面。",
+    "noAircraft": "还没有飞行器。首次飞行后会显示在这里。",
+    "noBatteries": "还没有电池。首次飞行后会显示在这里。"
+  },
   "pilots": {
     "pilot": "飞手",
     "agency": "机构",

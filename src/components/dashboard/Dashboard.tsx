@@ -20,6 +20,7 @@ import { TelemetryCharts } from '@/components/charts/TelemetryCharts';
 import { FlightMap } from '@/components/map/FlightMap';
 import { FlightMessagesModal } from './FlightMessagesModal';
 import { Overview } from './Overview';
+import { EquipmentPage } from './EquipmentPage';
 import { ProfileSelector } from './ProfileSelector';
 import { isWebMode } from '@/lib/api';
 import { getDetailSamples } from '@/lib/flightDetailSamples';
@@ -54,7 +55,7 @@ export function Dashboard() {
   const [showSettings, setShowSettings] = useState(false);
   const [showMessagesModal, setShowMessagesModal] = useState(false);
   const flightScrollRef = useRef<HTMLDivElement>(null);
-  const [activeView, setActiveView] = useState<'flights' | 'overview' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
+  const [activeView, setActiveView] = useState<'flights' | 'overview' | 'equipment' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
   const activeChatProfile = useFlightStore(state => state.activeProfile);
   const [environment, setEnvironment] = useState<{ flightId: number; profile: string; rows: DetailSample[] | null }>();
   const environmentFlightId = currentFlightData?.details?.capabilities.includes('environment') && activeView === 'flights'
@@ -386,7 +387,7 @@ export function Dashboard() {
 
           {/* View Toggle */}
           <div className="px-4 py-2 border-b border-gray-700">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => {
                   if (activeView === 'overview' && selectedFlightId === null && topSidebarFlightId !== null) {
@@ -399,7 +400,7 @@ export function Dashboard() {
                     setIsSidebarHidden(true);
                   }
                 }}
-                className={`flex-1 text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'flights'
+                className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'flights'
                   ? 'bg-drone-primary/20 border-drone-primary text-white'
                   : 'border-gray-700 text-gray-400 hover:text-white'
                   }`}
@@ -413,7 +414,7 @@ export function Dashboard() {
                     setIsSidebarHidden(true);
                   }
                 }}
-                className={`flex-1 text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'overview'
+                className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'overview'
                   ? 'bg-drone-primary/20 border-drone-primary text-white'
                   : 'border-gray-700 text-gray-400 hover:text-white'
                   }`}
@@ -421,8 +422,15 @@ export function Dashboard() {
                 {t('dashboard.overview')}
               </button>
               <button
+                onClick={() => { setActiveView('equipment'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
+                className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'equipment' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
+                aria-pressed={activeView === 'equipment'}
+              >
+                {t('equipment.title')}
+              </button>
+              <button
                 onClick={() => { setActiveView('chat'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
-                className={`flex-1 text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'chat' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
+                className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'chat' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
                 aria-pressed={activeView === 'chat'}
               >
                 {t('chat.tab')}
@@ -711,6 +719,10 @@ export function Dashboard() {
               />
               <p className="text-sm" style={{ color: 'var(--ui-muted)' }}>{t('dashboard.loadingFlightData')}</p>
             </div>
+          </div>
+        ) : activeView === 'equipment' ? (
+          <div className="w-full h-full overflow-auto">
+            <EquipmentPage flights={flights} unitPrefs={unitPrefs} />
           </div>
         ) : activeView === 'overview' ? (
           <div className="w-full h-full overflow-auto">

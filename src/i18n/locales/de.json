@@ -993,6 +993,25 @@
     "reportSaved": "Bericht gespeichert.",
     "recordedEvents": "Aufgezeichnete Ereignisse ({{count}})"
   },
+  "equipment": {
+    "title": "Ausrüstung",
+    "aircraft": "Fluggeräte",
+    "batteries": "Akkus",
+    "name": "Name",
+    "model": "Modell",
+    "serial": "Seriennummer",
+    "cycles": "Zyklen",
+    "rename": "Umbenennen",
+    "renameNote": "Leer lassen, um den ursprünglichen Namen wiederherzustellen.",
+    "ok": "OK",
+    "soon": "Bald fällig",
+    "due": "Fällig",
+    "dueCount": "{{count}} fällig",
+    "retired": "Ausgemustert",
+    "scope": "Beruht auf allen Flügen dieses Profils. Die Filter der Seitenleiste ändern diese Seite nicht.",
+    "noAircraft": "Noch keine Fluggeräte. Sie erscheinen hier mit dem ersten Flug.",
+    "noBatteries": "Noch keine Akkus. Sie erscheinen hier mit dem ersten Flug."
+  },
   "pilots": {
     "pilot": "Pilot",
     "agency": "Behörde",

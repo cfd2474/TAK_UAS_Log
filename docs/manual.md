@@ -101,7 +101,6 @@ The application is divided into three main areas:
 | **Cluster Map** | Geographic view of all flight locations with optional heatmap |
 | **Battery Health** | Per-battery health indicators |
 | **Top Flights** | Longest and furthest flights |
-| **Maintenance** | Track maintenance schedules for batteries and aircraft |
 
 ### Resizable Panels
 
@@ -807,13 +806,17 @@ View per-minute charge usage over time:
 - Zoomable timeline
 - Helps identify battery degradation
 
+### Equipment page
+
+**Equipment**, next to Overview, lists the profile's aircraft and batteries with their flights, flight time, distance, last flight and maintenance status. Select **Rename** to give one a name. Put `[X]` in the name to mark it as retired. The page counts all flights, whatever the sidebar filters.
+
 ### Maintenance Tracking
 
 Set up maintenance reminders for batteries and aircraft.
 
 #### Setting Thresholds
 
-1. In Overview, scroll to the Maintenance section
+1. Open **Equipment** and scroll to the Maintenance section
 2. Click **Configure** for batteries or aircraft
 3. Set thresholds for:
    - Flight count (e.g., "every 50 flights")

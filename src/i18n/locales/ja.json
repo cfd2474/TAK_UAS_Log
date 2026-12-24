@@ -993,6 +993,25 @@
     "reportSaved": "レポートを保存しました。",
     "recordedEvents": "記録されたイベント（{{count}}）"
   },
+  "equipment": {
+    "title": "機材",
+    "aircraft": "機体",
+    "batteries": "バッテリー",
+    "name": "名前",
+    "model": "モデル",
+    "serial": "シリアル番号",
+    "cycles": "サイクル",
+    "rename": "名前を変更",
+    "renameNote": "空欄にすると元の名前に戻ります。",
+    "ok": "OK",
+    "soon": "まもなく期限",
+    "due": "期限",
+    "dueCount": "期限 {{count}} 件",
+    "retired": "退役",
+    "scope": "このプロファイルの全フライトに基づきます。サイドバーのフィルターはこのページに影響しません。",
+    "noAircraft": "機体はまだありません。最初のフライトで表示されます。",
+    "noBatteries": "バッテリーはまだありません。最初のフライトで表示されます。"
+  },
   "pilots": {
     "pilot": "パイロット",
     "agency": "機関",
