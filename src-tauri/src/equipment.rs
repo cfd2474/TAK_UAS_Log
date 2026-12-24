@@ -1,0 +1,210 @@
+//! Fleet equipment: aircraft, batteries and payloads. Storage is in
+//! `equipment_store.rs`.
+
+use serde::{Deserialize, Serialize};
+
+use crate::pilots::{clean, MAX_FIELD_CHARS};
+
+const MAX_NOTES_CHARS: usize = 2_000;
+
+/// The app marks retired equipment with this text in its display name.
+const RETIRED_MARK: &str = "[X]";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EquipmentType {
+    Aircraft,
+    Battery,
+    Payload,
+}
+
+impl EquipmentType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Aircraft => "aircraft",
+            Self::Battery => "battery",
+            Self::Payload => "payload",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Aircraft, Self::Battery, Self::Payload]
+            .into_iter()
+            .find(|kind| kind.as_str() == name)
+    }
+}
+
+/// Which item: serials are only unique within a type.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct EquipmentKey {
+    #[serde(rename = "type")]
+    pub kind: EquipmentType,
+    pub serial: String,
+}
+
+impl EquipmentKey {
+    /// Serials are stored in upper case, like the names and maintenance logs.
+    pub fn validated(&self) -> Result<Self, &'static str> {
+        let serial = self.serial.trim().to_uppercase();
+        if serial.is_empty() {
+            return Err("enter a serial number");
+        }
+        if serial.chars().count() > MAX_FIELD_CHARS {
+            return Err("the serial number can have up to 200 characters");
+        }
+        Ok(Self {
+            kind: self.kind,
+            serial,
+        })
+    }
+}
+
+/// What a user recorded about an item. Blank means not set.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct EquipmentDetails {
+    pub name: String,
+    pub model: String,
+    pub agency: String,
+    pub notes: String,
+    pub retired: bool,
+}
+
+impl EquipmentDetails {
+    pub fn validated(&self) -> Result<Self, &'static str> {
+        let (name, marked) = split_display_name(&self.name);
+        let details = Self {
+            name,
+            model: clean(&self.model),
+            agency: clean(&self.agency),
+            notes: self.notes.trim().to_owned(),
+            retired: self.retired || marked,
+        };
+        let fields = [&details.name, &details.model, &details.agency];
+        if fields.iter().any(|f| f.chars().count() > MAX_FIELD_CHARS) {
+            return Err("each field can have up to 200 characters");
+        }
+        if details.notes.chars().count() > MAX_NOTES_CHARS {
+            return Err("notes can have up to 2000 characters");
+        }
+        Ok(details)
+    }
+
+    /// The name to store, with the mark if retired. Blank for no name.
+    pub fn display_name(&self, serial: &str) -> String {
+        match (self.retired, self.name.as_str()) {
+            (false, name) => name.to_owned(),
+            (true, "") => format!("{serial} {RETIRED_MARK}"),
+            (true, name) => format!("{name} {RETIRED_MARK}"),
+        }
+    }
+
+    /// Take the name and retired state from a stored display name.
+    pub fn read_display_name(&mut self, stored: &str, serial: &str) {
+        let (name, retired) = split_display_name(stored);
+        self.name = if retired && name == serial {
+            String::new()
+        } else {
+            name
+        };
+        self.retired = retired;
+    }
+}
+
+fn split_display_name(stored: &str) -> (String, bool) {
+    let retired = stored.contains(RETIRED_MARK);
+    (clean(&stored.replace(RETIRED_MARK, " ")), retired)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct NewEquipment {
+    #[serde(flatten)]
+    pub key: EquipmentKey,
+    #[serde(flatten)]
+    pub details: EquipmentDetails,
+}
+
+/// One item, whether added by hand, found in flights, or both. Detected values
+/// apply where the user left the recorded one blank.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Equipment {
+    #[serde(flatten)]
+    pub key: EquipmentKey,
+    #[serde(flatten)]
+    pub details: EquipmentDetails,
+    /// Model in the latest flight log that has one.
+    pub detected_model: Option<String>,
+    /// Agency of the first pilot with an agency who flew it.
+    pub detected_agency: Option<String>,
+    /// For payloads found in logs: `camera`, `gimbal` and so on.
+    pub component: Option<String>,
+    /// Oldest flight first.
+    pub flight_ids: Vec<i64>,
+}
+
+impl Equipment {
+    pub fn new(key: EquipmentKey) -> Self {
+        Self {
+            key,
+            details: EquipmentDetails::default(),
+            detected_model: None,
+            detected_agency: None,
+            component: None,
+            flight_ids: Vec::new(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retired_state_round_trips_through_the_display_name() {
+        let cases = [
+            ("Spare", true, "Spare [X]"),
+            ("", true, "S1 [X]"),
+            ("Spare", false, "Spare"),
+            ("", false, ""),
+        ];
+        for (name, retired, stored) in cases {
+            let details = EquipmentDetails {
+                name: name.into(),
+                retired,
+                ..Default::default()
+            };
+            assert_eq!(details.display_name("S1"), stored);
+            let mut read = EquipmentDetails::default();
+            read.read_display_name(stored, "S1");
+            assert_eq!(read, details);
+        }
+    }
+
+    #[test]
+    fn typed_details_are_cleaned_and_checked() {
+        let typed = EquipmentDetails {
+            name: " [X]  Old   one ".into(),
+            notes: " line 1\nline 2 ".into(),
+            ..Default::default()
+        };
+        let details = typed.validated().unwrap();
+        assert_eq!((details.name.as_str(), details.retired), ("Old one", true));
+        assert_eq!(details.notes, "line 1\nline 2");
+        let long = |model: usize, notes: usize| EquipmentDetails {
+            model: "é".repeat(model),
+            notes: "é".repeat(notes),
+            ..Default::default()
+        };
+        assert!(long(200, 2_000).validated().is_ok());
+        assert!(long(201, 0).validated().is_err());
+        assert!(long(0, 2_001).validated().is_err());
+
+        let key = |serial: &str| EquipmentKey {
+            kind: EquipmentType::Payload,
+            serial: serial.into(),
+        };
+        assert_eq!(key(" ab1 ").validated().unwrap().serial, "AB1");
+        assert!(key("  ").validated().is_err());
+    }
+}

@@ -1,5 +1,5 @@
 {
-  "sourceFingerprint": "9373d478a7871c5f32d71fd47bb750da672cb3dffde656cabfd9bfa24258ed15",
+  "sourceFingerprint": "274f3dd048d77eed00f04efecda84b841132a4d26c1323f66735acfe0a64f2f4",
   "sourceFile": "src-tauri/src/server.rs",
   "routes": [
     {
@@ -286,6 +286,26 @@
       "path": "/api/sync",
       "method": "POST",
       "handler": "sync_from_folder"
+    },
+    {
+      "path": "/api/equipment",
+      "method": "GET",
+      "handler": "list_equipment"
+    },
+    {
+      "path": "/api/equipment",
+      "method": "POST",
+      "handler": "create_equipment"
+    },
+    {
+      "path": "/api/equipment/:type/:serial",
+      "method": "PUT",
+      "handler": "update_equipment"
+    },
+    {
+      "path": "/api/equipment/:type/:serial",
+      "method": "DELETE",
+      "handler": "delete_equipment"
     },
     {
       "path": "/api/equipment_names",

@@ -1,5 +1,5 @@
 {
-  "sourceFingerprint": "5a51a0fef9373cb400d9331c6d290b6b7bcee3124c223544def5fe882e68bb6c",
+  "sourceFingerprint": "1b06d2482fb2e8ad02c193f073c1f76418f76de6dc52ef67de71f4dfb2e9291c",
   "sourceFile": "src-tauri/src/database.rs",
   "tables": [
     {
@@ -317,39 +317,6 @@
       ]
     },
     {
-      "name": "maintenance_logs",
-      "columns": [
-        {
-          "name": "id",
-          "type": "UUID PRIMARY KEY"
-        },
-        {
-          "name": "equipment_type",
-          "type": "VARCHAR NOT NULL CHECK (equipment_type IN ('battery', 'aircraft'))"
-        },
-        {
-          "name": "serials",
-          "type": "VARCHAR[] NOT NULL CHECK (len(serials) > 0)"
-        },
-        {
-          "name": "maintenance_date",
-          "type": "DATE NOT NULL"
-        },
-        {
-          "name": "reset_at",
-          "type": "BIGINT NOT NULL"
-        },
-        {
-          "name": "recorded_at",
-          "type": "BIGINT NOT NULL"
-        },
-        {
-          "name": "comment",
-          "type": "VARCHAR CHECK (length(comment) <= 200)"
-        }
-      ]
-    },
-    {
       "name": "flight_messages",
       "columns": [
         {
@@ -436,6 +403,93 @@
         {
           "name": "flight_id",
           "type": "BIGINT, ordinal BIGINT, kind VARCHAR, slot INTEGER, timestamp_ms BIGINT, payload VARCHAR"
+        }
+      ]
+    },
+    {
+      "name": "pilots",
+      "columns": [
+        {
+          "name": "id",
+          "type": "VARCHAR PRIMARY KEY"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR NOT NULL"
+        },
+        {
+          "name": "pilot_id",
+          "type": "VARCHAR NOT NULL"
+        },
+        {
+          "name": "agency",
+          "type": "VARCHAR NOT NULL"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    {
+      "name": "equipment",
+      "columns": [
+        {
+          "name": "serial",
+          "type": "VARCHAR NOT NULL"
+        },
+        {
+          "name": "equipment_type",
+          "type": "VARCHAR NOT NULL"
+        },
+        {
+          "name": "model",
+          "type": "VARCHAR NOT NULL"
+        },
+        {
+          "name": "agency",
+          "type": "VARCHAR NOT NULL"
+        },
+        {
+          "name": "notes",
+          "type": "VARCHAR NOT NULL"
+        },
+        {
+          "name": "updated_at",
+          "type": "TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP"
+        }
+      ]
+    },
+    {
+      "name": "maintenance_logs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID PRIMARY KEY"
+        },
+        {
+          "name": "equipment_type",
+          "type": "VARCHAR NOT NULL CHECK (equipment_type IN ('battery', 'aircraft', 'payload'))"
+        },
+        {
+          "name": "serials",
+          "type": "VARCHAR[] NOT NULL CHECK (len(serials) > 0)"
+        },
+        {
+          "name": "maintenance_date",
+          "type": "DATE NOT NULL"
+        },
+        {
+          "name": "reset_at",
+          "type": "BIGINT NOT NULL"
+        },
+        {
+          "name": "recorded_at",
+          "type": "BIGINT NOT NULL"
+        },
+        {
+          "name": "comment",
+          "type": "VARCHAR CHECK (length(comment) <= 200)"
         }
       ]
     }

@@ -1052,6 +1052,43 @@ pub async fn assign_pilot(
 }
 
 #[tauri::command]
+pub async fn list_equipment(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::equipment::Equipment>, String> {
+    let items = state.db_authenticated()?.list_equipment();
+    items.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn create_equipment(
+    item: crate::equipment::NewEquipment,
+    state: State<'_, AppState>,
+) -> Result<crate::equipment::Equipment, String> {
+    let db = state.db_authenticated()?;
+    let created = db.create_equipment(&item.key, &item.details);
+    created.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn update_equipment(
+    key: crate::equipment::EquipmentKey,
+    details: crate::equipment::EquipmentDetails,
+    state: State<'_, AppState>,
+) -> Result<crate::equipment::Equipment, String> {
+    let updated = state.db_authenticated()?.update_equipment(&key, &details);
+    updated.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn delete_equipment(
+    key: crate::equipment::EquipmentKey,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let deleted = state.db_authenticated()?.delete_equipment(&key);
+    deleted.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn update_flight_color(
     flight_id: i64,
     color: String,
@@ -2156,6 +2193,10 @@ pub fn run() {
             update_pilot,
             delete_pilot,
             assign_pilot,
+            list_equipment,
+            create_equipment,
+            update_equipment,
+            delete_equipment,
             update_flight_color,
             has_api_key,
             get_api_key_type,

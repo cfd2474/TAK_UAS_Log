@@ -201,7 +201,10 @@ function run() {
   const chatWebRs = readText('src-tauri/src/chat/web.rs');
   const mcpHttpRs = readText('src-tauri/src/mcp/http.rs');
   const apiTs = readText('src/lib/api.ts');
-  const databaseRs = readText('src-tauri/src/database.rs');
+  // Some tables are created in the store modules next to database.rs.
+  const databaseRs = ['database', 'pilot_store', 'equipment_store']
+    .map((name) => readText(`src-tauri/src/${name}.rs`))
+    .join('\n');
   const readme = readText('README.md');
   const compose = readText('docker-compose.yml');
   const composeBuild = readText('docker-compose-build.yml');

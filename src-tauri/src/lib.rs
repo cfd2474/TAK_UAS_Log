@@ -5,6 +5,7 @@ pub mod chat;
 pub mod database;
 pub mod dronedeploy_parser;
 pub mod dronelogbook_parser;
+pub mod equipment;
 pub mod flight_details;
 pub mod litchi_parser;
 pub mod mcp;
@@ -14,6 +15,9 @@ pub mod plugins;
 pub mod profile_auth;
 mod profile_lockout;
 pub mod pilots;
+
+#[cfg(feature = "web")]
+pub mod equipment_api;
 
 #[cfg(feature = "web")]
 pub mod pilot_api;

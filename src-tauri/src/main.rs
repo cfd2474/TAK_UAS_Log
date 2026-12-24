@@ -19,6 +19,7 @@ mod chat;
 mod database;
 mod dronedeploy_parser;
 mod dronelogbook_parser;
+mod equipment;
 mod flight_details;
 mod litchi_parser;
 mod mcp;
@@ -28,6 +29,9 @@ mod pilots;
 mod plugins;
 mod profile_auth;
 mod profile_lockout;
+
+#[cfg(all(feature = "web", not(feature = "tauri-app")))]
+mod equipment_api;
 
 #[cfg(all(feature = "web", not(feature = "tauri-app")))]
 mod pilot_api;

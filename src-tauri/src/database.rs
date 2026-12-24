@@ -8,6 +8,8 @@
 
 #[path = "flight_details_db.rs"]
 mod details_store;
+#[path = "equipment_store.rs"]
+mod equipment_store;
 #[path = "pilot_store.rs"]
 mod pilot_store;
 use std::collections::HashSet;
@@ -52,6 +54,18 @@ pub enum DatabaseError {
 
     #[error("This pilot still has {0} flights")]
     PilotHasFlights(i64),
+
+    #[error("Invalid equipment: {0}")]
+    InvalidEquipment(&'static str),
+
+    #[error("Equipment not found")]
+    EquipmentNotFound,
+
+    #[error("This equipment is already in the list")]
+    EquipmentExists,
+
+    #[error("This equipment still has {0} flights")]
+    EquipmentHasFlights(usize),
 }
 
 /// The pilot linked to a flight. `pilot_ref` is column 23 in both flight queries.
@@ -462,16 +476,6 @@ impl Database {
                 PRIMARY KEY (serial, equipment_type)
             );
 
-            CREATE TABLE IF NOT EXISTS maintenance_logs (
-                id               UUID PRIMARY KEY,
-                equipment_type   VARCHAR NOT NULL CHECK (equipment_type IN ('battery', 'aircraft')),
-                serials          VARCHAR[] NOT NULL CHECK (len(serials) > 0),
-                maintenance_date DATE NOT NULL,
-                reset_at         BIGINT NOT NULL,         -- End of the chosen day, in UTC milliseconds
-                recorded_at      BIGINT NOT NULL,         -- UTC milliseconds when the entry was saved
-                comment          VARCHAR CHECK (length(comment) <= 200)
-            );
-
             -- ============================================================
             -- FLIGHT_MESSAGES TABLE: App messages (tips/warnings/cautions) per flight
             -- ============================================================
@@ -516,6 +520,7 @@ impl Database {
         Self::migrate_flight_messages_table(&conn)?;
         Self::migrate_keychains_table(&conn)?;
         conn.execute_batch(pilot_store::CREATE_TABLE)?;
+        equipment_store::prepare_tables(&conn)?;
 
         // Run type optimization migration (DOUBLE -> FLOAT for non-critical metrics)
         // Must run before column order check since it recreates the table
@@ -2669,6 +2674,15 @@ impl Database {
         display_name: &str,
     ) -> Result<(), DatabaseError> {
         let conn = self.conn.lock().unwrap();
+        Self::save_equipment_name(&conn, serial, equipment_type, display_name)
+    }
+
+    fn save_equipment_name(
+        conn: &Connection,
+        serial: &str,
+        equipment_type: &str,
+        display_name: &str,
+    ) -> Result<(), DatabaseError> {
         let serial_upper = serial.trim().to_uppercase();
 
         if display_name.trim().is_empty() {
@@ -2737,7 +2751,7 @@ impl Database {
         serials.sort_unstable();
         serials.dedup();
         match (input.equipment_type.as_str(), serials.len()) {
-            ("aircraft", 1) | ("battery", 1 | 2) => {}
+            ("aircraft" | "payload", 1) | ("battery", 1 | 2) => {}
             _ => return Err(DatabaseError::InvalidMaintenance("invalid equipment or serials")),
         }
         if input
@@ -3374,6 +3388,7 @@ impl Database {
             "flight_detail_samples",
             "maintenance_logs",
             "pilots",
+            "equipment",
         ] {
             conn.execute_batch(&format!(
                 "COPY {table} TO '{}' (FORMAT PARQUET, COMPRESSION ZSTD)",
@@ -3446,6 +3461,7 @@ impl Database {
             "flight_detail_samples.parquet",
             "maintenance_logs.parquet",
             "pilots.parquet",
+            "equipment.parquet",
             "flights.parquet",
             "telemetry.parquet",
             "keychains.parquet",
@@ -3708,6 +3724,12 @@ impl Database {
         let pilots_path = temp_dir.join("pilots.parquet");
         if pilots_path.exists() {
             pilot_store::restore(&conn, &pilots_path)?;
+        }
+
+        // --- Restore equipment (backward compatible — may not exist in old backups) ---
+        let equipment_path = temp_dir.join("equipment.parquet");
+        if equipment_path.exists() {
+            equipment_store::restore(&conn, &equipment_path)?;
         }
 
         // --- Restore settings (backward compatible — may not exist in old backups) ---

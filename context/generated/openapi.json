@@ -4,7 +4,7 @@
     "title": "Open DroneLog Generated API Surface",
     "version": "generated",
     "description": "Generated from src-tauri/src/server.rs router declarations.",
-    "x-source-fingerprint": "9373d478a7871c5f32d71fd47bb750da672cb3dffde656cabfd9bfa24258ed15"
+    "x-source-fingerprint": "274f3dd048d77eed00f04efecda84b841132a4d26c1323f66735acfe0a64f2f4"
   },
   "paths": {
     "/api/server-instance": {
@@ -552,6 +552,42 @@
     "/api/sync": {
       "post": {
         "operationId": "sync_from_folder",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/equipment": {
+      "get": {
+        "operationId": "list_equipment",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_equipment",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/equipment/:type/:serial": {
+      "put": {
+        "operationId": "update_equipment",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_equipment",
         "responses": {
           "200": {
             "description": "Success"

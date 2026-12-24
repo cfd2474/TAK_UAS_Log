@@ -26,6 +26,9 @@ use crate::models::{
 use crate::parser::LogParser;
 use crate::profile_auth;
 use crate::session_store::SessionStore;
+use crate::equipment_api::{
+    create_equipment, delete_equipment, list_equipment, update_equipment,
+};
 use crate::pilot_api::{
     assign_pilot, create_pilot, delete_pilot, list_pilots, update_pilot,
 };
@@ -3153,6 +3156,11 @@ pub(crate) fn build_router_with_mcp(
         .route("/api/sync/files", get(get_sync_files))
         .route("/api/sync/file", post(sync_single_file))
         .route("/api/sync", post(sync_from_folder))
+        .route("/api/equipment", get(list_equipment).post(create_equipment))
+        .route(
+            "/api/equipment/:type/:serial",
+            put(update_equipment).delete(delete_equipment),
+        )
         .route("/api/equipment_names", get(get_equipment_names))
         .route("/api/equipment_names", post(set_equipment_name))
         .route("/api/profiles", get(list_profiles))

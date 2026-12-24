@@ -19,6 +19,7 @@ The frontend automatically routes to the appropriate backend based on the deploy
 - [Profiles and Authentication](#profiles-and-authentication)
 - [Backup and Restore](#backup-and-restore)
 - [Sync (Web Mode Only)](#sync-web-mode-only)
+- [Equipment](#equipment)
 - [Equipment Names](#equipment-names)
 - [Utility Endpoints](#utility-endpoints)
 
@@ -301,6 +302,8 @@ The backup archive includes:
 - `flight_messages.parquet` - Flight tips and warnings
 - `equipment_names.parquet` - Custom drone/battery names
 - `pilots.parquet` - Pilot list
+- `equipment.parquet` - Model, agency and notes recorded for equipment
+- `maintenance_logs.parquet` - Maintenance history
 - `flight_customizations.parquet` - Persistent renamed titles, notes, colors, and manual tags keyed by file hash
 - `settings.parquet` - Profile-scoped key-value settings (includes saved filter profiles and app flags)
 
@@ -328,6 +331,48 @@ These endpoints are only available in Docker/web deployment mode.
 | `SYNC_LOGS_PATH` | Path to folder containing flight logs to sync |
 | `SYNC_INTERVAL` | Cron expression for automatic sync (e.g., `0 0 */8 * * *`) |
 | `DEFAULT_PROFILE_PASSWORD` | Optional one-time initializer for the `default` profile password in web/Docker startup; does not overwrite an existing password |
+
+---
+
+## Equipment
+
+Lists each profile's aircraft, batteries and payloads: those found in flights and those added by hand. An item is identified by its `type` (`aircraft`, `battery` or `payload`) and its serial, which is stored in upper case.
+
+| Method | Endpoint / Command | Description |
+|--------|-------------------|-------------|
+| GET | `/api/equipment` | List all items, in the format below. |
+| POST | `/api/equipment` | Add an item that has not flown yet. Body: `{ type, serial, name, model, agency, notes, retired }`; `type` and `serial` are required. `409` if already listed. |
+| PUT | `/api/equipment/{type}/{serial}` | Replace what is recorded about an item. Body: `{ name, model, agency, notes, retired }`. Fields left out become blank. |
+| DELETE | `/api/equipment/{type}/{serial}` | Remove an item added by hand. `409` if it has flights; mark it as retired instead. Its maintenance history is kept. |
+
+```typescript
+{
+  type: 'aircraft' | 'battery' | 'payload';
+  serial: string;
+  name: string;                  // The recorded values; blank when not set
+  model: string;
+  agency: string;
+  notes: string;
+  retired: boolean;
+  detectedModel: string | null;  // From the latest flight; use it when `model` is blank
+  detectedAgency: string | null; // From the first flight whose pilot has an agency; use it when `agency` is blank
+  component: string | null;      // For payloads found in logs: 'camera', 'gimbal', ...
+  flightIds: number[];           // Oldest first
+}
+```
+
+`name` and `retired` are stored as the display name used by the rest of the app, where `[X]` marks retired equipment.
+
+`POST /api/maintenance_logs` accepts the same three types. Aircraft and payload entries have one serial, battery entries one or two.
+
+### Tauri Commands (Desktop)
+
+| Command | Parameters | Description |
+|---------|------------|-------------|
+| `list_equipment` | - | List all items |
+| `create_equipment` | `item: NewEquipment` | Add an item |
+| `update_equipment` | `key: { type, serial }, details: EquipmentDetails` | Replace what is recorded |
+| `delete_equipment` | `key: { type, serial }` | Remove an item without flights |
 
 ---
 

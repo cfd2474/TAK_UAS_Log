@@ -33,7 +33,7 @@ pub struct PilotListEntry {
     pub flight_count: i64,
 }
 
-fn clean(value: &str) -> String {
+pub(crate) fn clean(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 

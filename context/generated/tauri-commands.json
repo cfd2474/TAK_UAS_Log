@@ -1,5 +1,5 @@
 {
-  "sourceFingerprint": "aa22ec6e0ea098d5800ed9527b88f30963687da3643fecd823065267348a93dc",
+  "sourceFingerprint": "4fa946c2171be34dea3a7b26d99529bb5b14f927d9caaf9a96e4104751895908",
   "sourceFile": "src/lib/api.ts",
   "commands": [
     "add_flight_tag",
@@ -16,6 +16,7 @@
     "deduplicate_flights",
     "delete_all_flights",
     "delete_flight",
+    "delete_pilot",
     "delete_profile",
     "export_backup",
     "export_backup_bytes",
@@ -73,6 +74,7 @@
     "update_flight_color",
     "update_flight_name",
     "update_flight_notes",
+    "update_pilot",
     "verify_supporter_code"
   ]
 }
