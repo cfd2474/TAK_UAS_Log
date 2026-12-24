@@ -9,9 +9,11 @@ export interface FlightTag {
   tagType: 'auto' | 'manual';
 }
 
+export type EquipmentType = 'aircraft' | 'battery' | 'payload';
+
 export interface MaintenanceLog {
   id: string;
-  equipmentType: 'battery' | 'aircraft';
+  equipmentType: EquipmentType;
   serials: string[];
   maintenanceDate: string;
   resetAt: number;
@@ -36,6 +38,30 @@ export interface Pilot extends PilotDetails {
 
 export interface PilotListEntry extends Pilot {
   flightCount: number;
+}
+
+/** What a user recorded about an item. Blank means not set. */
+export interface EquipmentDetails {
+  name: string;
+  model: string;
+  agency: string;
+  notes: string;
+  retired: boolean;
+}
+
+export interface NewEquipment extends EquipmentDetails {
+  type: EquipmentType;
+  serial: string;
+}
+
+/** An item added by hand or found in flights. Detected values apply where the recorded one is blank. */
+export interface Equipment extends NewEquipment {
+  detectedModel: string | null;
+  detectedAgency: string | null;
+  /** For payloads found in logs: 'camera', 'gimbal' and so on. */
+  component: string | null;
+  /** Oldest first. */
+  flightIds: number[];
 }
 
 /** Flight metadata for list display */

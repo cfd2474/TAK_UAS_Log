@@ -11,7 +11,7 @@
  */
 
 import type {
-  AdsbSummaryPage, DetailPage, DroneUsage, Flight, FlightDataResponse, FlightTag, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats,
+  AdsbSummaryPage, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightTag, ImportResult, MaintenanceLog, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
   PilotListEntry,
@@ -561,6 +561,42 @@ export async function logSyncEvent(
     message,
     metadata: metadata ? JSON.stringify(metadata) : null,
   }) as Promise<boolean>;
+}
+
+// ============================================================================
+// Equipment (aircraft, batteries and payloads)
+// ============================================================================
+
+const equipmentPath = (type: EquipmentType, serial: string) => `/equipment/${type}/${encodeURIComponent(serial)}`;
+
+export async function listEquipment(): Promise<Equipment[]> {
+  if (isWeb) return fetchJson<Equipment[]>('/equipment');
+  const invoke = await getTauriInvoke();
+  return invoke('list_equipment') as Promise<Equipment[]>;
+}
+
+/** Add an item that has not flown yet. */
+export async function createEquipment(item: NewEquipment): Promise<Equipment> {
+  if (isWeb) return fetchJson<Equipment>('/equipment', { method: 'POST', body: JSON.stringify(item) });
+  const invoke = await getTauriInvoke();
+  return invoke('create_equipment', { item }) as Promise<Equipment>;
+}
+
+/** Replace what is recorded about an item. */
+export async function updateEquipment(type: EquipmentType, serial: string, details: EquipmentDetails): Promise<Equipment> {
+  if (isWeb) return fetchJson<Equipment>(equipmentPath(type, serial), { method: 'PUT', body: JSON.stringify(details) });
+  const invoke = await getTauriInvoke();
+  return invoke('update_equipment', { key: { type, serial }, details }) as Promise<Equipment>;
+}
+
+/** Remove an item that has no flights. */
+export async function deleteEquipment(type: EquipmentType, serial: string): Promise<void> {
+  if (isWeb) {
+    await fetchJson(equipmentPath(type, serial), { method: 'DELETE' });
+    return;
+  }
+  const invoke = await getTauriInvoke();
+  await invoke('delete_equipment', { key: { type, serial } });
 }
 
 // ============================================================================

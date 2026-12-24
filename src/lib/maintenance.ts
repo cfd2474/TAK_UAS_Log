@@ -1,11 +1,10 @@
-import { getBatteryGroupMembers, getFlightBatterySerials, type BatteryPairIndex } from '@/lib/batteryPairs';
-import { normalizeSerial } from '@/lib/utils';
-import type { Flight, MaintenanceLog } from '@/types';
+import type { EquipmentType, Flight, MaintenanceLog } from '@/types';
 
-export type MaintenanceType = MaintenanceLog['equipmentType'];
 export interface MaintenanceReset { cutoff: Date; date: Date }
-export type MaintenanceResets = Record<MaintenanceType, Map<string, MaintenanceReset>>;
+export type MaintenanceResets = Record<EquipmentType, Map<string, MaintenanceReset>>;
+/** Use after which maintenance is due. `airtime` is in hours. */
 export interface MaintenanceThresholds { flights: number; airtime: number; days: number }
+export type MaintenanceLimits = Record<EquipmentType, MaintenanceThresholds>;
 export interface MaintenanceProgress {
   flights: number;
   /** Hours. */
@@ -14,17 +13,39 @@ export interface MaintenanceProgress {
 }
 export type MaintenanceState = 'ok' | 'soon' | 'due';
 
+const EQUIPMENT_TYPES: EquipmentType[] = ['aircraft', 'battery', 'payload'];
+
 /** Share of a threshold from which maintenance counts as due soon. */
 const SOON = 0.75;
 
-/** The latest maintenance of each serial. */
+const DEFAULT_THRESHOLDS: MaintenanceThresholds = { flights: 100, airtime: 50, days: 120 };
+
+/** Read saved limits. Missing or unusable values become the defaults. */
+export function parseLimits(text: string | null): MaintenanceLimits {
+  let saved: Partial<Record<EquipmentType, Partial<MaintenanceThresholds>>> | null = null;
+  try {
+    saved = text ? JSON.parse(text) : null;
+  } catch {
+    // Use the defaults.
+  }
+  const read = (type: EquipmentType): MaintenanceThresholds => {
+    const value = (field: keyof MaintenanceThresholds) => {
+      const number = Number(saved?.[type]?.[field]);
+      return Number.isFinite(number) && number > 0 ? number : DEFAULT_THRESHOLDS[field];
+    };
+    return { flights: value('flights'), airtime: value('airtime'), days: value('days') };
+  };
+  return { aircraft: read('aircraft'), battery: read('battery'), payload: read('payload') };
+}
+
+/** The latest maintenance of each serial. `legacy` holds what old versions kept in the browser. */
 export function latestResets(
-  legacy: Record<MaintenanceType, Record<string, string | number>>,
+  legacy: Partial<Record<EquipmentType, Record<string, string | number>>>,
   logs: MaintenanceLog[],
 ): MaintenanceResets {
-  const resets: MaintenanceResets = { battery: new Map(), aircraft: new Map() };
-  for (const type of ['battery', 'aircraft'] as const) {
-    for (const [serial, timestamp] of Object.entries(legacy[type])) {
+  const resets: MaintenanceResets = { aircraft: new Map(), battery: new Map(), payload: new Map() };
+  for (const type of EQUIPMENT_TYPES) {
+    for (const [serial, timestamp] of Object.entries(legacy[type] ?? {})) {
       const date = new Date(timestamp);
       if (Number.isFinite(date.getTime())) resets[type].set(serial, { cutoff: date, date });
     }
@@ -40,7 +61,18 @@ export function latestResets(
   return resets;
 }
 
-function progressSince(flights: Flight[], reset: MaintenanceReset | undefined): MaintenanceProgress {
+/** The latest maintenance of any of these serials. */
+export function latestReset(resets: Map<string, MaintenanceReset>, serials: string[]): MaintenanceReset | undefined {
+  let latest: MaintenanceReset | undefined;
+  for (const serial of serials) {
+    const reset = resets.get(serial);
+    if (reset && (!latest || reset.cutoff > latest.cutoff)) latest = reset;
+  }
+  return latest;
+}
+
+/** How much these flights add up to since the last maintenance. */
+export function progressSince(flights: Flight[], reset: MaintenanceReset | undefined): MaintenanceProgress {
   // Undated flights count, so they never hide that maintenance is due.
   const since = flights.filter((f) => !reset || !f.startTime || new Date(f.startTime) > reset.cutoff);
   return {
@@ -48,29 +80,6 @@ function progressSince(flights: Flight[], reset: MaintenanceReset | undefined): 
     airtime: since.reduce((sum, f) => sum + (f.durationSecs ?? 0), 0) / 3600,
     lastReset: reset?.date ?? null,
   };
-}
-
-/** Use since the last maintenance. Paired batteries count together. */
-export function batteryProgress(
-  serial: string, flights: Flight[], resets: MaintenanceResets, pairs: BatteryPairIndex,
-): MaintenanceProgress {
-  const normalized = normalizeSerial(serial);
-  const members = getBatteryGroupMembers(normalized, pairs);
-  const relevant = members.length > 0 ? members : [normalized];
-  let latest: MaintenanceReset | undefined;
-  for (const member of relevant) {
-    const reset = resets.battery.get(member);
-    if (reset && (!latest || reset.cutoff > latest.cutoff)) latest = reset;
-  }
-  return progressSince(flights.filter((f) => getFlightBatterySerials(f).some((s) => relevant.includes(s))), latest);
-}
-
-export function aircraftProgress(serial: string, flights: Flight[], resets: MaintenanceResets): MaintenanceProgress {
-  const normalized = normalizeSerial(serial);
-  return progressSince(
-    flights.filter((f) => normalizeSerial(f.droneSerial) === normalized),
-    resets.aircraft.get(normalized),
-  );
 }
 
 /** Whole days since the last maintenance; null when there was none. */

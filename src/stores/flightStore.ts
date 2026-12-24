@@ -5,7 +5,8 @@
 
 import { create } from 'zustand';
 import * as api from '@/lib/api';
-import type { Flight, FlightDataResponse, Pilot, PilotDetails, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats } from '@/types';
+import { parseLimits, type MaintenanceLimits, type MaintenanceThresholds } from '@/lib/maintenance';
+import type { EquipmentType, Flight, FlightDataResponse, Pilot, PilotDetails, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats } from '@/types';
 import {
   normalizeSerial,
   LEGACY_DATE_LOCALE_MAP,
@@ -16,6 +17,15 @@ import {
   normalizeSpeedUnit,
 } from '@/lib/utils';
 import i18n from '@/i18n';
+
+const MAINTENANCE_THRESHOLDS_SETTING = 'maintenance_thresholds';
+
+/** Keep saved limits in the browser too, so they show at once on the next visit. */
+function cacheThresholds(text: string): MaintenanceLimits {
+  const limits = parseLimits(text);
+  if (typeof localStorage !== 'undefined') localStorage.setItem('maintenanceThresholds', JSON.stringify(limits));
+  return limits;
+}
 
 interface FlightState {
   // State
@@ -141,17 +151,16 @@ interface FlightState {
   setOverviewMapViewport: (viewport: { longitude: number; latitude: number; zoom: number } | null) => void;
 
   // Maintenance tracking state
-  maintenanceThresholds: {
-    battery: { flights: number; airtime: number; days: number };  // airtime in hours, days = overdue threshold
-    aircraft: { flights: number; airtime: number; days: number }; // airtime in hours, days = overdue threshold
-  };
+  maintenanceThresholds: MaintenanceLimits;
   legacyMaintenanceResets: {
     battery: Record<string, string>;  // batterySerial -> ISO timestamp
     aircraft: Record<string, string>; // droneSerial -> ISO timestamp
   };
   maintenanceLogs: MaintenanceLog[];
   maintenanceLogsStatus: 'loading' | 'ready' | 'error';
-  setMaintenanceThreshold: (type: 'battery' | 'aircraft', field: 'flights' | 'airtime' | 'days', value: number) => void;
+  loadMaintenanceThresholds: () => Promise<void>;
+  /** Saves for everyone using the profile. Rejects when that fails. */
+  saveMaintenanceThresholds: (type: EquipmentType, thresholds: MaintenanceThresholds) => Promise<void>;
   addMaintenanceLog: (entry: NewMaintenanceLog) => Promise<void>;
   loadMaintenanceLogs: () => Promise<void>;
 
@@ -343,21 +352,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   setOverviewMapViewport: (viewport) => set({ overviewMapViewport: viewport }),
 
   // Maintenance tracking state
-  maintenanceThresholds: (() => {
-    const defaults = { battery: { flights: 100, airtime: 50, days: 120 }, aircraft: { flights: 100, airtime: 50, days: 120 } };
-    if (typeof localStorage === 'undefined') return defaults;
-    try {
-      const stored = localStorage.getItem('maintenanceThresholds');
-      if (!stored) return defaults;
-      const parsed = JSON.parse(stored);
-      // Migrate: add days field if missing from older stored data
-      if (parsed.battery && parsed.battery.days === undefined) parsed.battery.days = 120;
-      if (parsed.aircraft && parsed.aircraft.days === undefined) parsed.aircraft.days = 120;
-      return parsed;
-    } catch {
-      return defaults;
-    }
-  })(),
+  maintenanceThresholds: parseLimits(typeof localStorage === 'undefined' ? null : localStorage.getItem('maintenanceThresholds')),
   legacyMaintenanceResets: (() => {
     if (typeof localStorage === 'undefined') return { battery: {}, aircraft: {} };
     try {
@@ -376,13 +371,22 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   profiles: ['default'],
   profilePasswords: {},
 
-  setMaintenanceThreshold: (type, field, value) => {
-    const thresholds = { ...get().maintenanceThresholds };
-    thresholds[type] = { ...thresholds[type], [field]: value };
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('maintenanceThresholds', JSON.stringify(thresholds));
+  loadMaintenanceThresholds: async () => {
+    try {
+      const saved = await api.getSettingValue(MAINTENANCE_THRESHOLDS_SETTING);
+      // Until someone saves limits for the profile, this browser keeps its own.
+      if (saved) set({ maintenanceThresholds: cacheThresholds(saved) });
+    } catch (error) {
+      console.warn('Failed to load maintenance limits:', error);
     }
-    set({ maintenanceThresholds: thresholds });
+  },
+  saveMaintenanceThresholds: async (type, thresholds) => {
+    // Start from the saved limits, so another user's change to another type is kept.
+    const saved = await api.getSettingValue(MAINTENANCE_THRESHOLDS_SETTING);
+    const current = saved ? parseLimits(saved) : get().maintenanceThresholds;
+    const text = JSON.stringify({ ...current, [type]: thresholds });
+    await api.setSettingValue(MAINTENANCE_THRESHOLDS_SETTING, text);
+    set({ maintenanceThresholds: cacheThresholds(text) });
   },
   addMaintenanceLog: async (entry) => {
     const log = await api.addMaintenanceLog(entry);
@@ -455,6 +459,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   loadOverview: async () => {
     set({ isLoading: true, error: null });
     void get().loadMaintenanceLogs();
+    void get().loadMaintenanceThresholds();
     try {
       const stats = await api.getOverviewStats();
       set({ overviewStats: stats, isLoading: false });

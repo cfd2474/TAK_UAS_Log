@@ -808,19 +808,26 @@ View per-minute charge usage over time:
 
 ### Equipment page
 
-**Equipment**, next to Overview, lists the profile's aircraft and batteries with their flights, flight time, distance, last flight and maintenance status. Select **Rename** to give one a name. Put `[X]` in the name to mark it as retired. The page counts all flights, whatever the sidebar filters.
+**Equipment**, next to Overview, lists the profile's aircraft, batteries and payloads with their agency, flights, flight time, distance, last flight and maintenance status. The page counts all flights, whatever the sidebar filters.
+
+- Equipment appears by itself when a flight log contains its serial number. Payloads are parts such as cameras and gimbals; not every log names them.
+- Select **Add equipment** for something that has not flown yet. Its flights are linked by serial number.
+- Select **Edit** to set the name, model, agency and notes. If you leave the agency empty, the agency of the first pilot who flew with the item is shown in italics.
+- Mark equipment as retired when it is no longer used. It moves to the bottom of the list and no longer needs maintenance. In the rest of the app its name shows `[X]`.
+- Only equipment without flights can be deleted.
 
 ### Maintenance Tracking
 
-Set up maintenance reminders for batteries and aircraft.
+Set up maintenance reminders for batteries, aircraft and payloads.
 
 #### Setting Thresholds
 
 1. Open **Equipment** and scroll to the Maintenance section
-2. Click **Configure** for batteries or aircraft
-3. Set thresholds for:
+2. Under batteries, aircraft or payloads, set thresholds for:
    - Flight count (e.g., "every 50 flights")
    - Flight time (e.g., "every 10 hours")
+   - Days since the last maintenance
+3. Click **Apply**. The thresholds are saved for everyone who uses the profile
 
 #### Progress Indicators
 

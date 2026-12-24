@@ -1,6 +1,10 @@
-import { getFlightBatteries } from '@/lib/batteryPairs';
+import { getBatteryGroupMembers, getFlightBatteries, type BatteryPairIndex } from '@/lib/batteryPairs';
+import {
+  latestReset, maintenanceState, progressSince,
+  type MaintenanceLimits, type MaintenanceProgress, type MaintenanceResets, type MaintenanceState,
+} from '@/lib/maintenance';
 import { normalizeSerial } from '@/lib/utils';
-import type { Flight } from '@/types';
+import type { Equipment, EquipmentType, Flight } from '@/types';
 
 export interface EquipmentUsage {
   flights: number;
@@ -10,63 +14,116 @@ export interface EquipmentUsage {
   lastFlight: number | null;
 }
 
-export interface AircraftUsage extends EquipmentUsage {
+export interface EquipmentRow extends EquipmentUsage {
   key: string;
-  /** Null for flights whose log has no aircraft serial; those are grouped by model. */
-  serial: string | null;
-  model: string;
+  type: EquipmentType;
+  /** Null for aircraft whose log has no serial. They are grouped by model and cannot be edited. */
+  item: Equipment | null;
+  /** The aircraft's name in its logs. */
   aircraftName: string | null;
-}
-
-export interface BatteryUsage extends EquipmentUsage {
-  serial: string;
+  model: string;
+  agency: string;
   cycles: number | null;
+  /** Serials maintained together: both batteries of a pair, otherwise just this one. */
+  members: string[];
+  retired: boolean;
+  progress: MaintenanceProgress | null;
+  /** Null when no maintenance applies: retired, or no serial. */
+  state: MaintenanceState | null;
 }
 
-const unused = (): EquipmentUsage => ({ flights: 0, durationSecs: 0, distanceM: 0, lastFlight: null });
-
-function addFlight(usage: EquipmentUsage, flight: Flight) {
-  usage.flights += 1;
-  usage.durationSecs += flight.durationSecs ?? 0;
-  usage.distanceM += flight.totalDistance ?? 0;
-  const start = flight.startTime ? new Date(flight.startTime).getTime() : NaN;
-  if (!Number.isNaN(start)) usage.lastFlight = Math.max(usage.lastFlight ?? start, start);
+function usageOf(flights: Flight[]): EquipmentUsage {
+  const starts = flights
+    .map((flight) => (flight.startTime ? new Date(flight.startTime).getTime() : NaN))
+    .filter((start) => !Number.isNaN(start));
+  return {
+    flights: flights.length,
+    durationSecs: flights.reduce((sum, flight) => sum + (flight.durationSecs ?? 0), 0),
+    distanceM: flights.reduce((sum, flight) => sum + (flight.totalDistance ?? 0), 0),
+    lastFlight: starts.length ? starts.reduce((a, b) => Math.max(a, b)) : null,
+  };
 }
 
-export function aircraftUsage(flights: Flight[]): AircraftUsage[] {
-  const aircraft = new Map<string, AircraftUsage>();
+function batteryCycles(serial: string, flights: Flight[]): number | null {
+  const counts = flights
+    .flatMap(getFlightBatteries)
+    .filter((battery) => normalizeSerial(battery.serial) === serial && battery.cycleCount != null)
+    .map((battery) => battery.cycleCount!);
+  return counts.length ? Math.max(...counts) : null;
+}
+
+const itemKey = (type: EquipmentType, serial: string) => `${type}:${serial}`;
+
+/** Everything the equipment page shows about each item, from the server's list and the flights. */
+export function equipmentRows(
+  items: Equipment[],
+  flights: Flight[],
+  resets: MaintenanceResets,
+  limits: MaintenanceLimits,
+  pairs: BatteryPairIndex,
+): EquipmentRow[] {
+  const flightById = new Map(flights.map((flight) => [flight.id, flight]));
+  const itemByKey = new Map(items.map((item) => [itemKey(item.type, item.serial), item]));
+  // Newest first, like the flight list, so the latest name in a log wins.
+  const flightsOf = (members: (Equipment | undefined)[]) =>
+    Array.from(new Set(members.flatMap((member) => member?.flightIds ?? [])))
+      .flatMap((id) => flightById.get(id) ?? [])
+      .reverse();
+
+  const rows = items.map((item): EquipmentRow => {
+    const { type, serial } = item;
+    const own = flightsOf([item]);
+    const members = type === 'battery' ? getBatteryGroupMembers(serial, pairs) : [serial];
+    const group = members.map((member) => itemByKey.get(itemKey(type, member)));
+    const progress = progressSince(flightsOf(group), latestReset(resets[type], members));
+    // A pair is out of use as soon as one of its batteries is.
+    const retired = item.retired || group.some((member) => member?.retired);
+    return {
+      key: itemKey(type, serial),
+      type,
+      item,
+      aircraftName: type === 'aircraft' ? own.find((flight) => flight.aircraftName)?.aircraftName ?? null : null,
+      model: item.model || item.detectedModel || '',
+      agency: item.agency || item.detectedAgency || '',
+      cycles: type === 'battery' ? batteryCycles(serial, own) : null,
+      members,
+      retired,
+      progress,
+      state: retired ? null : maintenanceState(progress, limits[type]),
+      ...usageOf(own),
+    };
+  });
+  return [...rows, ...aircraftWithoutSerial(flights)];
+}
+
+function aircraftWithoutSerial(flights: Flight[]): EquipmentRow[] {
+  const byModel = new Map<string, Flight[]>();
   for (const flight of flights) {
-    const serial = normalizeSerial(flight.droneSerial) || null;
-    const key = serial ?? `model:${flight.droneModel ?? ''}`;
-    let entry = aircraft.get(key);
-    if (!entry) {
-      entry = { key, serial, model: '', aircraftName: null, ...unused() };
-      aircraft.set(key, entry);
-    }
-    entry.model ||= flight.droneModel ?? '';
-    entry.aircraftName ??= flight.aircraftName || null;
-    addFlight(entry, flight);
+    if (normalizeSerial(flight.droneSerial)) continue;
+    const model = flight.droneModel ?? '';
+    byModel.set(model, [...(byModel.get(model) ?? []), flight]);
   }
-  return Array.from(aircraft.values());
+  return Array.from(byModel, ([model, own]) => ({
+    key: `model:${model}`,
+    type: 'aircraft',
+    item: null,
+    aircraftName: own.find((flight) => flight.aircraftName)?.aircraftName ?? null,
+    model,
+    agency: '',
+    cycles: null,
+    members: [],
+    retired: false,
+    progress: null,
+    state: null,
+    ...usageOf(own),
+  }));
 }
 
-/** Every battery on its own, also when it is flown as part of a pair. */
-export function batteryUsage(flights: Flight[]): BatteryUsage[] {
-  const batteries = new Map<string, BatteryUsage>();
-  for (const flight of flights) {
-    const seen = new Set<string>();
-    for (const battery of getFlightBatteries(flight)) {
-      const serial = normalizeSerial(battery.serial);
-      if (!serial) continue;
-      let entry = batteries.get(serial);
-      if (!entry) {
-        entry = { serial, cycles: null, ...unused() };
-        batteries.set(serial, entry);
-      }
-      if (battery.cycleCount != null) entry.cycles = Math.max(entry.cycles ?? 0, battery.cycleCount);
-      if (!seen.has(serial)) addFlight(entry, flight);
-      seen.add(serial);
-    }
-  }
-  return Array.from(batteries.values());
+/** Agencies already in use, for suggestions. */
+export function equipmentAgencies(items: Equipment[], flights: Flight[]): string[] {
+  const agencies = [
+    ...items.map((item) => item.agency),
+    ...flights.map((flight) => flight.pilot?.agency ?? ''),
+  ];
+  return Array.from(new Set(agencies.filter(Boolean))).sort((a, b) => a.localeCompare(b));
 }
