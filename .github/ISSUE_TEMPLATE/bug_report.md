@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug in Open DroneLog
+about: Report a bug in TAK UAS Log
 title: "[BUG] "
 labels: bug
 assignees: arpanghosh8453

@@ -2,7 +2,7 @@
 set -e
 
 # Start the Axum backend in the background
-echo "Starting Open DroneLog API server on port 3001..."
+echo "Starting TAK UAS Log API server on port 3001..."
 /app/open-dronelog &
 
 # Start nginx in the foreground

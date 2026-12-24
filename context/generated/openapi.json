@@ -1,10 +1,10 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Open DroneLog Generated API Surface",
+    "title": "TAK UAS Log Generated API Surface",
     "version": "generated",
     "description": "Generated from src-tauri/src/server.rs router declarations.",
-    "x-source-fingerprint": "274f3dd048d77eed00f04efecda84b841132a4d26c1323f66735acfe0a64f2f4"
+    "x-source-fingerprint": "d780b0cd0dce5826ea528ccb26b823cc3b5ff0d04bc71508062f24519b814ecb"
   },
   "paths": {
     "/api/server-instance": {

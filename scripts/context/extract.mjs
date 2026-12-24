@@ -133,7 +133,7 @@ function buildOpenApi(routes) {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'Open DroneLog Generated API Surface',
+      title: 'TAK UAS Log Generated API Surface',
       version: 'generated',
       description: 'Generated from src-tauri/src/server.rs router declarations.',
     },

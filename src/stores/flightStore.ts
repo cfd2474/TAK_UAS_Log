@@ -59,10 +59,6 @@ interface FlightState {
   // API key type for cooldown bypass (personal keys skip cooldown)
   apiKeyType: 'none' | 'default' | 'personal';
 
-  // Update check
-  updateStatus: 'idle' | 'checking' | 'latest' | 'outdated' | 'failed';
-  latestVersion: string | null;
-
   // Flight data cache (keyed by flight ID)
   _flightDataCache: Map<number, FlightDataResponse>;
 
@@ -100,7 +96,6 @@ interface FlightState {
   setThemeMode: (themeMode: 'system' | 'dark' | 'light') => void;
   setSupporterBadge: (active: boolean) => void;
   loadSupporterStatus: () => Promise<void>;
-  checkForUpdates: () => Promise<void>;
   clearSelection: () => void;
   clearError: () => void;
   clearFlightDataCache: () => void;
@@ -287,8 +282,6 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   allTags: [],
   smartTagsEnabled: true,
   apiKeyType: 'none',
-  updateStatus: 'idle',
-  latestVersion: null,
   batteryNameMap: (() => {
     if (typeof localStorage === 'undefined') return {};
     try {
@@ -1091,41 +1084,6 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   mapVisibleBounds: null,
   setMapAreaFilterEnabled: (enabled) => set({ mapAreaFilterEnabled: enabled }),
   setMapVisibleBounds: (bounds) => set({ mapVisibleBounds: bounds }),
-
-  checkForUpdates: async () => {
-    set({ updateStatus: 'checking' });
-    try {
-      const res = await fetch(
-        'https://api.github.com/repos/arpanghosh8453/dji-logbook/releases/latest',
-        { headers: { Accept: 'application/vnd.github.v3+json' } }
-      );
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const tagName: string = data.tag_name ?? '';
-      // Strip leading 'v' for comparison (e.g. "v2.1.0" → "2.1.0")
-      const latest = tagName.replace(/^v/i, '');
-
-      // Get current app version
-      let current = '';
-      try {
-        const { getVersion } = await import('@tauri-apps/api/app');
-        current = await getVersion();
-      } catch {
-        current = (typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '').replace(/^v/i, '');
-      }
-
-      if (!latest || !current) {
-        set({ updateStatus: 'failed', latestVersion: null });
-        return;
-      }
-
-      const isLatest = latest === current;
-      set({ updateStatus: isLatest ? 'latest' : 'outdated', latestVersion: latest });
-    } catch (err) {
-      console.warn('[UpdateCheck] Failed:', err);
-      set({ updateStatus: 'failed', latestVersion: null });
-    }
-  },
 
   clearSelection: () =>
     set({

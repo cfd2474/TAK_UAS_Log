@@ -100,7 +100,7 @@ impl WebAppState {
             .get(profile)
             .cloned()
             .ok_or_else(|| {
-                "Open this profile in Open DroneLog before connecting an external agent".into()
+                "Open this profile in TAK UAS Log before connecting an external agent".into()
             })
     }
 
@@ -1032,7 +1032,7 @@ async fn export_backup(
     // Generate timestamped filename
     let now = chrono::Local::now();
     let filename = format!(
-        "{}_Open_Dronelog.db.backup",
+        "{}_TAK_UAS_Log.db.backup",
         now.format("%Y-%m-%d_%H-%M-%S")
     );
 
@@ -3329,7 +3329,7 @@ pub async fn start_server(data_dir: PathBuf) -> Result<(), Box<dyn std::error::E
     let port = std::env::var("PORT").unwrap_or_else(|_| "3001".to_string());
     let addr = format!("{}:{}", host, port);
 
-    log::info!("Starting Open DroneLog web server on {}", addr);
+    log::info!("Starting TAK UAS Log web server on {}", addr);
 
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     axum::serve(listener, router).await?;

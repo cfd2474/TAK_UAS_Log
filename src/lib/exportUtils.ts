@@ -704,7 +704,7 @@ export function buildGpx(data: FlightDataResponse): string {
       const timeStr = flight.startTime ? `<time>${new Date(flight.startTime).toISOString()}</time>` : '';
       const eleStr = flight.maxAltitude != null ? `<ele>${flight.maxAltitude}</ele>` : '';
       return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Open DroneLog" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TAK UAS Log" xmlns="http://www.topografix.com/GPX/1/1">
   <wpt lat="${flight.homeLat}" lon="${flight.homeLon}">
     <name>${flightName}</name>
     ${eleStr}
@@ -715,7 +715,7 @@ ${data.details ? `<extensions><flightDetails xmlns="urn:open-dronelog:flight-det
     }
     // No location data at all
     return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Open DroneLog" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TAK UAS Log" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>${flightName}</name>
   </metadata>
@@ -745,7 +745,7 @@ ${data.details ? `<extensions><flightDetails xmlns="urn:open-dronelog:flight-det
     .join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Open DroneLog" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="TAK UAS Log" xmlns="http://www.topografix.com/GPX/1/1">
   <trk>
     <name>${flightName}</name>
     <trkseg>

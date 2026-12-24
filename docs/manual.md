@@ -1,6 +1,6 @@
-# Open DroneLog User Manual
+# TAK UAS Log User Manual
 
-**A comprehensive guide to using Open DroneLog, your local-first drone flight log analyzer.**
+**A comprehensive guide to using TAK UAS Log, your local-first drone flight log analyzer.**
 
 ---
 
@@ -32,7 +32,7 @@
 
 ## Overview
 
-Open DroneLog is a high-performance application for analyzing drone flight logs. It supports DJI flight logs (`.txt`), DroneDeploy Flight Recorder logs (`.log`/`.tsv`), Litchi CSV, Airdata CSV, and Open DroneLog CSV exports. All your data is stored locally in a DuckDB database with no cloud uploads, no subscriptions, and complete privacy.
+TAK UAS Log is a high-performance application for analyzing drone flight logs. It supports DJI flight logs (`.txt`), DroneDeploy Flight Recorder logs (`.log`/`.tsv`), Litchi CSV, Airdata CSV, and Open DroneLog CSV exports. All your data is stored locally in a DuckDB database with no cloud uploads, no subscriptions, and complete privacy.
 
 ### Key Capabilities
 
@@ -57,7 +57,7 @@ Open DroneLog is a high-performance application for analyzing drone flight logs.
 
 ### First Launch
 
-When you first open Open DroneLog, you will see an empty dashboard with the import section expanded. The application automatically detects whether you have existing flights and adjusts the interface accordingly.
+When you first open TAK UAS Log, you will see an empty dashboard with the import section expanded. The application automatically detects whether you have existing flights and adjusts the interface accordingly.
 
 ### Importing Your First Flight
 
@@ -120,10 +120,10 @@ The application is divided into three main areas:
 | DroneDeploy Flight Recorder | `.log`, `.tsv` | Native tab-separated export from DroneDeploy |
 | Litchi CSV | `.csv` | Exported from Litchi app |
 | Airdata CSV | `.csv` | Exported from airdata.com (all unit settings supported) |
-| Open DroneLog CSV | `.csv` | Exported from Open DroneLog |
+| Open DroneLog CSV | `.csv` | Exported from TAK UAS Log |
 | External Parser Plugins | Depends on plugin | User-defined parsers configured via `parsers.json` |
 
-DroneDeploy imports preserve available aircraft, battery, and controller metadata; battery capacity and current; gimbal, GPS, RC, camera, and mission-message telemetry. Unit suffixes are detected for meter/feet distances, mph/km/h/m/s speeds, Celsius/Fahrenheit temperatures, V/mV voltages, and A/mA currents before values are normalized to Open DroneLog's storage units. Files with `.log` or `.tsv` extensions that do not contain a valid DroneDeploy Flight Recorder header are skipped as incompatible.
+DroneDeploy imports preserve available aircraft, battery, and controller metadata; battery capacity and current; gimbal, GPS, RC, camera, and mission-message telemetry. Unit suffixes are detected for meter/feet distances, mph/km/h/m/s speeds, Celsius/Fahrenheit temperatures, V/mV voltages, and A/mA currents before values are normalized to TAK UAS Log's storage units. Files with `.log` or `.tsv` extensions that do not contain a valid DroneDeploy Flight Recorder header are skipped as incompatible.
 
 ### Import Methods
 
@@ -230,7 +230,7 @@ Click the **Manual Entry** button in the Import section of the sidebar.
 
 ## Profiles
 
-Open DroneLog supports multiple named profiles. Each profile is a fully isolated environment with its own database, configuration, uploaded files, and sync folder. This is useful for separating data by pilot, drone fleet, client, or purpose.
+TAK UAS Log supports multiple named profiles. Each profile is a fully isolated environment with its own database, configuration, uploaded files, and sync folder. This is useful for separating data by pilot, drone fleet, client, or purpose.
 
 ### Creating a Profile
 
@@ -1029,7 +1029,6 @@ Required for decrypting V13+ DJI flight logs.
 ### App Information
 
 - Current version number
-- Update availability check
 - Data storage location
 - Log file location
 
@@ -1042,7 +1041,7 @@ Options to support the project and activate a supporter badge.
 ## Security Considerations (Web/Docker)
 
 > [!WARNING]
-> Open DroneLog does **not** include built-in TLS/HTTPS. If you expose your Docker instance to the internet, passwords and session tokens will be transmitted in **plaintext** over HTTP.
+> TAK UAS Log does **not** include built-in TLS/HTTPS. If you expose your Docker instance to the internet, passwords and session tokens will be transmitted in **plaintext** over HTTP.
 
 ### Recommendations for internet-facing deployments
 

@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea for Open DroneLog
+about: Suggest an idea for TAK UAS Log
 title: "[FEATURE] "
 labels: enhancement
 assignees: arpanghosh8453

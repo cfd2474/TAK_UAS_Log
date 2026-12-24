@@ -2158,7 +2158,7 @@ pub fn run() {
                 );
             }
 
-            log::info!("Open DroneLog initialized successfully");
+            log::info!("TAK UAS Log initialized successfully");
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -2243,5 +2243,5 @@ pub fn run() {
             set_setting_value,
         ])
         .run(tauri::generate_context!())
-        .expect("Failed to run Open DroneLog");
+        .expect("Failed to run TAK UAS Log");
 }

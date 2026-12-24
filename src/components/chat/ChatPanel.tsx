@@ -10,7 +10,7 @@ import { ChatConnection } from './ChatConnection';
 import { ChatSelect } from './ChatSelect';
 import { ChatResult } from './ChatResult';
 import { ChatUsage } from './ChatUsage';
-import odlLogo from '@/assets/icon.png';
+import appLogo from '@/assets/icon-small.png';
 import './chat.css';
 
 const emptyConnection: Connection = { provider: '', base_url: '', api_format: '', model: '', has_api_key: false };
@@ -157,7 +157,7 @@ export function ChatPanel({ onOpenSidebar, onOpenFlight }: { onOpenSidebar: () =
         </div>}
         <div className="chat-messages" aria-busy={sending}>
           {messages.map((message, index) => <article key={index} className={`chat-message chat-message-${message.role}`} aria-label={message.role === 'user' ? t('chat.you') : t('chat.assistant')}>
-            <div className="chat-message-label">{message.role === 'assistant' && <span className="chat-assistant-avatar" aria-hidden="true"><img src={odlLogo} alt="" /></span>}{message.role === 'user' ? t('chat.you') : t('chat.assistant')}</div>
+            <div className="chat-message-label">{message.role === 'assistant' && <span className="chat-assistant-avatar" aria-hidden="true"><img src={appLogo} alt="" /></span>}{message.role === 'user' ? t('chat.you') : t('chat.assistant')}</div>
             {message.text && (message.role === 'user' ? <p className="chat-user-text">{message.text}</p> : <div className="chat-markdown"><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={{ a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>, img: () => null }}>{message.text}</ReactMarkdown></div>)}
             {message.results.map(result => <ChatResult key={result.id} result={result} onOpenFlight={onOpenFlight} />)}
             {message.role === 'assistant' && index === messages.length - 1 && sending && <p className="chat-progress" role="status" aria-live="polite"><FiLoader className="chat-processing-spinner" aria-hidden="true" /><span>{status || t('chat.responding')}</span></p>}

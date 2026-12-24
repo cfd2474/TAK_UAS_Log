@@ -1,27 +1,13 @@
 <p align="center">
-    <img src="src-tauri/icons/icon.png" alt="Open DroneLog" width="96" />
+    <img src="src-tauri/icons/icon.png" alt="TAK UAS Log" width="160" />
 </p>
 
-<H1 align="center"> OPEN DRONELOG </H1>
+<H1 align="center"> TAK UAS Log </H1>
 
-<p align="center">
-    <a href="https://github.com/arpanghosh8453/open-dronelog/releases">
-        <img src="https://img.shields.io/badge/Download-Latest%20Release-1a7f37?style=for-the-badge&logo=github" alt="Download Latest Release" height="48"/>
-    </a>
-    &nbsp;&nbsp;
-    <a href="https://opendronelog.com">
-        <img src="https://img.shields.io/badge/opendronelog.com-blue?style=for-the-badge&logo=globe" alt="Visit Website" height="48"/>
-    </a>
-    &nbsp;&nbsp;
-    <a href="https://app.opendronelog.com">
-        <img src="https://img.shields.io/badge/Launch-Webapp-red?style=for-the-badge&logo=globe" alt="Launch Webapp" height="48"/>
-    </a>
-    &nbsp;&nbsp;
-    <a href="https://play.google.com/store/apps/details?id=com.opendronelog">
-        <img src="https://img.shields.io/badge/Get%20it%20on-Google%20Play-34A853?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get it on Google Play" height="48"/>
-    </a>
-</p>
-
+> [!NOTE]
+> **TAK UAS Log is a modified version of [Open DroneLog](https://github.com/arpanghosh8453/open-dronelog) by Arpan Ghosh**, changed since December 2026 and under the same [AGPL-3.0 license](LICENSE). It adds pilots and agencies, an equipment and maintenance page, and automatic log uploads from a flight controller app. The source of this version is at [cfd2474/open-dronelog](https://github.com/cfd2474/open-dronelog).
+>
+> The downloads, ready-made Docker images, hosted web app, sponsors and support channels linked below belong to the original project and do not include these changes. To run this version, [build the Docker image from source](#docker-deployment-self-hosted-web).
 
 <p align="center">A high-performance application for analyzing drone flight logs (DJI and Litchi CSV formats). Available as a Tauri v2 desktop app or a Docker-deployable web app. Built with DuckDB and React.</p>
 
@@ -131,7 +117,7 @@ After installation, run it and check the tray menu (it usually gets minimizedto 
 <img width="915" height="396" alt="image" src="https://github.com/user-attachments/assets/3d080d15-8a87-4126-b85e-a4de09ff688f" />
 
 > [!TIP]
-> After you set up Open Drone Log, you will have an option to pick a Sync folder from where the application (Open Drone Log) syncs files on startup for new log files. If you select the same log folder for both application, you will not have to find or copy new logs manually anymore - it syncs automatically with your Oopen Drone Log application!
+> After you set up TAK UAS Log, you will have an option to pick a Sync folder from where the application (TAK UAS Log) syncs files on startup for new log files. If you select the same log folder for both application, you will not have to find or copy new logs manually anymore - it syncs automatically with your Oopen Drone Log application!
 
 ### DJI Cloud logs sync
 
@@ -139,7 +125,7 @@ After installation, run it and check the tray menu (it usually gets minimizedto 
     <img src="screenshots/Syncing.png" alt="DJI Logs Sync application" width="900" />
 </p>
 
-[Drone Cloud Sync](https://github.com/arpanghosh8453/Drone-Cloud-Sync) is an add-on application that fetches flight logs backed up in DJI Cloud directly to a local folder on your device. Set that folder as Open DroneLog's sync folder for seamless, wireless syncing. To avoid legal issues, the add-on is maintained separately and is not integrated into this application.
+[Drone Cloud Sync](https://github.com/arpanghosh8453/Drone-Cloud-Sync) is an add-on application that fetches flight logs backed up in DJI Cloud directly to a local folder on your device. Set that folder as TAK UAS Log's sync folder for seamless, wireless syncing. To avoid legal issues, the add-on is maintained separately and is not integrated into this application.
 
 ### Manual Log collection
 
@@ -151,7 +137,7 @@ Litchi flight logs can be exported as CSV files from the Litchi app.  Litchi-imp
 
 ### DroneDeploy Flight Recorder Logs
 
-DroneDeploy Flight Recorder exports can be imported directly in their native tab-separated `.log` or `.tsv` format. Open DroneLog reads the metadata preamble and telemetry table, detects imperial or metric unit suffixes, normalizes values to metric storage units, and tags imported flights with "DroneDeploy". A `.log` or `.tsv` file whose contents do not match the DroneDeploy Flight Recorder format is skipped as incompatible.
+DroneDeploy Flight Recorder exports can be imported directly in their native tab-separated `.log` or `.tsv` format. TAK UAS Log reads the metadata preamble and telemetry table, detects imperial or metric unit suffixes, normalizes values to metric storage units, and tags imported flights with "DroneDeploy". A `.log` or `.tsv` file whose contents do not match the DroneDeploy Flight Recorder format is skipped as incompatible.
 
 ### Airdata Exports
 
@@ -163,7 +149,7 @@ If you use Airdata to sync your flight logs, you can export the original DJI log
 
 ![Airdata Export Guide](screenshots/Airdata_Export_Guide.png)
 
-These exported log files can then be imported directly into Open DroneLog.
+These exported log files can then be imported directly into TAK UAS Log.
 ## Setup and installation (Windows/MacOS)
 
 There is no installation step if you want to use the standalone binary builds, just visit the latest [release page](https://github.com/arpanghosh8453/open-dronelog/releases), and download the appropriate binary for Windows or MacOS and run them.
@@ -348,7 +334,7 @@ Then open http://localhost:8080 in your browser.
 If you want to build the Docker image from source instead of pulling the pre-built one:
 
 ```bash
-git clone https://github.com/arpanghosh8453/open-dronelog
+git clone https://github.com/cfd2474/open-dronelog
 cd open-dronelog
 docker compose -f docker-compose-build.yml up -d
 ```
@@ -426,7 +412,7 @@ Uploaded files are stored in `/data/drone-logbook/uploaded` inside the container
 
 ## Profiles and Password Protection
 
-Open DroneLog supports multiple named profiles. Each profile is a fully isolated environment with its own database, config, uploads, and sync folder. Profiles are managed from the **profile selector** dropdown in the header.
+TAK UAS Log supports multiple named profiles. Each profile is a fully isolated environment with its own database, config, uploads, and sync folder. Profiles are managed from the **profile selector** dropdown in the header.
 
 ### Creating and switching profiles
 
@@ -467,7 +453,7 @@ environment:
 ## Security Warning (Web/Docker)
 
 > [!WARNING]
-> **Open DroneLog is designed as a local-first application and does NOT include TLS/HTTPS.** If you expose your instance to the internet, passwords and session tokens are transmitted in **plaintext** over HTTP.
+> **TAK UAS Log is designed as a local-first application and does NOT include TLS/HTTPS.** If you expose your instance to the internet, passwords and session tokens are transmitted in **plaintext** over HTTP.
 
 **Strongly recommended for internet-facing deployments:**
 
@@ -500,7 +486,7 @@ For production deployments, a reverse proxy with TLS is essential.
 
 The **Chat** tab provides read-only analysis of the current profile using your own OpenAI or OpenAI-compatible API key. Discover models, use their default reasoning behavior, test tool calling, and ask for filtered flight searches, advanced grouped statistics, tables, or bar/line/donut charts. Chat can also explain how to use available features. Credentials and conversations use encrypted storage separate from flight backups in both desktop and Docker deployments.
 
-![Open DroneLog chat interface showing a low-battery warning search with flight results and export controls](screenshots/chat_interface.png)
+![TAK UAS Log chat interface showing a low-battery warning search with flight results and export controls](screenshots/chat_interface.png)
 
 To hide the Chat tab for everyone who uses a profile, turn off **Show chat** in Settings.
 

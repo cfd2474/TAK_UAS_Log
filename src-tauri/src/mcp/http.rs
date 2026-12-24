@@ -42,7 +42,7 @@ fn failure(status: StatusCode, message: &str) -> Response {
     if status == StatusCode::UNAUTHORIZED {
         response.headers_mut().insert(
             "www-authenticate",
-            "Bearer realm=\"Open DroneLog MCP\"".parse().unwrap(),
+            "Bearer realm=\"TAK UAS Log MCP\"".parse().unwrap(),
         );
     }
     response

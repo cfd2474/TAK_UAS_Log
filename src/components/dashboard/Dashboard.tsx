@@ -23,14 +23,12 @@ import { Overview } from './Overview';
 import { EquipmentPage } from './EquipmentPage';
 import { ProfileSelector } from './ProfileSelector';
 import { isWebMode } from '@/lib/api';
+import { SOURCE_CODE_URL } from '@/lib/links';
 import { getDetailSamples } from '@/lib/flightDetailSamples';
 import { useIsMobileRuntime } from '@/hooks/platform/useIsMobileRuntime';
 import type { DetailSample } from '@/types';
 
 const ChatPanel = lazy(() => import('@/components/chat/ChatPanel').then(module => ({ default: module.ChatPanel })));
-
-/** Source of this modified version: the default branch of the fork. */
-const SOURCE_CODE_URL = 'https://github.com/cfd2474/open-dronelog';
 
 export function Dashboard() {
   const isMobileRuntime = useIsMobileRuntime();
@@ -45,9 +43,6 @@ export function Dashboard() {
     themeMode,
     loadOverview,
     supporterBadgeActive,
-    checkForUpdates,
-    updateStatus,
-    latestVersion,
     isImporting,
     isBatchProcessing,
   } = useFlightStore();
@@ -139,15 +134,6 @@ export function Dashboard() {
       localStorage.setItem('sidebarWidth', String(sidebarWidth));
     }
   }, [sidebarWidth]);
-
-  // Check for app updates on mount.
-  // In web mode, also re-check on browser refresh (no dependency array change needed
-  // since the component remounts on page reload). Using a timestamp ensures fresh check.
-  useEffect(() => {
-    // For web/Docker mode, we want to check on every page load (browser refresh),
-    // not just on initial mount. The component remounts on refresh anyway.
-    checkForUpdates();
-  }, []);
 
   useEffect(() => {
     const handleMouseMove = (event: MouseEvent) => {
@@ -325,20 +311,19 @@ export function Dashboard() {
       >
           <div className={`flex h-full flex-col md:transition-opacity md:duration-150 ${isSidebarHidden ? 'md:opacity-0' : 'md:opacity-100'}`} style={{ minHeight: sidebarMinHeight }}>
           <div className="p-4 border-b border-gray-700 flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-bold text-white flex items-center gap-2">
-                <img
-                  src={appIcon}
-                  alt={t('app.title')}
-                  className="w-6 h-6 rounded-md"
-                  loading="lazy"
-                  decoding="async"
-                />
-                {t('app.title')}
-              </h1>
-              <p className="text-xs text-gray-400 mt-1">
-                {t('app.subtitle')}
-              </p>
+            <div className="flex items-center gap-3">
+              <img
+                src={appIcon}
+                alt=""
+                className="w-12 h-12 shrink-0"
+                decoding="async"
+              />
+              <div>
+                <h1 className="text-xl font-bold text-white">{t('app.title')}</h1>
+                <p className="text-xs text-gray-400 mt-1">
+                  {t('app.subtitle')}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-1.5">
               {/* Supporter Badge */}
@@ -600,19 +585,6 @@ export function Dashboard() {
             >
               {t('dashboard.sourceCode')}
             </a>
-            {/* Update available badge */}
-            {updateStatus === 'outdated' && latestVersion && (
-              <a
-                href="https://opendronelog.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-colors cursor-pointer no-underline"
-                title={t('dashboard.clickToUpdate')}
-              >
-                <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 110 14A7 7 0 018 1zM7.5 4v5h1V4h-1zm0 6v1h1v-1h-1z" /></svg>
-                {t('dashboard.updateTo', { version: latestVersion })}
-              </a>
-            )}
           </div>
 
           {/* Mobile close + settings buttons for sidebar */}

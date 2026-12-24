@@ -1,6 +1,6 @@
 # Device Upload API
 
-Lets a flight controller app send flight logs straight to a self-hosted Open DroneLog server. Available in web/Docker mode only.
+Lets a flight controller app send flight logs straight to a self-hosted TAK UAS Log server. Available in web/Docker mode only.
 
 ## Create a key
 

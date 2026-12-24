@@ -6,6 +6,7 @@ import { useState, useEffect, useId, useRef, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sha256 } from 'js-sha256';
 import * as api from '@/lib/api';
+import { ISSUES_URL, MANUAL_URL } from '@/lib/links';
 import { isWebMode, getKeepUploadSettings, setKeepUploadSettings, KeepUploadSettings } from '@/lib/api';
 import { useFlightStore } from '@/stores/flightStore';
 import { Select } from '@/components/ui/Select';
@@ -137,8 +138,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     regenerationProgress,
     supporterBadgeActive,
     setSupporterBadge,
-    updateStatus,
-    latestVersion,
     loadApiKeyType,
     hideSerialNumbers,
     setHideSerialNumbers,
@@ -1573,7 +1572,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   </p>
                   <div className="mt-2 grid grid-cols-3 gap-2">
                     <a
-                      href="https://github.com/arpanghosh8453/open-dronelog/blob/main/docs/manual.md"
+                      href={MANUAL_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group px-3 py-2 rounded-lg border border-gray-700 text-gray-200 bg-drone-dark/60 hover:bg-drone-primary/10 hover:border-drone-primary/50 focus:outline-none focus:ring-2 focus:ring-drone-primary/40 transition-all text-sm font-medium flex items-center justify-center gap-2 no-underline"
@@ -1609,7 +1608,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     </a>
 
                     <a
-                      href="https://github.com/arpanghosh8453/open-dronelog/issues/new/choose"
+                      href={ISSUES_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group px-3 py-2 rounded-lg border border-gray-700 text-gray-200 bg-drone-dark/60 hover:bg-rose-500/10 hover:border-rose-500/50 focus:outline-none focus:ring-2 focus:ring-rose-500/40 transition-all text-sm font-medium flex items-center justify-center gap-2 no-underline"
@@ -1652,36 +1651,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <p className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
                   <strong className="text-gray-400">{t('settings.appVersion')}</strong>{' '}
                   <span className="text-gray-400">{appVersion || '...'}</span>
-                  {updateStatus === 'checking' && (
-                    <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-gray-500/20 text-gray-400 border border-gray-600/50">
-                      <svg className="w-3 h-3 animate-spin" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="2" strokeDasharray="28" strokeDashoffset="8" strokeLinecap="round" /></svg>
-                      {t('settings.checking')}
-                    </span>
-                  )}
-                  {updateStatus === 'latest' && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                      <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 110 14A7 7 0 018 1zm3.354 4.646a.5.5 0 010 .708l-4 4a.5.5 0 01-.708 0l-2-2a.5.5 0 11.708-.708L7 9.293l3.646-3.647a.5.5 0 01.708 0z" /></svg>
-                      {t('settings.latest')}
-                    </span>
-                  )}
-                  {updateStatus === 'outdated' && latestVersion && (
-                    <a
-                      href="https://github.com/arpanghosh8453/open-dronelog/releases/latest"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-colors cursor-pointer no-underline"
-                      title="Click to open release page"
-                    >
-                      <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 110 14A7 7 0 018 1zM7.5 4v5h1V4h-1zm0 6v1h1v-1h-1z" /></svg>
-                      {t('settings.updateToVersion', { version: latestVersion })}
-                    </a>
-                  )}
-                  {updateStatus === 'failed' && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/30">
-                      <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 110 14A7 7 0 018 1zm-.5 3v5h1V4h-1zm0 6v1h1v-1h-1z" /></svg>
-                      {t('settings.checkFailed')}
-                    </span>
-                  )}
                 </p>
                 {!webMode && (
                   <p className="text-xs text-gray-500 mt-2">

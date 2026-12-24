@@ -10,7 +10,7 @@ import { formatDuration, formatDistance, formatAltitude, formatSpeed, type UnitP
 import { isWebMode, saveBlobWithDialog } from '@/lib/api';
 import type { Flight } from '@/types';
 import { useFlightStore } from '@/stores/flightStore';
-import logoIcon from '@/assets/icon.png';
+import logoIcon from '@/assets/icon-small.png';
 
 // Card dimensions (1080x1080 for social media)
 const CARD_WIDTH = 1080;
@@ -308,31 +308,17 @@ export function FlyCardGenerator({ flight, unitPrefs, onClose }: FlyCardGenerato
                   padding: '4%',
                 }}
               >
-                <div
+                <img
+                  src={logoIcon}
+                  alt=""
                   style={{
                     display: 'inline-block',
                     verticalAlign: 'middle',
                     width: '22px',
                     height: '22px',
-                    borderRadius: '50%',
-                    backgroundColor: 'white',
-                    boxShadow: '1px 1px 4px rgba(0,0,0,0.5)',
                     marginRight: '8px',
-                    position: 'relative',
                   }}
-                >
-                  <img
-                    src={logoIcon}
-                    alt="OpenDroneLog"
-                    style={{
-                      width: '18px',
-                      height: '18px',
-                      position: 'absolute',
-                      top: '2px',
-                      left: '2px',
-                    }}
-                  />
-                </div>
+                />
                 <span
                   style={{
                     display: 'inline-block',

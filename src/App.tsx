@@ -252,7 +252,7 @@ class AppErrorBoundary extends React.Component<
   buildReport(): string {
     const { error, componentStack } = this.state;
     const sections: string[] = [];
-    sections.push(`=== Open DroneLog – Error Report ===`);
+    sections.push(`=== TAK UAS Log – Error Report ===`);
     sections.push(`Timestamp: ${new Date().toISOString()}`);
     sections.push(`User Agent: ${navigator.userAgent}`);
     if (error) {

@@ -926,7 +926,7 @@ pub fn definitions() -> Vec<Value> {
             },"required":["select"],"additionalProperties":false,
             "$defs":{"filter":{"type":"object","properties":{"kind":{"type":"string","enum":["all","any","not","compare","tag","telemetry","message"]},"filters":{"type":"array","items":{"$ref":"#/$defs/filter"}},"filter":{"$ref":"#/$defs/filter"},"field":{"type":"string"},"op":{"type":"string"},"value":{},"tag":{"type":"string"}},"required":["kind"],"additionalProperties":false}}
         }}),
-        json!({"name":"find_features","description":"Find available Open DroneLog features and accurate steps to use them. Guidance only; never executes UI actions.","parameters":{"type":"object","properties":{"search":{"type":"string"}},"required":["search"],"additionalProperties":false}}),
+        json!({"name":"find_features","description":"Find available TAK UAS Log features and accurate steps to use them. Guidance only; never executes UI actions.","parameters":{"type":"object","properties":{"search":{"type":"string"}},"required":["search"],"additionalProperties":false}}),
     ];
     // Reuse the same structured query/filter schema for every transport and tool.
     // Describe distinct shapes explicitly so models cannot confuse a source with a predicate.
