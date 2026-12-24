@@ -28,8 +28,8 @@ import type { DetailSample } from '@/types';
 
 const ChatPanel = lazy(() => import('@/components/chat/ChatPanel').then(module => ({ default: module.ChatPanel })));
 
-/** Source of this modified version. Update it if the code moves to another branch. */
-const SOURCE_CODE_URL = 'https://github.com/cfd2474/open-dronelog/tree/feature/upload-api';
+/** Source of this modified version: the default branch of the fork. */
+const SOURCE_CODE_URL = 'https://github.com/cfd2474/open-dronelog';
 
 export function Dashboard() {
   const isMobileRuntime = useIsMobileRuntime();
