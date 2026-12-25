@@ -214,7 +214,7 @@ function run() {
   const frontendDeps = {
     sourceFingerprint: fingerprints.packageJson,
     packageName: packageJson.name,
-    projectVersion: packageJson.version,
+    projectVersion: readText('VERSION').trim(),
     dependencies: Object.keys(packageJson.dependencies || {}).sort(),
     devDependencies: Object.keys(packageJson.devDependencies || {}).sort(),
   };

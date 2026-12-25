@@ -26,6 +26,8 @@ pub mod session_store;
 
 pub mod upload;
 
+pub mod version;
+
 pub mod web_import;
 
 pub use airdata_parser::AirdataParser;

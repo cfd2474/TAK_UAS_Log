@@ -194,11 +194,36 @@ Then open http://localhost:8080 in your browser. The `core.autocrlf` option is n
 
 ### Updating
 
-Back up your data first with **Settings > Backup Database**, then:
+Run this in the folder of the project. On Windows, use Git Bash.
 
 ```bash
-git pull
-docker compose up -d --build
+./update.sh
+```
+
+The script looks up the newest [released version](docs/release-notes.md), shows what is new and asks before it changes anything. It then:
+
+1. Builds the new version while the site keeps running. This can take 15 minutes or more the first time.
+2. Stops the site briefly and saves all data to the `backups` folder.
+3. Starts the new version and checks that it answers. If it does not, the script puts the previous version back.
+
+Your own changes to `docker-compose.yml` are kept. If they do not fit the new version, the script says so and changes nothing. Old backups are not deleted automatically.
+
+| Option | Meaning |
+|---|---|
+| `--check` | Only report whether there is an update. Prints `installed=`, `target=` and `update=yes` or `no`. The exit code is 0 when up to date, 10 when there is an update and 1 after an error. |
+| `--yes` | Do not ask, for automatic updates. |
+| `--version X.Y.Z` | Install this version instead of the newest. Going back to an older version is not possible. |
+
+The installed version is shown at the bottom of every page. Programs can read it from `/api/version`.
+
+If your copy is older than 4.11.0, it does not have the script yet. Get it with `git pull`, then run it.
+
+**Restoring a backup.** This replaces all current data with the backup:
+
+```bash
+docker compose stop
+docker compose run --rm --no-deps -T --entrypoint sh open-dronelog -c 'cd /data/drone-logbook && find . -mindepth 1 -delete && tar -xzf -' < backups/NAME.tgz
+docker compose up -d
 ```
 
 ### Data persistence

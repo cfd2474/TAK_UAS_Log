@@ -246,7 +246,7 @@ async fn rpc(State(server): State<Arc<Server>>, headers: HeaderMap, body: Bytes)
     }
     let capabilities =
         json!({"tools":{"listChanged":false},"resources":{"subscribe":false,"listChanged":false}});
-    let info = json!({"name":"open-dronelog","version":env!("CARGO_PKG_VERSION")});
+    let info = json!({"name":"open-dronelog","version":crate::version::VERSION});
     let data = match method {
         "initialize" => {
             if !params["protocolVersion"].is_string()

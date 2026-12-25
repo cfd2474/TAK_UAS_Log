@@ -1,0 +1,87 @@
+# Release notes
+
+Newest version first. To update, see [Updating](../README.md#updating).
+
+TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
+
+## v4.11.0 — 2026-12-24
+
+- The version number is shown at the bottom of every page.
+- `./update.sh` installs the newest version. It backs up the data first and goes back if the new version does not start.
+
+## v4.10.0 — 2026-12-24
+
+- Nearby aircraft received by ADS-B are shown on the map and in the replay.
+
+## v4.9.0 — 2026-12-24
+
+- External agents (MCP) are turned on and off in Settings, separately for each profile.
+
+## v4.8.1 — 2026-12-24
+
+- Browsers that kept the old tab icon now show the new one.
+
+## v4.8.0 — 2026-12-24
+
+- Reports page with ready-made reports. Create, change and save your own, and export them as CSV or print them.
+
+## v4.7.0 — 2026-12-24
+
+- Pilots stay listed after their flights are deleted, until you delete the pilot.
+- The chat is hidden in new installs. Turn it on in Settings.
+
+## v4.6.3 — 2026-12-24
+
+- The remaining desktop and phone app code is gone from the web page.
+
+## v4.6.2 — 2026-12-24
+
+- Only the server version is built. The desktop and phone apps of the original project are no longer part of this version.
+
+## v4.6.1 — 2026-12-24
+
+- The original project's support links and supporter badge are removed.
+
+## v4.6.0 — 2026-12-24
+
+- The app is now called TAK UAS Log and has a new logo.
+
+## v4.5.0 — 2026-12-24
+
+- A switch in Settings hides the chat.
+
+## v4.4.0 — 2026-12-24
+
+- Equipment page with aircraft, batteries, payloads and their maintenance. Equipment can be added, edited, retired and given to an agency.
+
+## v4.3.3 — 2026-12-24
+
+- The source code link points to the main branch.
+
+## v4.3.2 — 2026-12-24
+
+- A link to this version's source code. The donation note is removed.
+
+## v4.3.1 — 2026-12-24
+
+- The support banner and the flight hour achievement bar are removed.
+
+## v4.3.0 — 2026-12-24
+
+- Pilots and agencies: give flights a pilot, filter by pilot or agency, and see flights, hours and distance for each.
+
+## v4.2.1 — 2026-12-24
+
+- Flights uploaded with a key no longer get the "Re-imported" tag.
+
+## v4.2.0 — 2026-12-24
+
+- Upload keys can be viewed again after they are created.
+
+## v4.1.0 — 2026-12-24
+
+- Flight controller apps can upload logs automatically with an upload key.
+
+## v4.0.0 — 2026-12-20
+
+- The Open DroneLog version that TAK UAS Log started from.

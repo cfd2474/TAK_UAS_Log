@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
 import { useFlightStore } from '@/stores/flightStore';
 import { Dashboard } from '@/components/dashboard/Dashboard';
+import { PageFooter } from '@/components/ui/PageFooter';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 
 /** Loading overlay shown during database initialization/migration */
@@ -219,6 +220,7 @@ function InitializationOverlay() {
           </div>
         )}
       </div>
+      <PageFooter className="absolute inset-x-0 bottom-0" />
     </div>
   );
 }
@@ -391,6 +393,7 @@ function App() {
           <Dashboard />
         </div>
       </AppErrorBoundary>
+      <PageFooter />
     </div>
   );
 }

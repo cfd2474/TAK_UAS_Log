@@ -1,13 +1,14 @@
 {
   "name": "open-dronelog",
   "private": true,
-  "version": "4.0.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "version:next": "node scripts/version.mjs next",
+    "version:check": "node scripts/version.mjs check",
     "context:extract": "node scripts/context/extract.mjs",
     "context:validate": "node scripts/context/validate.mjs",
     "context:build": "node scripts/context/build.mjs",

@@ -40,6 +40,9 @@ logs/
 *.log
 npm-debug.log*
 
+# Backups made by update.sh
+/backups/
+
 # Testing
 coverage/
 

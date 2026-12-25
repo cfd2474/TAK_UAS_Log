@@ -2996,6 +2996,15 @@ pub(crate) fn build_router_with_mcp(
             }),
         )
         .route(
+            "/api/version",
+            get(|| async {
+                (
+                    [(axum::http::header::CACHE_CONTROL, "no-store")],
+                    Json(serde_json::json!({ "version": crate::version::VERSION })),
+                )
+            }),
+        )
+        .route(
             "/api/mcp/operation",
             post(mcp_operation).layer(DefaultBodyLimit::max(65536)),
         )

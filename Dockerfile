@@ -39,7 +39,8 @@ RUN mkdir -p src-tauri/src && \
 WORKDIR /build/src-tauri
 RUN cargo build --release 2>/dev/null || true
 
-# Copy actual source code
+# Copy actual source code. VERSION comes this late so that a release keeps the dependencies cached.
+COPY VERSION /build/VERSION
 COPY src-tauri/src/ ./src/
 
 # Rebuild with real source
@@ -59,7 +60,7 @@ COPY package.json package-lock.json* ./
 RUN npm ci
 
 # Copy frontend source
-COPY index.html tsconfig.json tsconfig.node.json vite.config.ts postcss.config.js tailwind.config.js ./
+COPY VERSION index.html tsconfig.json tsconfig.node.json vite.config.ts postcss.config.js tailwind.config.js ./
 COPY src/ ./src/
 COPY public/ ./public/
 

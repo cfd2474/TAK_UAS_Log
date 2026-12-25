@@ -26,6 +26,7 @@ mod pilot_api;
 mod server;
 mod session_store;
 mod upload;
+mod version;
 mod web_import;
 
 // ============================================================================

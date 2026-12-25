@@ -1,0 +1,5 @@
+# These files run inside Linux, also when the project is cloned on Windows.
+*.sh text eol=lf
+docker/* text eol=lf
+requirements.txt text eol=lf
+VERSION text eol=lf

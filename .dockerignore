@@ -16,6 +16,9 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Backups made by update.sh
+backups/
+
 # Misc
 *.md
 LICENSE
