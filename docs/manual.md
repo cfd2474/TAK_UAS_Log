@@ -608,6 +608,21 @@ You can customize which telemetry fields are displayed in each chart category:
 
 ---
 
+### Health
+
+Shows the condition of each battery and the aircraft during the flight, and the equipment, firmware and app it was flown with.
+
+- **Batteries:** the difference between the cells, the lowest voltage of every cell and how far each cell is from the average. The weakest cell is marked. *Typical cell difference* is the middle value of the flight; short peaks under load are shown as *Largest cell difference* and do not cause a warning.
+- **Aircraft:** warnings that have a DJI code.
+
+| Check | Caution | Warning |
+|-------|---------|---------|
+| Typical cell difference | 50 mV or more | 100 mV or more |
+| Lowest cell | below 3.3 V | below 3.0 V |
+| Battery fault reported by the aircraft | | always |
+
+"No data" means the log has nothing to judge by. Firmware, app version and controller model show "Not recorded" when the log does not contain them.
+
 ### All Flight Data
 
 Below the telemetry and map, choose a category and measurement to scroll through the full flight with the Y-axis fixed. Equipment & firmware shows component use across flights. Nearby aircraft shows recorded ADS-B observations when the flight includes them.

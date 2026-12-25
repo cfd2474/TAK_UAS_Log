@@ -181,11 +181,78 @@ export interface FlightDetails {
   parserVersion: string | null;
   serials: Record<string, string | null>;
   firmware: Record<string, string | null>;
+  software?: FlightSoftware;
   capabilities: string[];
   batteries: BatteryInfo[];
   samples: DetailSample[];
   messages: FlightMessage[];
 }
+/** The app that recorded a flight and the controller it ran on. */
+export interface FlightSoftware {
+  app?: string;
+  appVersion?: string;
+  appBuild?: string;
+  controllerModel?: string;
+  controllerSystem?: string;
+}
+
+export type HealthLevel = 'ok' | 'caution' | 'warning';
+
+/** A warning with a DJI code; repeats in a flight are counted. */
+export interface HealthAlert {
+  code: string;
+  message: string;
+  level: HealthLevel;
+  count: number;
+  firstMs: number;
+}
+
+/** Something about a battery that needs attention. */
+export type BatteryFinding = { level: HealthLevel } & (
+  | { kind: 'cellSpread'; spreadMv: number }
+  | { kind: 'lowCell'; lowestV: number }
+  | { kind: 'fault'; slot: number; fault: string; cell?: number; timestampMs: number }
+);
+
+export interface CellBalance {
+  /** Highest minus lowest cell: median of the flight. */
+  typicalSpreadMv: number;
+  maxSpreadMv: number;
+  lowestV: number;
+  /** Counted from 1. */
+  weakestCell: number;
+  cellCount: number;
+  /** Only when asking for one flight. */
+  cells?: { lowestV: number; deviationMv: number }[];
+}
+
+export interface BatteryHealth {
+  slot: number;
+  serial: string | null;
+  cycleCount: number | null;
+  batteryLife: number | null;
+  maxTemperature: number | null;
+  fullCapacity: number | null;
+  /** Null when the log has no measured cell voltages. */
+  balance: CellBalance | null;
+  findings: BatteryFinding[];
+  /** Null when there is nothing to judge by. */
+  level: HealthLevel | null;
+}
+
+export interface FlightHealth {
+  flightId: number;
+  aircraftSerial: string | null;
+  controllerSerial: string | null;
+  aircraftLevel: HealthLevel | null;
+  aircraftAlerts: HealthAlert[];
+  /** These do not say which battery they mean. */
+  batteryAlerts: HealthAlert[];
+  batteries: BatteryHealth[];
+  firmware: Record<string, string>;
+  software: FlightSoftware;
+}
+
 export interface DetailPage { total: number; rows: DetailSample[]; distinctAircraft?: number }
 
 export interface AdsbAircraftSummary {

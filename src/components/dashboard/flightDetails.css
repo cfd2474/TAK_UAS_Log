@@ -89,6 +89,19 @@ body.theme-light .detail-flight-tag[data-type="manual"] { color: #61517a; }
 .detail-error { color: var(--ui-text); padding: .75rem 0; overflow-wrap: anywhere; }
 .detail-empty { padding: 1.5rem 0; color: var(--ui-secondary); }
 .detail-status { min-height: 1.5rem; font-size: .875rem; color: var(--ui-secondary); }
+.health-cards { display: flex; flex-direction: column; gap: .75rem; margin-top: 1rem; }
+.health-batteries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .75rem; }
+.health-card { min-width: 0; padding: .75rem; border: 1px solid var(--ui-border); border-radius: 8px; }
+.health-card h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; }
+.health-card > h3 + * { margin-top: .5rem; }
+.health-serial { color: var(--ui-secondary); font-size: .8125rem; font-weight: 400; overflow-wrap: anywhere; }
+.health-list { display: flex; flex-direction: column; gap: .4rem; margin: .5rem 0; font-size: .875rem; }
+.health-alerts { max-height: 15rem; overflow: auto; }
+.health-cells { max-height: none; margin-bottom: 0; }
+.health-card .detail-table-scroll :is(th,td) { padding: .35rem .6rem; font-size: .8125rem; }
+.health-card .health-cells :is(th,td) { white-space: normal; }
+.health-cells tr[data-weakest] { background: var(--ui-raised); }
+.health-weakest { color: var(--ui-secondary); font-weight: 400; }
 @media (max-width: 640px) {
   .flight-detail-panel { padding: .75rem; }
   .flight-detail-dialog { width: calc(100% - 1rem); padding: 1rem; max-height: calc(100dvh - 1rem); }

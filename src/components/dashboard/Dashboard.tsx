@@ -11,6 +11,7 @@ import {
   FlightImporter,
 } from './FlightImporter';
 import { FlightDetailsPanel } from './FlightDetailsPanel';
+import { FlightHealthPanel } from './FlightHealthPanel';
 import { FlightStats } from './FlightStats';
 import { SettingsModal } from './SettingsModal';
 import { TelemetryCharts } from '@/components/charts/TelemetryCharts';
@@ -778,6 +779,7 @@ export function Dashboard() {
                     </div>
                   </div>
                 </div>
+                <FlightHealthPanel key={`health-${currentFlightData.flight.id}`} data={currentFlightData} />
                 <FlightDetailsPanel
                   key={currentFlightData.flight.id}
                   data={currentFlightData}

@@ -3,7 +3,7 @@
  */
 
 import type {
-  AdsbSummaryPage, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightTag, ImportResult, MaintenanceLog, NewEquipment, NewMaintenanceLog, OverviewStats,
+  AdsbSummaryPage, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, ImportResult, MaintenanceLog, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
   PilotListEntry,
@@ -385,6 +385,11 @@ export async function createEquipment(item: NewEquipment): Promise<Equipment> {
 /** Replace what is recorded about an item. */
 export async function updateEquipment(type: EquipmentType, serial: string, details: EquipmentDetails): Promise<Equipment> {
   return fetchJson<Equipment>(equipmentPath(type, serial), { method: 'PUT', body: JSON.stringify(details) });
+}
+
+/** Battery and aircraft health in one flight, with every battery cell. */
+export async function getFlightHealth(flightId: number, signal?: AbortSignal): Promise<FlightHealth> {
+  return fetchJson<FlightHealth>(`/flight_health?flight_id=${flightId}`, { signal });
 }
 
 /** Remove an item that has no flights. */
