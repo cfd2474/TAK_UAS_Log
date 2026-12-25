@@ -10,6 +10,8 @@
 mod details_store;
 #[path = "equipment_store.rs"]
 mod equipment_store;
+#[path = "health_store.rs"]
+mod health_store;
 #[path = "pilot_store.rs"]
 mod pilot_store;
 use std::collections::HashSet;
@@ -548,7 +550,7 @@ impl Database {
                 FROM flights f JOIN telemetry t ON t.flight_id=f.id WHERE NOT EXISTS (SELECT 1 FROM flight_batteries b WHERE b.flight_id=f.id);
             ALTER TABLE flight_messages ADD COLUMN IF NOT EXISTS source VARCHAR;
             ALTER TABLE flight_messages ADD COLUMN IF NOT EXISTS code VARCHAR;")?;
-        Ok(())
+        health_store::prepare_tables(&conn)
     }
 
     /// Get existing column names for a table (single query)
@@ -1857,6 +1859,7 @@ impl Database {
                 params![flight_id],
             )?;
         }
+        health_store::forget(&conn, Some(flight_id))?;
         conn.execute(
             "DELETE FROM telemetry WHERE flight_id = ?",
             params![flight_id],
@@ -1894,6 +1897,7 @@ impl Database {
         ] {
             conn.execute(&format!("DELETE FROM {table}"), params![])?;
         }
+        health_store::forget(&conn, None)?;
         conn.execute("DELETE FROM telemetry", params![])?;
         let _ = conn.execute("DELETE FROM flight_tags", params![]);
         let _ = conn.execute("DELETE FROM flight_messages", params![]);
@@ -3619,6 +3623,7 @@ impl Database {
                 ))?;
             }
         }
+        health_store::forget(&conn, None)?;
         // --- Restore telemetry ---
         on_progress(45, "Restoring telemetry");
         if telemetry_path.exists() {

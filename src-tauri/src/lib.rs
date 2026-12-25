@@ -7,6 +7,7 @@ pub mod dronedeploy_parser;
 pub mod dronelogbook_parser;
 pub mod equipment;
 pub mod flight_details;
+pub mod health;
 pub mod litchi_parser;
 pub mod mcp;
 pub mod models;
@@ -17,6 +18,8 @@ mod profile_lockout;
 pub mod pilots;
 
 pub mod equipment_api;
+
+pub mod health_api;
 
 pub mod pilot_api;
 

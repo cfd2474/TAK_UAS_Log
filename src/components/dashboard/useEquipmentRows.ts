@@ -13,7 +13,8 @@ function useEquipment(flights: Flight[]) {
   const [failed, setFailed] = useState(false);
   const reload = useCallback(async () => {
     try {
-      setItems(await api.listEquipment());
+      // The server also lists controllers, which this page does not show yet.
+      setItems((await api.listEquipment()).filter((item) => (item.type as string) !== 'controller'));
       setFailed(false);
     } catch (error) {
       console.warn('Failed to load equipment:', error);

@@ -56,6 +56,7 @@ impl Database {
                     params![flight_id],
                 )?;
             }
+            super::health_store::forget(&conn, Some(flight_id))?;
             for (serial, name) in &data.equipment_names {
                 conn.execute("INSERT INTO equipment_names (serial,equipment_type,display_name,updated_at) VALUES (?, 'payload', ?, CURRENT_TIMESTAMP) ON CONFLICT DO NOTHING", params![serial.trim().to_uppercase(),name])?;
             }

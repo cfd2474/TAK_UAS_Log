@@ -26,6 +26,7 @@ use crate::session_store::SessionStore;
 use crate::equipment_api::{
     create_equipment, delete_equipment, list_equipment, update_equipment,
 };
+use crate::health_api::{fleet_health, flight_health};
 use crate::pilot_api::{
     assign_pilot, create_pilot, delete_pilot, list_pilots, update_pilot,
 };
@@ -3000,6 +3001,8 @@ pub(crate) fn build_router_with_mcp(
         .route("/api/flight_data", get(get_flight_data))
         .route("/api/flight_detail_page", get(get_flight_detail_page))
         .route("/api/equipment_usage", get(get_equipment_usage))
+        .route("/api/equipment_health", get(fleet_health))
+        .route("/api/flight_health", get(flight_health))
         .route("/api/overview", get(get_overview_stats))
         .route(
             "/api/maintenance_logs",

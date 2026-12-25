@@ -41,6 +41,9 @@ WITH used AS (
            regexp_replace(c.key, '[0-9]+$', '')
     FROM flight_details d, json_each(json_extract(d.metadata, '$.serials')) c
     WHERE NOT regexp_matches(c.key, '^(aircraft|battery|remoteController)[0-9]*$')
+    UNION ALL
+    SELECT flight_id, 'controller', serial, model, NULL
+    FROM flight_controllers
 )
 SELECT u.kind, u.serial, u.flight_id, u.model, u.component, p.agency
 FROM used u
@@ -278,7 +281,7 @@ mod tests {
     use crate::flight_details::FlightDetails;
     use crate::models::{FlightMetadata, NewMaintenanceLog};
     use serde_json::{json, Value};
-    use EquipmentType::{Aircraft, Battery, Payload};
+    use EquipmentType::{Aircraft, Battery, Controller, Payload};
 
     fn open() -> (tempfile::TempDir, Database) {
         let dir = tempfile::tempdir().unwrap();
@@ -343,6 +346,7 @@ mod tests {
             key(Battery, "BAT1"),
             key(Payload, "CAM1"),
             key(Payload, "GIM2"),
+            key(Controller, "RC1"),
         ];
         assert_eq!(keys, expected);
         // Flight 2 was earlier; the latest model wins.

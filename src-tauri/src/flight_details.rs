@@ -1,10 +1,11 @@
 //! Optional DJI data. Native record times are retained independently of display sampling.
+use crate::health::BatteryFault;
 use crate::models::FlightMessage;
 use dji_log_parser::{
     frame::Frame,
     record::{smart_battery_group::SmartBatteryGroup, Record},
 };
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 
@@ -37,6 +38,73 @@ pub struct DetailSample {
     pub value: Value,
 }
 
+const MAX_TEXT_CHARS: usize = 200;
+
+/// Text that is worth keeping. Anything else is left out rather than refused,
+/// because it must not stop a flight from being stored.
+fn text(value: &Value) -> Option<String> {
+    let text: String = value
+        .as_str()?
+        .trim()
+        .chars()
+        .take(MAX_TEXT_CHARS)
+        .collect();
+    (!text.is_empty()).then_some(text)
+}
+
+/// The app that recorded the flight and the controller it ran on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Software {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub app_build: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub controller_model: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub controller_system: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for Software {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        Ok(Self {
+            app: text(&value["app"]),
+            app_version: text(&value["appVersion"]),
+            app_build: text(&value["appBuild"]),
+            controller_model: text(&value["controllerModel"]),
+            controller_system: text(&value["controllerSystem"]),
+        })
+    }
+}
+
+/// The usable faults of a list.
+fn battery_faults<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<BatteryFault>, D::Error> {
+    let value = Value::deserialize(deserializer)?;
+    let read = |entry: &Value| {
+        Some(BatteryFault {
+            slot: entry["slot"].as_u64().filter(|slot| *slot <= 2)? as u8,
+            fault: text(&entry["fault"])?,
+            cell: entry["cell"]
+                .as_u64()
+                .and_then(|cell| u32::try_from(cell).ok())
+                .filter(|cell| *cell > 0),
+            timestamp_ms: entry["timestampMs"].as_i64().unwrap_or(0).max(0),
+        })
+    };
+    Ok(value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(read)
+        .collect())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct FlightDetails {
@@ -44,6 +112,12 @@ pub struct FlightDetails {
     pub parser_version: Option<String>,
     pub serials: Value,
     pub firmware: Value,
+    pub software: Software,
+    #[serde(
+        deserialize_with = "battery_faults",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub battery_faults: Vec<BatteryFault>,
     pub equipment_names: BTreeMap<String, String>,
     pub capabilities: Vec<String>,
     pub batteries: Vec<BatteryInfo>,
@@ -57,6 +131,8 @@ impl Default for FlightDetails {
             parser_version: None,
             serials: json!({}),
             firmware: json!({}),
+            software: Software::default(),
+            battery_faults: vec![],
             equipment_names: BTreeMap::new(),
             capabilities: vec![],
             batteries: vec![],
@@ -106,6 +182,8 @@ impl FlightDetails {
             parser_version: self.parser_version.clone(),
             serials: self.serials.clone(),
             firmware: self.firmware.clone(),
+            software: self.software.clone(),
+            battery_faults: self.battery_faults.clone(),
             equipment_names: self.equipment_names.clone(),
             capabilities: self.capabilities.clone(),
             batteries: self.batteries.clone(),
@@ -471,7 +549,11 @@ pub fn extract(records: &[Record], frames: &[Frame], collect_adsb: bool) -> Flig
     for battery in &mut out.batteries {
         for frame in frames.iter().rev() {
             let (cycles, life) = if dual {
-                let pack = if battery.slot == 1 { &frame.battery1 } else { &frame.battery2 };
+                let pack = if battery.slot == 1 {
+                    &frame.battery1
+                } else {
+                    &frame.battery2
+                };
                 (pack.cycle_count, pack.life)
             } else {
                 (frame.battery.cycle_count, frame.battery.life)
@@ -573,4 +655,46 @@ pub fn extract(records: &[Record], frames: &[Frame], collect_adsb: bool) -> Flig
     }
     out.messages.sort_by_key(|m| m.timestamp_ms);
     out
+}
+
+#[cfg(test)]
+mod health_field_tests {
+    use super::*;
+
+    #[test]
+    fn odd_software_and_faults_do_not_refuse_a_flight() {
+        let read = |value: Value| serde_json::from_value::<FlightDetails>(value).unwrap();
+        let details = read(json!({
+            "software": {"app": " App ", "appVersion": 7, "appBuild": " ", "controllerModel": "é".repeat(300)},
+            "batteryFaults": [
+                {"slot": 0, "fault": "communicationError", "cell": 0, "timestampMs": -4},
+                {"slot": 3, "fault": "a"}, {"slot": "1", "fault": "b"}, {"slot": 1}, "c", null,
+                {"slot": 2, "fault": "cellDamaged", "cell": 7, "timestampMs": 90},
+            ],
+        }));
+        details.validate().unwrap();
+        assert_eq!(details.software.app.as_deref(), Some("App"));
+        assert_eq!(
+            (&details.software.app_version, &details.software.app_build),
+            (&None, &None)
+        );
+        let model = details.software.controller_model.as_ref().unwrap();
+        assert_eq!(model.chars().count(), 200);
+        let faults: Vec<_> = details
+            .battery_faults
+            .iter()
+            .map(|f| (f.slot, f.cell, f.timestamp_ms))
+            .collect();
+        assert_eq!(faults, [(0, None, 0), (2, Some(7), 90)]);
+
+        // Kept in the stored summary, and read back the same.
+        let stored = read(serde_json::to_value(details.summary()).unwrap());
+        assert_eq!(stored.software, details.software);
+        assert_eq!(stored.battery_faults, details.battery_faults);
+        for odd in [json!(null), json!("x"), json!(3), json!({}), json!([1])] {
+            let details = read(json!({"software": odd, "batteryFaults": odd}));
+            assert_eq!(details.software, Software::default());
+            assert!(details.battery_faults.is_empty());
+        }
+    }
 }

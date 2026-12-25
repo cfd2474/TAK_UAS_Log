@@ -247,7 +247,7 @@ These endpoints are only available in Docker/web deployment mode.
 
 ## Equipment
 
-Lists each profile's aircraft, batteries and payloads: those found in flights and those added by hand. An item is identified by its `type` (`aircraft`, `battery` or `payload`) and its serial, which is stored in upper case.
+Lists each profile's aircraft, batteries, payloads and controllers: those found in flights and those added by hand. An item is identified by its `type` (`aircraft`, `battery`, `payload` or `controller`) and its serial, which is stored in upper case.
 
 | Method | Endpoint / Command | Description |
 |--------|-------------------|-------------|
@@ -258,7 +258,7 @@ Lists each profile's aircraft, batteries and payloads: those found in flights an
 
 ```typescript
 {
-  type: 'aircraft' | 'battery' | 'payload';
+  type: 'aircraft' | 'battery' | 'payload' | 'controller';
   serial: string;
   name: string;                  // The recorded values; blank when not set
   model: string;
@@ -274,7 +274,58 @@ Lists each profile's aircraft, batteries and payloads: those found in flights an
 
 `name` and `retired` are stored as the display name used by the rest of the app, where `[X]` marks retired equipment.
 
-`POST /api/maintenance_logs` accepts the same three types. Aircraft and payload entries have one serial, battery entries one or two.
+`POST /api/maintenance_logs` accepts aircraft, batteries and payloads. Aircraft and payload entries have one serial, battery entries one or two.
+
+---
+
+## Equipment Health
+
+| Method | Endpoint / Command | Description |
+|--------|-------------------|-------------|
+| GET | `/api/flight_health?flight_id={id}` | Health in one flight, in the format below. `404` if there is no such flight. |
+| GET | `/api/equipment_health` | Health in every flight, newest first. Leaves out `balance.cells`. |
+
+```typescript
+{
+  flightId: number;
+  aircraftSerial: string | null;
+  controllerSerial: string | null;
+  aircraftLevel: Level | null;    // Null when the log has no messages at all
+  aircraftAlerts: Alert[];        // Warnings with a DJI code, except about batteries
+  batteryAlerts: Alert[];         // These do not say which battery they mean
+  batteries: {
+    slot: number;
+    serial: string | null;
+    cycleCount: number | null;
+    batteryLife: number | null;   // Percent
+    maxTemperature: number | null;
+    fullCapacity: number | null;  // mAh
+    balance: {                    // Null when the log has no measured cell voltages
+      typicalSpreadMv: number;    // Highest minus lowest cell: median of the flight
+      maxSpreadMv: number;
+      lowestV: number;
+      weakestCell: number;        // Counted from 1
+      cellCount: number;
+      cells: { lowestV: number; deviationMv: number }[];
+    } | null;
+    findings: Finding[];
+    level: Level | null;          // Null when there is nothing to judge by
+  }[];
+  firmware: Record<string, string>; // By part: 'aircraft', 'remoteController', 'battery1', ...
+  software: { app?: string; appVersion?: string; appBuild?: string; controllerModel?: string; controllerSystem?: string };
+}
+
+type Level = 'ok' | 'caution' | 'warning';
+type Alert = { code: string; message: string; level: Level; count: number; firstMs: number };
+type Finding =
+  | { kind: 'cellSpread'; level: Level; spreadMv: number }  // Typical spread: caution from 50 mV, warning from 100 mV
+  | { kind: 'lowCell'; level: Level; lowestV: number }      // Caution below 3.3 V, warning below 3.0 V
+  | { kind: 'fault'; level: Level; slot: number; fault: string; cell?: number; timestampMs: number };
+```
+
+Battery figures are calculated once and kept. The first request after an update can take a while with many flights.
+
+Firmware, software and battery faults come from the log. DJI `.txt` logs have firmware. An Open DroneLog CSV can have all three in its `flight_details` metadata, as `firmware`, `software` and `batteryFaults`.
 
 ---
 

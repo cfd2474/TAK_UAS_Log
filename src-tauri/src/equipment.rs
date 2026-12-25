@@ -1,4 +1,4 @@
-//! Fleet equipment: aircraft, batteries and payloads. Storage is in
+//! Fleet equipment: aircraft, batteries, payloads and controllers. Storage is in
 //! `equipment_store.rs`.
 
 use serde::{Deserialize, Serialize};
@@ -16,6 +16,7 @@ pub enum EquipmentType {
     Aircraft,
     Battery,
     Payload,
+    Controller,
 }
 
 impl EquipmentType {
@@ -24,13 +25,19 @@ impl EquipmentType {
             Self::Aircraft => "aircraft",
             Self::Battery => "battery",
             Self::Payload => "payload",
+            Self::Controller => "controller",
         }
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
-        [Self::Aircraft, Self::Battery, Self::Payload]
-            .into_iter()
-            .find(|kind| kind.as_str() == name)
+        [
+            Self::Aircraft,
+            Self::Battery,
+            Self::Payload,
+            Self::Controller,
+        ]
+        .into_iter()
+        .find(|kind| kind.as_str() == name)
     }
 }
 
