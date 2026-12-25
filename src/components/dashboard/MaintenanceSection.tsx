@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { getPairedBatteryDisplayName, type BatteryPairIndex } from '@/lib/batteryPairs';
 import { useFlightStore } from '@/stores/flightStore';
-import type { EquipmentType } from '@/types';
+import type { MaintainedType } from '@/types';
 import { MaintenancePanel, type MaintainedRow } from './MaintenancePanel';
 
 interface MaintenanceSectionProps {
@@ -16,7 +16,7 @@ export function MaintenanceSection({ rows, pairs, isLight }: MaintenanceSectionP
   const { t } = useTranslation();
   const getBatteryDisplayName = useFlightStore((state) => state.getBatteryDisplayName);
 
-  const ofType = (type: EquipmentType) => rows.filter((row) => row.type === type);
+  const ofType = (type: MaintainedType) => rows.filter((row) => row.type === type);
   // One row per pair, named after both batteries.
   const batteries = Array.from(new Map(ofType('battery').map((row) => [row.members.join('|'), row])).values())
     .map((row) => (row.members.length > 1

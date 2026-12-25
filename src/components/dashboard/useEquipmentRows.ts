@@ -13,8 +13,7 @@ function useEquipment(flights: Flight[]) {
   const [failed, setFailed] = useState(false);
   const reload = useCallback(async () => {
     try {
-      // The server also lists controllers, which this page does not show yet.
-      setItems((await api.listEquipment()).filter((item) => (item.type as string) !== 'controller'));
+      setItems(await api.listEquipment());
       setFailed(false);
     } catch (error) {
       console.warn('Failed to load equipment:', error);
@@ -48,6 +47,7 @@ export function useEquipmentRows(flights: Flight[]) {
       aircraft: (row) => row.aircraftName || row.model || serialOf(row),
       battery: serialOf,
       payload: (row) => row.model || componentLabel(row.item?.component) || serialOf(row),
+      controller: (row) => row.model || serialOf(row),
     };
     return equipmentRows(items ?? [], flights, resets, thresholds, pairs)
       .map((row) => ({ ...row, name: row.item?.name || fallback[row.type](row) || '—' }));

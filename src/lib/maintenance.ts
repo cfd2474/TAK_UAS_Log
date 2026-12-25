@@ -1,10 +1,10 @@
-import type { EquipmentType, Flight, MaintenanceLog } from '@/types';
+import type { MaintainedType, Flight, MaintenanceLog } from '@/types';
 
 export interface MaintenanceReset { cutoff: Date; date: Date }
-export type MaintenanceResets = Record<EquipmentType, Map<string, MaintenanceReset>>;
+export type MaintenanceResets = Record<MaintainedType, Map<string, MaintenanceReset>>;
 /** Use after which maintenance is due. `airtime` is in hours. */
 export interface MaintenanceThresholds { flights: number; airtime: number; days: number }
-export type MaintenanceLimits = Record<EquipmentType, MaintenanceThresholds>;
+export type MaintenanceLimits = Record<MaintainedType, MaintenanceThresholds>;
 export interface MaintenanceProgress {
   flights: number;
   /** Hours. */
@@ -13,7 +13,7 @@ export interface MaintenanceProgress {
 }
 export type MaintenanceState = 'ok' | 'soon' | 'due';
 
-const EQUIPMENT_TYPES: EquipmentType[] = ['aircraft', 'battery', 'payload'];
+const MAINTAINED_TYPES: MaintainedType[] = ['aircraft', 'battery', 'payload'];
 
 /** Share of a threshold from which maintenance counts as due soon. */
 const SOON = 0.75;
@@ -22,13 +22,13 @@ const DEFAULT_THRESHOLDS: MaintenanceThresholds = { flights: 100, airtime: 50, d
 
 /** Read saved limits. Missing or unusable values become the defaults. */
 export function parseLimits(text: string | null): MaintenanceLimits {
-  let saved: Partial<Record<EquipmentType, Partial<MaintenanceThresholds>>> | null = null;
+  let saved: Partial<Record<MaintainedType, Partial<MaintenanceThresholds>>> | null = null;
   try {
     saved = text ? JSON.parse(text) : null;
   } catch {
     // Use the defaults.
   }
-  const read = (type: EquipmentType): MaintenanceThresholds => {
+  const read = (type: MaintainedType): MaintenanceThresholds => {
     const value = (field: keyof MaintenanceThresholds) => {
       const number = Number(saved?.[type]?.[field]);
       return Number.isFinite(number) && number > 0 ? number : DEFAULT_THRESHOLDS[field];
@@ -40,11 +40,11 @@ export function parseLimits(text: string | null): MaintenanceLimits {
 
 /** The latest maintenance of each serial. `legacy` holds what old versions kept in the browser. */
 export function latestResets(
-  legacy: Partial<Record<EquipmentType, Record<string, string | number>>>,
+  legacy: Partial<Record<MaintainedType, Record<string, string | number>>>,
   logs: MaintenanceLog[],
 ): MaintenanceResets {
   const resets: MaintenanceResets = { aircraft: new Map(), battery: new Map(), payload: new Map() };
-  for (const type of EQUIPMENT_TYPES) {
+  for (const type of MAINTAINED_TYPES) {
     for (const [serial, timestamp] of Object.entries(legacy[type] ?? {})) {
       const date = new Date(timestamp);
       if (Number.isFinite(date.getTime())) resets[type].set(serial, { cutoff: date, date });

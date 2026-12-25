@@ -978,7 +978,9 @@
     "payloadMaintenance": "Payloadonderhoud",
     "searchPayloads": "Payloads zoeken…",
     "noPayloadData": "Geen payloadgegevens beschikbaar",
-    "limitsError": "De limieten konden niet worden opgeslagen."
+    "limitsError": "De limieten konden niet worden opgeslagen.",
+    "controllers": "Afstandsbedieningen",
+    "noControllers": "Nog geen afstandsbedieningen. Ze verschijnen hier wanneer een vluchtlogboek ze noemt, of je kunt ze toevoegen."
   },
   "pilots": {
     "pilot": "Piloot",
@@ -1308,6 +1310,17 @@
     "flownWith": "Gevlogen met",
     "notRecorded": "Niet vastgelegd",
     "app": "App",
-    "system": "Besturingssysteem"
+    "system": "Besturingssysteem",
+    "scope": "Status en waarden zijn gebaseerd op de laatste {{flights}} vluchten met conditiegegevens van elk item.",
+    "status": "Status",
+    "trend": "Trend",
+    "trendNote": "Typisch celverschil in de laatste {{flights}} vluchten, vergeleken met de {{flights}} daarvoor",
+    "steady": "stabiel",
+    "weakestCell": "Zwakste cel",
+    "warnings": "Waarschuwingen",
+    "latestWarning": "Laatste waarschuwing",
+    "history": "Geschiedenis",
+    "findings": "Bevindingen",
+    "loadFailed": "Kan de conditiegegevens niet laden."
   }
 }

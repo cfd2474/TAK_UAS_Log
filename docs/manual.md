@@ -820,13 +820,21 @@ View per-minute charge usage over time:
 
 ### Equipment page
 
-**Equipment**, next to Overview, lists the profile's aircraft, batteries and payloads with their agency, flights, flight time, distance, last flight and maintenance status. The page counts all flights, whatever the sidebar filters.
+**Equipment**, next to Overview, lists the profile's aircraft, batteries, payloads and controllers with their agency, flights, flight time, distance, last flight and maintenance status. Aircraft, batteries and controllers also show the latest firmware, and controllers the app they last flew with. The page counts all flights, whatever the sidebar filters.
 
 - Equipment appears by itself when a flight log contains its serial number. Payloads are parts such as cameras and gimbals; not every log names them.
 - Select **Add equipment** for something that has not flown yet. Its flights are linked by serial number.
 - Select **Edit** to set the name, model, agency and notes. If you leave the agency empty, the agency of the first pilot who flew with the item is shown in italics.
 - Mark equipment as retired when it is no longer used. It moves to the bottom of the list and no longer needs maintenance. In the rest of the app its name shows `[X]`.
 - Only equipment without flights can be deleted.
+- Controllers have no maintenance limits.
+
+**Health** shows the condition of each battery and aircraft, based on its latest 5 flights with health data. The status is the worst one of these flights, with the same limits as [Health](#health) in a flight.
+
+- **Batteries:** the average *typical cell difference*, the lowest cell voltage, and the cell that was weakest most often. *Trend* compares the cell difference with the 5 flights before; it needs at least 3 flights on each side, and changes under 5 mV count as steady. Capacity and cycles come from the latest flight that reports them.
+- **Aircraft:** the number of warnings with a DJI code, and the latest one.
+- Select **History** to see every flight of the item. Select a flight to open it.
+- A warning that does not say which battery it means counts for all batteries of that flight.
 
 ### Reports page
 

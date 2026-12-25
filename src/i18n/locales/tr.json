@@ -981,7 +981,9 @@
     "payloadMaintenance": "Faydalı yük bakımı",
     "searchPayloads": "Faydalı yük ara…",
     "noPayloadData": "Faydalı yük verisi yok",
-    "limitsError": "Sınırlar kaydedilemedi."
+    "limitsError": "Sınırlar kaydedilemedi.",
+    "controllers": "Kumandalar",
+    "noControllers": "Henüz kumanda yok. Bir uçuş kaydında yer aldıklarında burada görünürler veya siz ekleyebilirsiniz."
   },
   "pilots": {
     "pilot": "Pilot",
@@ -1311,6 +1313,17 @@
     "flownWith": "Kullanılan ekipman",
     "notRecorded": "Kaydedilmedi",
     "app": "Uygulama",
-    "system": "İşletim sistemi"
+    "system": "İşletim sistemi",
+    "scope": "Durum ve değerler, her ekipmanın durum verisi olan son {{flights}} uçuşuna dayanır.",
+    "status": "Durum",
+    "trend": "Eğilim",
+    "trendNote": "Son {{flights}} uçuştaki tipik hücre farkının önceki {{flights}} uçuşla karşılaştırması",
+    "steady": "sabit",
+    "weakestCell": "En zayıf hücre",
+    "warnings": "Uyarılar",
+    "latestWarning": "Son uyarı",
+    "history": "Geçmiş",
+    "findings": "Bulgular",
+    "loadFailed": "Durum verileri yüklenemedi."
   }
 }

@@ -978,7 +978,9 @@
     "payloadMaintenance": "负载维护",
     "searchPayloads": "搜索负载…",
     "noPayloadData": "暂无负载数据",
-    "limitsError": "无法保存限值。"
+    "limitsError": "无法保存限值。",
+    "controllers": "遥控器",
+    "noControllers": "还没有遥控器。飞行日志中包含遥控器时会显示在此处，您也可以手动添加。"
   },
   "pilots": {
     "pilot": "飞手",
@@ -1308,6 +1310,17 @@
     "flownWith": "飞行设备",
     "notRecorded": "未记录",
     "app": "应用",
-    "system": "操作系统"
+    "system": "操作系统",
+    "scope": "状态和数值基于每件设备最近 {{flights}} 次有健康数据的飞行。",
+    "status": "状态",
+    "trend": "趋势",
+    "trendNote": "最近 {{flights}} 次飞行的典型电芯压差与之前 {{flights}} 次的比较",
+    "steady": "稳定",
+    "weakestCell": "最弱电芯",
+    "warnings": "警告",
+    "latestWarning": "最新警告",
+    "history": "历史记录",
+    "findings": "发现的问题",
+    "loadFailed": "无法加载健康数据。"
   }
 }

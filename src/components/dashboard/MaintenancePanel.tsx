@@ -5,7 +5,7 @@ import type { EquipmentRow } from '@/lib/equipment';
 import { daysSince, type MaintenanceProgress, type MaintenanceThresholds } from '@/lib/maintenance';
 import { formatDateDisplay, formatDateNumeric, formatDateTime } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
-import type { EquipmentType } from '@/types';
+import type { MaintainedType } from '@/types';
 
 const MAINTENANCE_COMMENT_LIMIT = 200;
 const FIELDS = [
@@ -22,10 +22,10 @@ const surface = (isLight: boolean) => ({
   progressBg: isLight ? 'bg-gray-200' : 'bg-gray-700/50',
 });
 
-export type MaintainedRow = EquipmentRow & { progress: MaintenanceProgress; name: string };
+export type MaintainedRow = EquipmentRow & { type: MaintainedType; progress: MaintenanceProgress; name: string };
 
 interface MaintenancePanelProps {
-  type: EquipmentType;
+  type: MaintainedType;
   title: string;
   icon: React.ReactNode;
   searchLabel: string;
@@ -83,7 +83,7 @@ const asText = (thresholds: MaintenanceThresholds) => ({
   flights: String(thresholds.flights), airtime: String(thresholds.airtime), days: String(thresholds.days),
 });
 
-function ThresholdForm({ type, thresholds, isLight }: { type: EquipmentType; thresholds: MaintenanceThresholds; isLight: boolean }) {
+function ThresholdForm({ type, thresholds, isLight }: { type: MaintainedType; thresholds: MaintenanceThresholds; isLight: boolean }) {
   const { t } = useTranslation();
   const saveThresholds = useFlightStore((state) => state.saveMaintenanceThresholds);
   const [draft, setDraft] = useState(asText(thresholds));
@@ -155,7 +155,7 @@ const getProgressTextColor = (percent: number) => {
 };
 
 interface MaintenanceItemProps {
-  type: EquipmentType;
+  type: MaintainedType;
   name: string;
   /** Maintained together. */
   serials: string[];

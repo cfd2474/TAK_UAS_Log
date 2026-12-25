@@ -979,7 +979,9 @@
     "payloadMaintenance": "Manutenzione payload",
     "searchPayloads": "Cerca payload…",
     "noPayloadData": "Nessun dato sui payload",
-    "limitsError": "Impossibile salvare i limiti."
+    "limitsError": "Impossibile salvare i limiti.",
+    "controllers": "Radiocomandi",
+    "noControllers": "Ancora nessun radiocomando. Appaiono qui quando un registro di volo li nomina, oppure puoi aggiungerli."
   },
   "pilots": {
     "pilot": "Pilota",
@@ -1309,6 +1311,17 @@
     "flownWith": "Volato con",
     "notRecorded": "Non registrato",
     "app": "App",
-    "system": "Sistema operativo"
+    "system": "Sistema operativo",
+    "scope": "Stato e valori si basano sugli ultimi {{flights}} voli con dati di stato di ciascun elemento.",
+    "status": "Stato",
+    "trend": "Tendenza",
+    "trendNote": "Differenza tipica tra celle negli ultimi {{flights}} voli, rispetto ai {{flights}} precedenti",
+    "steady": "stabile",
+    "weakestCell": "Cella più debole",
+    "warnings": "Avvisi",
+    "latestWarning": "Ultimo avviso",
+    "history": "Cronologia",
+    "findings": "Rilievi",
+    "loadFailed": "Impossibile caricare i dati di stato."
   }
 }

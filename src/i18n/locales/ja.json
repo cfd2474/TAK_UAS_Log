@@ -978,7 +978,9 @@
     "payloadMaintenance": "ペイロードのメンテナンス",
     "searchPayloads": "ペイロードを検索…",
     "noPayloadData": "ペイロードのデータがありません",
-    "limitsError": "しきい値を保存できませんでした。"
+    "limitsError": "しきい値を保存できませんでした。",
+    "controllers": "送信機",
+    "noControllers": "送信機はまだありません。飛行ログに記録されると表示されます。手動で追加することもできます。"
   },
   "pilots": {
     "pilot": "パイロット",
@@ -1308,6 +1310,17 @@
     "flownWith": "使用機材",
     "notRecorded": "記録なし",
     "app": "アプリ",
-    "system": "OS"
+    "system": "OS",
+    "scope": "状態と数値は、各機材の状態データがある直近 {{flights}} 回の飛行に基づいています。",
+    "status": "状態",
+    "trend": "傾向",
+    "trendNote": "直近 {{flights}} 回の飛行の標準的なセル電圧差と、その前の {{flights}} 回との比較",
+    "steady": "安定",
+    "weakestCell": "最弱セル",
+    "warnings": "警告",
+    "latestWarning": "最新の警告",
+    "history": "履歴",
+    "findings": "検出内容",
+    "loadFailed": "状態データを読み込めませんでした。"
   }
 }

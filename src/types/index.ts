@@ -9,11 +9,13 @@ export interface FlightTag {
   tagType: 'auto' | 'manual';
 }
 
-export type EquipmentType = 'aircraft' | 'battery' | 'payload';
+export type EquipmentType = 'aircraft' | 'battery' | 'payload' | 'controller';
+/** Equipment with maintenance limits and records. */
+export type MaintainedType = Exclude<EquipmentType, 'controller'>;
 
 export interface MaintenanceLog {
   id: string;
-  equipmentType: EquipmentType;
+  equipmentType: MaintainedType;
   serials: string[];
   maintenanceDate: string;
   resetAt: number;

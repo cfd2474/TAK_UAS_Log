@@ -24,7 +24,7 @@ import { PeriodPicker } from './PeriodPicker';
 import { FILTER_LABEL, ReportEditor } from './ReportEditor';
 import { useEquipmentRows } from './useEquipmentRows';
 
-const TYPE_NAME = { aircraft: 'equipment.aircraft', battery: 'reports.battery', payload: 'reports.payload' } as const;
+const TYPE_NAME = { aircraft: 'equipment.aircraft', battery: 'reports.battery', payload: 'reports.payload', controller: 'flightList.controller' } as const;
 const isLast = (row: ReportRow) => row.last ?? false;
 
 /** Registered pilots; loads again whenever the flights change. */

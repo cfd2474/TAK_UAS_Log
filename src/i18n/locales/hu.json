@@ -981,7 +981,9 @@
     "payloadMaintenance": "Hasznos terhek karbantartása",
     "searchPayloads": "Hasznos terhek keresése…",
     "noPayloadData": "Nincs elérhető adat hasznos teherről",
-    "limitsError": "A határértékek mentése nem sikerült."
+    "limitsError": "A határértékek mentése nem sikerült.",
+    "controllers": "Távirányítók",
+    "noControllers": "Még nincsenek távirányítók. Akkor jelennek meg itt, ha egy repülési napló megnevezi őket, vagy hozzáadhatja őket."
   },
   "pilots": {
     "pilot": "Pilóta",
@@ -1311,6 +1313,17 @@
     "flownWith": "Használt eszközök",
     "notRecorded": "Nincs rögzítve",
     "app": "Alkalmazás",
-    "system": "Operációs rendszer"
+    "system": "Operációs rendszer",
+    "scope": "Az állapot és az értékek az egyes eszközök utolsó {{flights}} állapotadatot tartalmazó repülésén alapulnak.",
+    "status": "Állapot",
+    "trend": "Trend",
+    "trendNote": "Jellemző cellaeltérés az utolsó {{flights}} repülésen, az azt megelőző {{flights}} repüléshez képest",
+    "steady": "stabil",
+    "weakestCell": "Leggyengébb cella",
+    "warnings": "Figyelmeztetések",
+    "latestWarning": "Legutóbbi figyelmeztetés",
+    "history": "Előzmények",
+    "findings": "Megállapítások",
+    "loadFailed": "Az állapotadatok betöltése nem sikerült."
   }
 }

@@ -6,7 +6,7 @@
 import { create } from 'zustand';
 import * as api from '@/lib/api';
 import { parseLimits, type MaintenanceLimits, type MaintenanceThresholds } from '@/lib/maintenance';
-import type { EquipmentType, Flight, FlightDataResponse, Pilot, PilotDetails, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats } from '@/types';
+import type { MaintainedType, Flight, FlightDataResponse, Pilot, PilotDetails, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats } from '@/types';
 import {
   normalizeSerial,
   LEGACY_DATE_LOCALE_MAP,
@@ -161,7 +161,7 @@ interface FlightState {
   maintenanceLogsStatus: 'loading' | 'ready' | 'error';
   loadMaintenanceThresholds: () => Promise<void>;
   /** Saves for everyone using the profile. Rejects when that fails. */
-  saveMaintenanceThresholds: (type: EquipmentType, thresholds: MaintenanceThresholds) => Promise<void>;
+  saveMaintenanceThresholds: (type: MaintainedType, thresholds: MaintenanceThresholds) => Promise<void>;
   addMaintenanceLog: (entry: NewMaintenanceLog) => Promise<void>;
   loadMaintenanceLogs: () => Promise<void>;
 

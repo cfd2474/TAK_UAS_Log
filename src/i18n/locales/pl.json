@@ -976,7 +976,9 @@
     "payloadMaintenance": "Konserwacja ładunków",
     "searchPayloads": "Szukaj ładunków…",
     "noPayloadData": "Brak danych o ładunkach",
-    "limitsError": "Nie udało się zapisać limitów."
+    "limitsError": "Nie udało się zapisać limitów.",
+    "controllers": "Kontrolery",
+    "noControllers": "Brak kontrolerów. Pojawią się tutaj, gdy wymieni je dziennik lotu, albo możesz je dodać."
   },
   "pilots": {
     "pilot": "Pilot",
@@ -1306,6 +1308,17 @@
     "flownWith": "Użyty sprzęt",
     "notRecorded": "Nie zapisano",
     "app": "Aplikacja",
-    "system": "System operacyjny"
+    "system": "System operacyjny",
+    "scope": "Stan i wartości opierają się na ostatnich {{flights}} lotach każdego elementu z danymi o stanie.",
+    "status": "Stan",
+    "trend": "Trend",
+    "trendNote": "Typowa różnica między ogniwami w ostatnich {{flights}} lotach w porównaniu z poprzednimi {{flights}}",
+    "steady": "bez zmian",
+    "weakestCell": "Najsłabsze ogniwo",
+    "warnings": "Ostrzeżenia",
+    "latestWarning": "Ostatnie ostrzeżenie",
+    "history": "Historia",
+    "findings": "Ustalenia",
+    "loadFailed": "Nie udało się wczytać danych o stanie."
   }
 }

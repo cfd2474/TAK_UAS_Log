@@ -4,7 +4,7 @@ import type { Equipment, EquipmentDetails, EquipmentType, NewEquipment } from '@
 import { pilotInputClass } from './PilotForm';
 
 export const TYPE_LABEL: Record<EquipmentType, string> = {
-  aircraft: 'equipment.aircraft', battery: 'equipment.batteries', payload: 'equipment.payloads',
+  aircraft: 'equipment.aircraft', battery: 'equipment.batteries', payload: 'equipment.payloads', controller: 'equipment.controllers',
 };
 
 interface EquipmentFormProps {

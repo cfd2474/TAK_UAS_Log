@@ -4,6 +4,14 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.14.0 — 2026-12-25
+
+- **Health in every flight:** cell balance of each battery with every cell, battery faults, and aircraft warnings with a DJI code. The [manual](../docs/manual.md#health) lists the limits.
+- **Flown with:** each flight shows the aircraft, controller and battery serial numbers and firmware, the controller model and the app version, when the log contains them.
+- **Health on the Equipment page:** status, trend and history of each battery and aircraft. The new Controllers tab lists model, serial number, firmware and app version.
+- Images now carry a signed statement of where they were built. [Releasing a version](../docs/releasing.md) shows how to verify it.
+- The first time you open the Equipment page after updating, health is worked out for all earlier flights. With many flights this can take a while.
+
 ## v4.13.0 — 2026-12-24
 
 - **Encrypted DJI logs now need your own DJI API key.** The key of the original project is no longer included. If you import DJI logs (`.txt`), [get a key](../README.md#how-to-obtain-your-own-dji-developer-api-key) and enter it in Settings before or after updating. Flights you already have, CSV files and device uploads as CSV are not affected.

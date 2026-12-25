@@ -978,7 +978,9 @@
     "payloadMaintenance": "Nutzlastwartung",
     "searchPayloads": "Nutzlasten suchen…",
     "noPayloadData": "Keine Nutzlastdaten verfügbar",
-    "limitsError": "Die Grenzwerte konnten nicht gespeichert werden."
+    "limitsError": "Die Grenzwerte konnten nicht gespeichert werden.",
+    "controllers": "Fernsteuerungen",
+    "noControllers": "Noch keine Fernsteuerungen. Sie erscheinen hier, wenn ein Flugprotokoll sie nennt, oder du fügst sie hinzu."
   },
   "pilots": {
     "pilot": "Pilot",
@@ -1308,6 +1310,17 @@
     "flownWith": "Geflogen mit",
     "notRecorded": "Nicht aufgezeichnet",
     "app": "App",
-    "system": "Betriebssystem"
+    "system": "Betriebssystem",
+    "scope": "Status und Werte beruhen auf den letzten {{flights}} Flügen mit Zustandsdaten.",
+    "status": "Status",
+    "trend": "Trend",
+    "trendNote": "Typischer Zellunterschied der letzten {{flights}} Flüge, verglichen mit den {{flights}} davor",
+    "steady": "stabil",
+    "weakestCell": "Schwächste Zelle",
+    "warnings": "Warnungen",
+    "latestWarning": "Letzte Warnung",
+    "history": "Verlauf",
+    "findings": "Befunde",
+    "loadFailed": "Zustandsdaten konnten nicht geladen werden."
   }
 }

@@ -972,7 +972,9 @@
     "payloadMaintenance": "Manutenção de cargas úteis",
     "searchPayloads": "Pesquisar cargas úteis…",
     "noPayloadData": "Nenhum dado de carga útil disponível",
-    "limitsError": "Não foi possível salvar os limites."
+    "limitsError": "Não foi possível salvar os limites.",
+    "controllers": "Controles remotos",
+    "noControllers": "Ainda não há controles remotos. Eles aparecem aqui quando um registro de voo os menciona, ou você pode adicioná-los."
   },
   "pilots": {
     "pilot": "Piloto",
@@ -1302,6 +1304,17 @@
     "flownWith": "Voado com",
     "notRecorded": "Não registrado",
     "app": "Aplicativo",
-    "system": "Sistema operacional"
+    "system": "Sistema operacional",
+    "scope": "O estado e os valores se baseiam nos últimos {{flights}} voos de cada item com dados de estado.",
+    "status": "Estado",
+    "trend": "Tendência",
+    "trendNote": "Diferença típica entre células nos últimos {{flights}} voos, comparada com os {{flights}} anteriores",
+    "steady": "estável",
+    "weakestCell": "Célula mais fraca",
+    "warnings": "Avisos",
+    "latestWarning": "Último aviso",
+    "history": "Histórico",
+    "findings": "Ocorrências",
+    "loadFailed": "Não foi possível carregar os dados de estado."
   }
 }

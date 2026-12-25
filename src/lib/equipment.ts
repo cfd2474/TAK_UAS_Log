@@ -28,7 +28,7 @@ export interface EquipmentRow extends EquipmentUsage {
   members: string[];
   retired: boolean;
   progress: MaintenanceProgress | null;
-  /** Null when no maintenance applies: retired, or no serial. */
+  /** Null when no maintenance applies: retired, no serial, or a controller. */
   state: MaintenanceState | null;
 }
 
@@ -78,9 +78,9 @@ export function equipmentRows(
     const own = flightsOf([item]);
     const members = type === 'battery' ? getBatteryGroupMembers(serial, pairs) : [serial];
     const group = members.map((member) => itemByKey.get(itemKey(type, member)));
-    const progress = progressSince(flightsOf(group), latestReset(resets[type], members));
     // A pair is out of use as soon as one of its batteries is.
     const retired = item.retired || group.some((member) => member?.retired);
+    const progress = type === 'controller' ? null : progressSince(flightsOf(group), latestReset(resets[type], members));
     return {
       key: itemKey(type, serial),
       type,
@@ -92,7 +92,7 @@ export function equipmentRows(
       members,
       retired,
       progress,
-      state: retired ? null : maintenanceState(progress, limits[type]),
+      state: retired || type === 'controller' || !progress ? null : maintenanceState(progress, limits[type]),
       ...usageOf(own),
     };
   });

@@ -90,6 +90,11 @@ export function Dashboard() {
     return 340;
   });
   const [isSidebarHidden, setIsSidebarHidden] = useState(() => window.innerWidth < 768 && window.location.hash === '#chat');
+  const openFlight = (flightId: number) => {
+    setActiveView('flights');
+    void useFlightStore.getState().selectFlight(flightId);
+    if (window.innerWidth < 768) setIsSidebarHidden(true);
+  };
   // Start with null, determine collapsed state after flights are loaded from DB
   const [isImporterCollapsed, setIsImporterCollapsed] = useState<boolean | null>(null);
   const [isFiltersCollapsed, setIsFiltersCollapsed] = useState(() => {
@@ -598,7 +603,7 @@ export function Dashboard() {
           </div>
         ) : activeView === 'equipment' ? (
           <div className="w-full h-full overflow-auto">
-            <EquipmentPage flights={flights} unitPrefs={unitPrefs} />
+            <EquipmentPage flights={flights} unitPrefs={unitPrefs} onOpenFlight={openFlight} />
           </div>
         ) : activeView === 'reports' ? (
           <div className="w-full h-full overflow-auto">
@@ -611,13 +616,7 @@ export function Dashboard() {
                 stats={overviewStats}
                 flights={flights}
                 unitPrefs={unitPrefs}
-                onSelectFlight={(flightId) => {
-                  setActiveView('flights');
-                  useFlightStore.getState().selectFlight(flightId);
-                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
-                    setIsSidebarHidden(true);
-                  }
-                }}
+                onSelectFlight={openFlight}
               />
             ) : (
               <div className="flex-1 flex items-center justify-center h-full">

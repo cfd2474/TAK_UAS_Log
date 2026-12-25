@@ -981,7 +981,9 @@
     "payloadMaintenance": "Payload Maintenance",
     "searchPayloads": "Search payloads…",
     "noPayloadData": "No payload data available",
-    "limitsError": "Could not save the limits."
+    "limitsError": "Could not save the limits.",
+    "controllers": "Controllers",
+    "noControllers": "No controllers yet. They appear here when a flight log names them, or you can add them."
   },
   "pilots": {
     "pilot": "Pilot",
@@ -1318,6 +1320,17 @@
     "flownWith": "Flown with",
     "notRecorded": "Not recorded",
     "app": "App",
-    "system": "Operating system"
+    "system": "Operating system",
+    "scope": "Status and figures are based on each item's latest {{flights}} flights with health data.",
+    "status": "Status",
+    "trend": "Trend",
+    "trendNote": "Typical cell difference in the latest {{flights}} flights, compared with the {{flights}} before",
+    "steady": "steady",
+    "weakestCell": "Weakest cell",
+    "warnings": "Warnings",
+    "latestWarning": "Latest warning",
+    "history": "History",
+    "findings": "Findings",
+    "loadFailed": "Could not load the health data."
   }
 }

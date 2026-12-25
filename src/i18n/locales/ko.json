@@ -978,7 +978,9 @@
     "payloadMaintenance": "페이로드 정비",
     "searchPayloads": "페이로드 검색…",
     "noPayloadData": "페이로드 데이터가 없습니다",
-    "limitsError": "한계값을 저장할 수 없습니다."
+    "limitsError": "한계값을 저장할 수 없습니다.",
+    "controllers": "조종기",
+    "noControllers": "아직 조종기가 없습니다. 비행 로그에 기록되면 여기에 표시되며, 직접 추가할 수도 있습니다."
   },
   "pilots": {
     "pilot": "조종사",
@@ -1308,6 +1310,17 @@
     "flownWith": "사용 장비",
     "notRecorded": "기록되지 않음",
     "app": "앱",
-    "system": "운영 체제"
+    "system": "운영 체제",
+    "scope": "상태와 수치는 각 장비의 상태 데이터가 있는 최근 {{flights}}회 비행을 기준으로 합니다.",
+    "status": "상태",
+    "trend": "추세",
+    "trendNote": "최근 {{flights}}회 비행의 일반적인 셀 전압 차이를 그 이전 {{flights}}회와 비교",
+    "steady": "안정",
+    "weakestCell": "가장 약한 셀",
+    "warnings": "경고",
+    "latestWarning": "최근 경고",
+    "history": "기록",
+    "findings": "발견 사항",
+    "loadFailed": "상태 데이터를 불러올 수 없습니다."
   }
 }

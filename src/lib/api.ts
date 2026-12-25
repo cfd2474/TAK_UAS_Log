@@ -368,7 +368,7 @@ export async function logSyncEvent(
 }
 
 // ============================================================================
-// Equipment (aircraft, batteries and payloads)
+// Equipment (aircraft, batteries, payloads and controllers)
 // ============================================================================
 
 const equipmentPath = (type: EquipmentType, serial: string) => `/equipment/${type}/${encodeURIComponent(serial)}`;
@@ -390,6 +390,11 @@ export async function updateEquipment(type: EquipmentType, serial: string, detai
 /** Battery and aircraft health in one flight, with every battery cell. */
 export async function getFlightHealth(flightId: number, signal?: AbortSignal): Promise<FlightHealth> {
   return fetchJson<FlightHealth>(`/flight_health?flight_id=${flightId}`, { signal });
+}
+
+/** Health of the equipment in every flight, newest first, without the single cells. */
+export async function getEquipmentHealth(): Promise<FlightHealth[]> {
+  return fetchJson<FlightHealth[]>('/equipment_health');
 }
 
 /** Remove an item that has no flights. */

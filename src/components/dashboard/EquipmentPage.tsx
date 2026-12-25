@@ -3,14 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/ui/Dialog';
 import { SortableTable, type TableColumn, type TableSort } from '@/components/ui/SortableTable';
 import * as api from '@/lib/api';
+import { latestApp, latestFirmware } from '@/lib/equipmentHealth';
 import { equipmentAgencies, type EquipmentRow, type NamedEquipmentRow } from '@/lib/equipment';
 import type { MaintenanceState } from '@/lib/maintenance';
 import { formatDateDisplay, formatDistance, formatDuration, resolveThemeMode, type UnitPreferences } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
 import type { EquipmentType, Flight, NewEquipment } from '@/types';
 import { EquipmentForm, TYPE_LABEL } from './EquipmentForm';
+import { EquipmentHealthSection } from './EquipmentHealthSection';
 import type { MaintainedRow } from './MaintenancePanel';
 import { MaintenanceSection } from './MaintenanceSection';
+import { useEquipmentHealth } from './useEquipmentHealth';
 import { useEquipmentRows } from './useEquipmentRows';
 
 const URGENCY: Record<MaintenanceState, number> = { ok: 0, soon: 1, due: 2 };
@@ -21,13 +24,20 @@ const STATE_STYLE: Record<MaintenanceState, string> = {
 };
 const EMPTY_TEXT: Record<EquipmentType, string> = {
   aircraft: 'equipment.noAircraft', battery: 'equipment.noBatteries', payload: 'equipment.noPayloads',
+  controller: 'equipment.noControllers',
 };
 const MOST_FLOWN: TableSort = { key: 'time', descending: true };
 const isRetired = (row: EquipmentRow) => row.retired;
 const isMaintained = (row: NamedEquipmentRow): row is MaintainedRow & NamedEquipmentRow => row.progress !== null && !row.retired;
 
-/** The profile's aircraft, batteries and payloads, and their maintenance. Uses all flights, whatever the sidebar filters. */
-export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitPrefs: UnitPreferences }) {
+interface EquipmentPageProps {
+  flights: Flight[];
+  unitPrefs: UnitPreferences;
+  onOpenFlight: (flightId: number) => void;
+}
+
+/** The profile's equipment, its health and its maintenance. Uses all flights, whatever the sidebar filters. */
+export function EquipmentPage({ flights, unitPrefs, onOpenFlight }: EquipmentPageProps) {
   const { t } = useTranslation();
   const locale = useFlightStore((state) => state.locale);
   const dateLocale = useFlightStore((state) => state.dateLocale);
@@ -37,6 +47,7 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
   const thresholds = useFlightStore((state) => state.maintenanceThresholds);
   const isLight = resolveThemeMode(useFlightStore((state) => state.themeMode)) === 'light';
   const { rows, items, failed, reload, pairs, componentLabel } = useEquipmentRows(flights);
+  const { health, failed: healthFailed, reload: reloadHealth } = useEquipmentHealth(flights);
   const [tab, setTab] = useState<EquipmentType>('aircraft');
   const [sort, setSort] = useState<TableSort>(MOST_FLOWN);
   const [editing, setEditing] = useState<NamedEquipmentRow | 'new' | null>(null);
@@ -74,6 +85,10 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
     ),
   };
   const modelColumn: TableColumn<NamedEquipmentRow> = { key: 'model', label: t('equipment.model'), text: true, value: (row) => row.model || null };
+  const firmwareColumn: TableColumn<NamedEquipmentRow> = {
+    key: 'firmware', label: t('flightDetails.firmware'), text: true,
+    value: (row) => (health && row.item ? latestFirmware(health, row.type, row.item.serial) : null),
+  };
   const sharedColumns: TableColumn<NamedEquipmentRow>[] = [
     {
       key: 'serial', label: t('equipment.serial'), text: true, value: (row) => row.item?.serial ?? null,
@@ -94,32 +109,42 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
       key: 'last', label: t('pilots.lastFlight'), value: (row) => row.lastFlight,
       render: (row) => (row.lastFlight === null ? '—' : formatDateDisplay(new Date(row.lastFlight), dateLocale, appLanguage)),
     },
-    {
-      key: 'maintenance', label: t('overview.maintenance'), value: (row) => (row.state ? URGENCY[row.state] : null),
-      render: (row) => {
-        if (row.retired) return t('equipment.retired');
-        if (!row.state || !row.progress) return '—';
-        const limits = thresholds[row.type];
-        return (
-          <span
-            className={`px-1.5 py-0.5 rounded font-medium ${STATE_STYLE[row.state]}`}
-            title={`${row.progress.flights}/${limits.flights} · ${row.progress.airtime.toFixed(1)}/${limits.airtime} h`}
-          >
-            {t(`equipment.${row.state}`)}
-          </span>
-        );
-      },
-    },
   ];
+  const maintenanceColumn: TableColumn<NamedEquipmentRow> = {
+    key: 'maintenance', label: t('overview.maintenance'), value: (row) => (row.state ? URGENCY[row.state] : null),
+    render: (row) => {
+      if (row.retired) return t('equipment.retired');
+      if (!row.state || !isMaintained(row)) return '—';
+      const limits = thresholds[row.type];
+      return (
+        <span
+          className={`px-1.5 py-0.5 rounded font-medium ${STATE_STYLE[row.state]}`}
+          title={`${row.progress.flights}/${limits.flights} · ${row.progress.airtime.toFixed(1)}/${limits.airtime} h`}
+        >
+          {t(`equipment.${row.state}`)}
+        </span>
+      );
+    },
+  };
   const ownColumns: Record<EquipmentType, TableColumn<NamedEquipmentRow>[]> = {
-    aircraft: [modelColumn],
-    battery: [modelColumn, { key: 'cycles', label: t('equipment.cycles'), value: (row) => row.cycles }],
+    aircraft: [modelColumn, firmwareColumn],
+    battery: [modelColumn, { key: 'cycles', label: t('equipment.cycles'), value: (row) => row.cycles }, firmwareColumn],
     payload: [
       { key: 'part', label: t('equipment.type'), text: true, value: (row) => componentLabel(row.item?.component) || null },
       modelColumn,
     ],
+    controller: [
+      modelColumn,
+      firmwareColumn,
+      {
+        key: 'app', label: t('health.app'), text: true,
+        value: (row) => (health && row.item ? latestApp(health, row.item.serial) : null),
+      },
+    ],
   };
-  const columns = [nameColumn, ...ownColumns[tab], ...sharedColumns, ...usageColumns];
+  const columns = [
+    nameColumn, ...ownColumns[tab], ...sharedColumns, ...usageColumns, ...(tab === 'controller' ? [] : [maintenanceColumn]),
+  ];
   const shown = rows.filter((row) => row.type === tab);
 
   return (
@@ -160,6 +185,10 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
           <SortableTable label={t(TYPE_LABEL[tab])} columns={columns} rows={shown} rowKey={(row) => row.key} sort={sort} onSort={setSort} isInactive={isRetired} />
         ) : items && <p className="text-sm text-gray-400">{t(EMPTY_TEXT[tab])}</p>}
       </div>
+      <EquipmentHealthSection
+        rows={rows} health={health} failed={healthFailed} onRetry={() => void reloadHealth()}
+        flights={flights} onOpenFlight={onOpenFlight}
+      />
       <MaintenanceSection rows={maintained} pairs={pairs} isLight={isLight} />
       {editing && (
         <Dialog title={t(editing === 'new' ? 'equipment.add' : 'equipment.edit')} onClose={() => setEditing(null)}>

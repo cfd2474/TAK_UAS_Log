@@ -979,7 +979,9 @@
     "payloadMaintenance": "Entretien des charges utiles",
     "searchPayloads": "Rechercher des charges utiles…",
     "noPayloadData": "Aucune donnée de charge utile",
-    "limitsError": "Impossible d'enregistrer les limites."
+    "limitsError": "Impossible d'enregistrer les limites.",
+    "controllers": "Radiocommandes",
+    "noControllers": "Aucune radiocommande pour l'instant. Elles apparaissent ici lorsqu'un journal de vol les mentionne, ou vous pouvez les ajouter."
   },
   "pilots": {
     "pilot": "Pilote",
@@ -1309,6 +1311,17 @@
     "flownWith": "Matériel utilisé",
     "notRecorded": "Non enregistré",
     "app": "Application",
-    "system": "Système d'exploitation"
+    "system": "Système d'exploitation",
+    "scope": "L'état et les valeurs reposent sur les {{flights}} derniers vols de chaque équipement avec des données d'état.",
+    "status": "État",
+    "trend": "Tendance",
+    "trendNote": "Écart typique entre cellules sur les {{flights}} derniers vols, comparé aux {{flights}} précédents",
+    "steady": "stable",
+    "weakestCell": "Cellule la plus faible",
+    "warnings": "Avertissements",
+    "latestWarning": "Dernier avertissement",
+    "history": "Historique",
+    "findings": "Constats",
+    "loadFailed": "Impossible de charger les données d'état."
   }
 }
