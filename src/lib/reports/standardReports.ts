@@ -1,0 +1,57 @@
+import type { ReportColumn, ReportDefinition } from './definition';
+
+export interface StandardReport extends ReportDefinition {
+  /** Translation key of the name. */
+  title: string;
+}
+
+const USAGE: ReportColumn[] = ['flights', 'flightTime', 'average', 'distance'];
+const TOTALS: ReportColumn[] = [...USAGE, 'longest', 'maxAltitude', 'pilotCount', 'aircraftCount'];
+const LAST_12_MONTHS = { preset: 'last12Months' } as const;
+const MOST_FLOWN = { key: 'flightTime', descending: true } as const;
+
+/** The reports everyone has. They cannot be changed or deleted. */
+export const STANDARD_REPORTS: StandardReport[] = [
+  {
+    id: 'monthly', title: 'reports.monthly', grouping: 'month', period: LAST_12_MONTHS,
+    columns: ['month', ...TOTALS], sort: { key: 'month', descending: false },
+  },
+  {
+    id: 'annual', title: 'reports.annual', grouping: 'year', period: { preset: 'all' },
+    columns: ['year', ...TOTALS], sort: { key: 'year', descending: false },
+  },
+  {
+    id: 'aircraft', title: 'reports.byAircraft', grouping: 'aircraft', period: LAST_12_MONTHS,
+    columns: ['name', 'model', 'serial', 'agency', ...USAGE, 'pilotCount', 'lastFlight'], sort: MOST_FLOWN,
+  },
+  {
+    id: 'pilot', title: 'reports.byPilot', grouping: 'pilot', period: LAST_12_MONTHS,
+    columns: ['pilot', 'pilotId', 'agency', ...USAGE, 'aircraftCount', 'lastFlight'], sort: MOST_FLOWN,
+  },
+  {
+    id: 'agency', title: 'reports.byAgency', grouping: 'agency', period: LAST_12_MONTHS,
+    columns: ['agency', 'pilotCount', ...USAGE, 'aircraftCount', 'lastFlight'], sort: MOST_FLOWN,
+  },
+  {
+    id: 'battery', title: 'reports.byBattery', grouping: 'battery', period: LAST_12_MONTHS,
+    columns: ['name', 'serial', 'agency', 'cycles', ...USAGE, 'lastFlight'], sort: MOST_FLOWN,
+  },
+  {
+    id: 'payload', title: 'reports.byPayload', grouping: 'payload', period: LAST_12_MONTHS,
+    columns: ['name', 'type', 'serial', 'agency', ...USAGE, 'lastFlight'], sort: MOST_FLOWN,
+  },
+  {
+    id: 'flights', title: 'reports.flightLog', grouping: 'flight', period: { preset: 'thisMonth' },
+    columns: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'flightTime', 'distance', 'maxAltitude'],
+    sort: { key: 'start', descending: true },
+  },
+  {
+    id: 'maintenance', title: 'reports.maintenanceDone', grouping: 'maintenance', period: LAST_12_MONTHS,
+    columns: ['date', 'type', 'name', 'serial', 'agency', 'comment'], sort: { key: 'date', descending: true },
+  },
+  {
+    id: 'maintenanceStatus', title: 'reports.maintenanceStatus', grouping: 'maintenanceStatus', period: { preset: 'all' },
+    columns: ['type', 'name', 'serial', 'agency', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],
+    sort: { key: 'status', descending: true },
+  },
+];

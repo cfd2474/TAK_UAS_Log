@@ -813,6 +813,19 @@ View per-minute charge usage over time:
 - Mark equipment as retired when it is no longer used. It moves to the bottom of the list and no longer needs maintenance. In the rest of the app its name shows `[X]`.
 - Only equipment without flights can be deleted.
 
+### Reports page
+
+**Reports**, next to Equipment, has ready-made reports: monthly and annual stats, by aircraft, pilot, agency, battery and payload, a flight log, maintenance done and maintenance status.
+
+- Choose a report, then a **Period**: a preset, or **Custom** with a first and last day. Reports count all flights in the period, whatever the sidebar filters.
+- A flight belongs to the day it was where it took off. Flights without a date are only included in **All time**.
+- Select a column title to sort. Exports use the same order.
+- **Download CSV** gives plain numbers, with the unit in the column title and time in hours. The total is left out so a spreadsheet can add up the column.
+- **Print / PDF** opens the browser's print window, where you can also save the report as a PDF.
+- A flight with two batteries or payloads is listed under each of them, but counted once in the total.
+- Pilots and equipment without flights in the period are listed with zeros. Retired equipment is left out unless it flew.
+- With **Hide serial numbers** on, exports hide them too.
+
 ### Maintenance Tracking
 
 Set up maintenance reminders for batteries, aircraft and payloads.

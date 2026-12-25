@@ -1,3 +1,4 @@
+import { csvTextCell } from '@/lib/exportUtils';
 import { agencyFilterKey, agencyKey, pilotFilterKey } from '@/lib/pilots';
 import { normalizeSerial, type UnitPreferences } from '@/lib/utils';
 import type { Flight, Pilot } from '@/types';
@@ -66,12 +67,6 @@ export interface SummaryLabels {
   noPilot: string; noAgency: string;
 }
 
-/** Quote for CSV. Names can come from uploads, so do not let a spreadsheet run them as formulas. */
-function textCell(value: string): string {
-  const safe = /^[=+\-@\t]/.test(value) ? `'${value}` : value;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
 export function buildSummaryCsv(
   rows: SummaryRow[],
   grouping: SummaryGrouping,
@@ -89,13 +84,13 @@ export function buildSummaryCsv(
     const { pilot } = row;
     const agency = pilot ? pilot.agency || labels.noAgency : labels.noPilot;
     const who = byPilot
-      ? [textCell(pilot ? pilot.name : labels.noPilot), textCell(pilot?.pilotId ?? ''), textCell(pilot?.agency ?? '')]
-      : [textCell(agency), row.pilotCount];
+      ? [csvTextCell(pilot ? pilot.name : labels.noPilot), csvTextCell(pilot?.pilotId ?? ''), csvTextCell(pilot?.agency ?? '')]
+      : [csvTextCell(agency), row.pilotCount];
     return [
       ...who, row.flights, (row.durationSecs / 3600).toFixed(2),
       (row.distanceM / (imperial ? 1609.344 : 1000)).toFixed(2), row.aircraftCount,
       row.lastFlight === null ? '' : new Date(row.lastFlight).toISOString(),
     ].join(',');
   });
-  return [headers.map(textCell).join(','), ...lines].join('\r\n') + '\r\n';
+  return [headers.map(csvTextCell).join(','), ...lines].join('\r\n') + '\r\n';
 }

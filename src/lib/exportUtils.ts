@@ -16,6 +16,12 @@ export function escapeCsv(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
+/** Quote text for CSV. Names can come from uploads, so do not let a spreadsheet run them as formulas. */
+export function csvTextCell(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export interface BatteryFlightSummary {
   flightId: number;
   batterySerial: string;

@@ -5,7 +5,7 @@
 <H1 align="center"> TAK UAS Log </H1>
 
 > [!NOTE]
-> **TAK UAS Log is a modified version of [Open DroneLog](https://github.com/arpanghosh8453/open-dronelog) by Arpan Ghosh**, changed since December 2026 and under the same [AGPL-3.0 license](LICENSE). It adds pilots and agencies, an equipment and maintenance page, and automatic log uploads from a flight controller app. The source of this version is at [cfd2474/open-dronelog](https://github.com/cfd2474/open-dronelog).
+> **TAK UAS Log is a modified version of [Open DroneLog](https://github.com/arpanghosh8453/open-dronelog) by Arpan Ghosh**, changed since December 2026 and under the same [AGPL-3.0 license](LICENSE). It adds pilots and agencies, an equipment and maintenance page, reports, and automatic log uploads from a flight controller app. The source of this version is at [cfd2474/open-dronelog](https://github.com/cfd2474/open-dronelog).
 >
 > There are no ready-made downloads of this version yet. [Build the server from source](#setup-and-installation) with Docker. The desktop and mobile apps of the original project are not part of this version.
 
@@ -79,6 +79,7 @@
 - **Overview Dashboard**: Aggregate stats, activity heatmap, pie charts by drone/battery/duration, time-of-day radial chart, cluster map with optional heatmap layer, and top-flight highlights.
 - **Battery Health**: Per-battery health bars with cycle count tracking, serial renaming, per-minute usage history with zoom, and battery capacity history chart with multi-select battery dropdown showing full-charge capacity trends over time.
 - **Equipment**: One page with all aircraft, batteries and payloads, their agency and use, and whether maintenance is due.
+- **Reports**: Monthly and annual stats, use by aircraft, pilot, agency, battery and payload, a flight log and maintenance reports, for any period. Export as CSV, print or save as PDF.
 - **Maintenance Tracking**: Configurable thresholds with color-coded progress bars and date-based maintenance recording.
 - **Exports**: CSV, JSON, GPX, KML, and Summary CSV export. FlyCard generator for shareable 1080x1080 social media images.
 - **HTML Report**: Generate a configurable, print-ready flight regulation report (A4 layout) with selectable field groups, weather data, and day-by-day grouping. Can be printed as PDF via Ctrl+P. Pilot name and field preferences can be customized and will persist across sessions.

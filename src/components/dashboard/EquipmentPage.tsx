@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/ui/Dialog';
-import { SortableTable, type TableColumn } from '@/components/ui/SortableTable';
+import { SortableTable, type TableColumn, type TableSort } from '@/components/ui/SortableTable';
 import * as api from '@/lib/api';
-import { useBatteryPairIndex } from '@/lib/batteryPairs';
-import { equipmentAgencies, equipmentRows, type EquipmentRow } from '@/lib/equipment';
-import { latestResets, type MaintenanceState } from '@/lib/maintenance';
+import { equipmentAgencies, type EquipmentRow, type NamedEquipmentRow } from '@/lib/equipment';
+import type { MaintenanceState } from '@/lib/maintenance';
 import { formatDateDisplay, formatDistance, formatDuration, resolveThemeMode, type UnitPreferences } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
-import type { Equipment, EquipmentType, Flight, NewEquipment } from '@/types';
+import type { EquipmentType, Flight, NewEquipment } from '@/types';
 import { EquipmentForm, TYPE_LABEL } from './EquipmentForm';
 import type { MaintainedRow } from './MaintenancePanel';
 import { MaintenanceSection } from './MaintenanceSection';
-
-type NamedRow = EquipmentRow & { name: string };
+import { useEquipmentRows } from './useEquipmentRows';
 
 const URGENCY: Record<MaintenanceState, number> = { ok: 0, soon: 1, due: 2 };
 const STATE_STYLE: Record<MaintenanceState, string> = {
@@ -24,25 +22,9 @@ const STATE_STYLE: Record<MaintenanceState, string> = {
 const EMPTY_TEXT: Record<EquipmentType, string> = {
   aircraft: 'equipment.noAircraft', battery: 'equipment.noBatteries', payload: 'equipment.noPayloads',
 };
+const MOST_FLOWN: TableSort = { key: 'time', descending: true };
 const isRetired = (row: EquipmentRow) => row.retired;
-const isMaintained = (row: NamedRow): row is MaintainedRow & NamedRow => row.progress !== null && !row.retired;
-
-/** The profile's equipment list; reloads whenever the flights change. */
-function useEquipment(flights: Flight[]) {
-  const [items, setItems] = useState<Equipment[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const reload = useCallback(async () => {
-    try {
-      setItems(await api.listEquipment());
-      setFailed(false);
-    } catch (error) {
-      console.warn('Failed to load equipment:', error);
-      setFailed(true);
-    }
-  }, []);
-  useEffect(() => { void reload(); }, [reload, flights]);
-  return { items, failed, reload };
-}
+const isMaintained = (row: NamedEquipmentRow): row is MaintainedRow & NamedEquipmentRow => row.progress !== null && !row.retired;
 
 /** The profile's aircraft, batteries and payloads, and their maintenance. Uses all flights, whatever the sidebar filters. */
 export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitPrefs: UnitPreferences }) {
@@ -50,35 +32,15 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
   const locale = useFlightStore((state) => state.locale);
   const dateLocale = useFlightStore((state) => state.dateLocale);
   const appLanguage = useFlightStore((state) => state.appLanguage);
-  const hideSerialNumbers = useFlightStore((state) => state.hideSerialNumbers);
   const getDisplaySerial = useFlightStore((state) => state.getDisplaySerial);
   const loadEquipmentNames = useFlightStore((state) => state.loadEquipmentNames);
   const thresholds = useFlightStore((state) => state.maintenanceThresholds);
-  const legacyResets = useFlightStore((state) => state.legacyMaintenanceResets);
-  const logs = useFlightStore((state) => state.maintenanceLogs);
   const isLight = resolveThemeMode(useFlightStore((state) => state.themeMode)) === 'light';
-  const pairs = useBatteryPairIndex();
-  const { items, failed, reload } = useEquipment(flights);
+  const { rows, items, failed, reload, pairs, componentLabel } = useEquipmentRows(flights);
   const [tab, setTab] = useState<EquipmentType>('aircraft');
-  const [editing, setEditing] = useState<NamedRow | 'new' | null>(null);
+  const [sort, setSort] = useState<TableSort>(MOST_FLOWN);
+  const [editing, setEditing] = useState<NamedEquipmentRow | 'new' | null>(null);
 
-  const componentLabel = useCallback((component: string | null | undefined) => {
-    if (!component) return '';
-    if (component === 'camera' || component === 'gimbal') return t(`equipment.${component}`);
-    return component.toUpperCase();
-  }, [t]);
-  const resets = useMemo(() => latestResets(legacyResets, logs), [legacyResets, logs]);
-  const rows = useMemo<NamedRow[]>(() => {
-    const serialOf = (row: EquipmentRow) => (row.item ? getDisplaySerial(row.item.serial) : '');
-    const fallback: Record<EquipmentType, (row: EquipmentRow) => string> = {
-      aircraft: (row) => row.aircraftName || row.model || serialOf(row),
-      battery: serialOf,
-      payload: (row) => row.model || componentLabel(row.item?.component) || serialOf(row),
-    };
-    return equipmentRows(items ?? [], flights, resets, thresholds, pairs)
-      .map((row) => ({ ...row, name: row.item?.name || fallback[row.type](row) || '—' }));
-  // getDisplaySerial reads hideSerialNumbers.
-  }, [items, flights, resets, thresholds, pairs, getDisplaySerial, hideSerialNumbers, componentLabel]);
   const maintained = useMemo(() => rows.filter(isMaintained), [rows]);
 
   const refresh = async () => {
@@ -98,7 +60,7 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
     await refresh();
   };
 
-  const nameColumn: TableColumn<NamedRow> = {
+  const nameColumn: TableColumn<NamedEquipmentRow> = {
     key: 'name', label: t('equipment.name'), text: true, value: (row) => row.name,
     render: (row) => (
       <span className="inline-flex items-center gap-2" title={row.item?.notes || undefined}>
@@ -111,8 +73,8 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
       </span>
     ),
   };
-  const modelColumn: TableColumn<NamedRow> = { key: 'model', label: t('equipment.model'), text: true, value: (row) => row.model || null };
-  const sharedColumns: TableColumn<NamedRow>[] = [
+  const modelColumn: TableColumn<NamedEquipmentRow> = { key: 'model', label: t('equipment.model'), text: true, value: (row) => row.model || null };
+  const sharedColumns: TableColumn<NamedEquipmentRow>[] = [
     {
       key: 'serial', label: t('equipment.serial'), text: true, value: (row) => row.item?.serial ?? null,
       render: (row) => (row.item ? getDisplaySerial(row.item.serial) : '—'),
@@ -124,7 +86,7 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
         : row.agency || '—'),
     },
   ];
-  const usageColumns: TableColumn<NamedRow>[] = [
+  const usageColumns: TableColumn<NamedEquipmentRow>[] = [
     { key: 'flights', label: t('pilots.flights'), value: (row) => row.flights, render: (row) => row.flights.toLocaleString(locale) },
     { key: 'time', label: t('pilots.flightTime'), value: (row) => row.durationSecs, render: (row) => formatDuration(row.durationSecs) },
     { key: 'distance', label: t('pilots.distance'), value: (row) => row.distanceM, render: (row) => formatDistance(row.distanceM, unitPrefs.distance, locale) },
@@ -149,7 +111,7 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
       },
     },
   ];
-  const ownColumns: Record<EquipmentType, TableColumn<NamedRow>[]> = {
+  const ownColumns: Record<EquipmentType, TableColumn<NamedEquipmentRow>[]> = {
     aircraft: [modelColumn],
     battery: [modelColumn, { key: 'cycles', label: t('equipment.cycles'), value: (row) => row.cycles }],
     payload: [
@@ -173,7 +135,7 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
                 key={type}
                 type="button"
                 aria-pressed={tab === type}
-                onClick={() => setTab(type)}
+                onClick={() => { setTab(type); setSort(MOST_FLOWN); }}
                 className={`px-2 py-1 text-xs rounded border transition-colors ${tab === type
                   ? 'border-drone-primary bg-drone-primary/20 text-white'
                   : 'border-gray-600 text-gray-300 hover:text-white'}`}
@@ -195,7 +157,7 @@ export function EquipmentPage({ flights, unitPrefs }: { flights: Flight[]; unitP
           </p>
         )}
         {shown.length > 0 ? (
-          <SortableTable key={tab} label={t(TYPE_LABEL[tab])} columns={columns} rows={shown} rowKey={(row) => row.key} initialSort="time" isInactive={isRetired} />
+          <SortableTable label={t(TYPE_LABEL[tab])} columns={columns} rows={shown} rowKey={(row) => row.key} sort={sort} onSort={setSort} isInactive={isRetired} />
         ) : items && <p className="text-sm text-gray-400">{t(EMPTY_TEXT[tab])}</p>}
       </div>
       <MaintenanceSection rows={maintained} pairs={pairs} isLight={isLight} />

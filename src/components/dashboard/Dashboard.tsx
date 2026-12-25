@@ -18,6 +18,7 @@ import { FlightMap } from '@/components/map/FlightMap';
 import { FlightMessagesModal } from './FlightMessagesModal';
 import { Overview } from './Overview';
 import { EquipmentPage } from './EquipmentPage';
+import { ReportsPage } from './ReportsPage';
 import { ProfileSelector } from './ProfileSelector';
 import { SOURCE_CODE_URL } from '@/lib/links';
 import { getDetailSamples } from '@/lib/flightDetailSamples';
@@ -44,7 +45,7 @@ export function Dashboard() {
   const [showMessagesModal, setShowMessagesModal] = useState(false);
   const flightScrollRef = useRef<HTMLDivElement>(null);
   const chatEnabled = useFlightStore((state) => state.chatEnabled);
-  const [selectedView, setActiveView] = useState<'flights' | 'overview' | 'equipment' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
+  const [selectedView, setActiveView] = useState<'flights' | 'overview' | 'equipment' | 'reports' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
   const activeView = selectedView === 'chat' && !chatEnabled ? 'overview' : selectedView;
   const activeChatProfile = useFlightStore(state => state.activeProfile);
   const [environment, setEnvironment] = useState<{ flightId: number; profile: string; rows: DetailSample[] | null }>();
@@ -383,6 +384,13 @@ export function Dashboard() {
               >
                 {t('equipment.title')}
               </button>
+              <button
+                onClick={() => { setActiveView('reports'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
+                className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'reports' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
+                aria-pressed={activeView === 'reports'}
+              >
+                {t('reports.title')}
+              </button>
               {chatEnabled && <button
                 onClick={() => { setActiveView('chat'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
                 className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'chat' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
@@ -596,6 +604,10 @@ export function Dashboard() {
         ) : activeView === 'equipment' ? (
           <div className="w-full h-full overflow-auto">
             <EquipmentPage flights={flights} unitPrefs={unitPrefs} />
+          </div>
+        ) : activeView === 'reports' ? (
+          <div className="w-full h-full overflow-auto">
+            <ReportsPage flights={flights} unitPrefs={unitPrefs} />
           </div>
         ) : activeView === 'overview' ? (
           <div className="w-full h-full overflow-auto">

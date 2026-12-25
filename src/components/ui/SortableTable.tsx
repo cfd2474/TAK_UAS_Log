@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 export interface TableColumn<T> {
   key: string;
@@ -11,31 +11,39 @@ export interface TableColumn<T> {
   text?: boolean;
 }
 
+export interface TableSort {
+  key: string;
+  descending: boolean;
+}
+
 interface SortableTableProps<T> {
   label: string;
   columns: TableColumn<T>[];
   rows: T[];
   rowKey: (row: T) => string;
-  initialSort: string;
+  sort: TableSort;
+  onSort: (sort: TableSort) => void;
+  /** Cells of a last row that sorting does not move, one per column. */
+  footer?: ReactNode[];
   /** Rows shown greyed and below all others. */
   isInactive?: (row: T) => boolean;
 }
 
-export function SortableTable<T>({ label, columns, rows, rowKey, initialSort, isInactive }: SortableTableProps<T>) {
-  const [sort, setSort] = useState(() => ({
-    key: initialSort, descending: !columns.find((column) => column.key === initialSort)?.text,
-  }));
-  const sorted = useMemo(() => {
-    const column = columns.find(({ key }) => key === sort.key) ?? columns[0];
-    return [...rows].sort((a, b) => {
-      const inactive = Number(isInactive?.(a) ?? false) - Number(isInactive?.(b) ?? false);
-      if (inactive) return inactive;
-      const [x, y] = [column.value(a), column.value(b)];
-      if (x === null || y === null) return Number(x === null) - Number(y === null);
-      const order = typeof x === 'string' ? x.localeCompare(String(y)) : x - Number(y);
-      return sort.descending ? -order : order;
-    });
-  }, [columns, rows, sort, isInactive]);
+/** The rows in the order the table shows them, for exports of the same table. */
+export function sortRows<T>(columns: TableColumn<T>[], rows: T[], sort: TableSort, isInactive?: (row: T) => boolean): T[] {
+  const column = columns.find(({ key }) => key === sort.key) ?? columns[0];
+  return [...rows].sort((a, b) => {
+    const inactive = Number(isInactive?.(a) ?? false) - Number(isInactive?.(b) ?? false);
+    if (inactive) return inactive;
+    const [x, y] = [column.value(a), column.value(b)];
+    if (x === null || y === null) return Number(x === null) - Number(y === null);
+    const order = typeof x === 'string' ? x.localeCompare(String(y)) : x - Number(y);
+    return sort.descending ? -order : order;
+  });
+}
+
+export function SortableTable<T>({ label, columns, rows, rowKey, sort, onSort, isInactive, footer }: SortableTableProps<T>) {
+  const sorted = useMemo(() => sortRows(columns, rows, sort, isInactive), [columns, rows, sort, isInactive]);
 
   return (
     <div className="overflow-auto max-h-[60vh]">
@@ -54,7 +62,7 @@ export function SortableTable<T>({ label, columns, rows, rowKey, initialSort, is
                   <button
                     type="button"
                     className="hover:text-white"
-                    onClick={() => setSort({ key: column.key, descending: active ? !sort.descending : !column.text })}
+                    onClick={() => onSort({ key: column.key, descending: active ? !sort.descending : !column.text })}
                   >
                     {column.label}{active ? (sort.descending ? ' ↓' : ' ↑') : ''}
                   </button>
@@ -74,6 +82,15 @@ export function SortableTable<T>({ label, columns, rows, rowKey, initialSort, is
             </tr>
           ))}
         </tbody>
+        {footer && (
+          <tfoot>
+            <tr className="font-semibold text-white">
+              {columns.map((column, index) => (
+                <td key={column.key} className={`py-1.5 px-2 whitespace-nowrap ${column.text ? 'text-left' : 'text-right'}`}>{footer[index]}</td>
+              ))}
+            </tr>
+          </tfoot>
+        )}
       </table>
     </div>
   );

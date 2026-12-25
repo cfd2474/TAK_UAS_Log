@@ -32,6 +32,9 @@ export interface EquipmentRow extends EquipmentUsage {
   state: MaintenanceState | null;
 }
 
+/** `name` is its own name, or else the best the logs offer. */
+export type NamedEquipmentRow = EquipmentRow & { name: string };
+
 function usageOf(flights: Flight[]): EquipmentUsage {
   const starts = flights
     .map((flight) => (flight.startTime ? new Date(flight.startTime).getTime() : NaN))
