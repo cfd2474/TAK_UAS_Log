@@ -1176,4 +1176,4 @@ When a dropdown is open:
 
 ---
 
-**For more information, visit the [GitHub repository](https://github.com/cfd2474/open-dronelog) or check the README for technical details.**
+**For more information, visit the [GitHub repository](https://github.com/cfd2474/TAK_UAS_Log) or check the README for technical details.**

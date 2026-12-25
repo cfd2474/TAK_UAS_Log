@@ -5,7 +5,7 @@
 <H1 align="center"> TAK UAS Log </H1>
 
 > [!NOTE]
-> **TAK UAS Log is a modified version of [Open DroneLog](https://github.com/arpanghosh8453/open-dronelog) by Arpan Ghosh**, changed since December 2026 and under the same [AGPL-3.0 license](LICENSE). It adds pilots and agencies, an equipment and maintenance page, reports, and automatic log uploads from a flight controller app. The source of this version is at [cfd2474/open-dronelog](https://github.com/cfd2474/open-dronelog).
+> **TAK UAS Log is a modified version of [Open DroneLog](https://github.com/arpanghosh8453/open-dronelog) by Arpan Ghosh**, changed since December 2026 and under the same [AGPL-3.0 license](LICENSE). It adds pilots and agencies, an equipment and maintenance page, reports, and automatic log uploads from a flight controller app. The source of this version is at [cfd2474/open-dronelog](https://github.com/cfd2474/TAK_UAS_Log).
 >
 > [Install the server](#docker-deployment-self-hosted-web) with Docker. The desktop and mobile apps of the original project are not part of this version.
 
@@ -183,8 +183,8 @@ The app is a self-hosted web application in one Docker container: an Axum REST b
 You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose, and Git.
 
 ```bash
-git clone -c core.autocrlf=input https://github.com/cfd2474/open-dronelog
-cd open-dronelog
+git clone -c core.autocrlf=input https://github.com/cfd2474/TAK_UAS_Log
+cd TAK_UAS_Log
 docker compose up -d
 ```
 

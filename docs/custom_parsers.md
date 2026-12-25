@@ -198,7 +198,7 @@ If your custom parser script needs extra Python libraries (for example, `pandas`
 
 1. Edit `requirements.txt` and add your packages.
 2. Rebuild the Docker image (for local source builds):
-  - `cd open-dronelog && docker compose build --no-cache open-dronelog`
+  - `cd TAK_UAS_Log && docker compose build --no-cache open-dronelog`
 3. Restart the container:
   - `docker compose up -d`
 
