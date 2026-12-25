@@ -1,6 +1,6 @@
 # Flight chat
 
-Open **Chat** beside Individual and Overview. Chat reads the currently authorized profile and explains available features. It cannot edit logs, change settings, switch profiles, import files, or operate interface controls.
+Chat is off in new installs and new profiles: turn on **Show chat** in Settings first. Then open **Chat** beside Individual and Overview. Chat reads the currently authorized profile and explains available features. It cannot edit logs, change settings, switch profiles, import files, or operate interface controls.
 
 ## Connect a provider
 

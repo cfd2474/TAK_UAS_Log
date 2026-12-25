@@ -1,17 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { downloadFile } from '@/lib/api';
+import { downloadFile, listPilots } from '@/lib/api';
 import { NO_PILOT, pilotName } from '@/lib/pilots';
 import { buildSummaryCsv, summarizeFlights, summaryTotal, type SummaryGrouping, type SummaryRow } from '@/lib/pilotSummary';
 import { formatDateDisplay, formatDistance, formatDuration, type UnitPreferences } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
-import type { Flight } from '@/types';
+import type { Flight, Pilot } from '@/types';
 import { PilotManager } from './PilotManager';
 
 type SortKey = 'name' | 'agency' | 'pilotCount' | 'flights' | 'durationSecs' | 'average' | 'distanceM' | 'aircraftCount' | 'lastFlight';
 
+interface PilotSummaryCardProps {
+  flights: Flight[];
+  /** Also list registered pilots without flights. Off while a filter hides flights. */
+  showIdlePilots: boolean;
+  unitPrefs: UnitPreferences;
+}
+
 /** Flights, hours and distance per pilot or per agency, for the flights given. */
-export function PilotSummaryCard({ flights, unitPrefs }: { flights: Flight[]; unitPrefs: UnitPreferences }) {
+export function PilotSummaryCard({ flights, showIdlePilots, unitPrefs }: PilotSummaryCardProps) {
   const { t } = useTranslation();
   const locale = useFlightStore((state) => state.locale);
   const dateLocale = useFlightStore((state) => state.dateLocale);
@@ -20,13 +27,30 @@ export function PilotSummaryCard({ flights, unitPrefs }: { flights: Flight[]; un
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'durationSecs', descending: true });
   const [isManaging, setIsManaging] = useState(false);
   const [error, setError] = useState('');
+  const [registered, setRegistered] = useState<Pilot[]>([]);
+
+  // Load again when flights change and after the pilot list was edited.
+  useEffect(() => {
+    if (isManaging) return;
+    let active = true;
+    listPilots().then(
+      (list) => { if (active) setRegistered(list); },
+      (reason) => console.warn('Failed to load the pilots:', reason),
+    );
+    return () => { active = false; };
+  }, [flights, isManaging]);
+  const idle = useMemo(() => {
+    if (!showIdlePilots) return [];
+    const flying = new Set(flights.map((flight) => flight.pilot?.id));
+    return registered.filter((pilot) => !flying.has(pilot.id));
+  }, [flights, registered, showIdlePilots]);
 
   const rows = useMemo(() => {
     const value = (row: SummaryRow): string | number => {
       switch (sort.key) {
         case 'name': return row.pilot ? pilotName(row.pilot) : '';
         case 'agency': return row.pilot?.agency ?? '';
-        case 'average': return row.durationSecs / row.flights;
+        case 'average': return row.flights ? row.durationSecs / row.flights : 0;
         case 'lastFlight': return row.lastFlight ?? -Infinity;
         default: return row[sort.key];
       }
@@ -38,9 +62,9 @@ export function PilotSummaryCard({ flights, unitPrefs }: { flights: Flight[]; un
       const order = typeof x === 'string' ? x.localeCompare(String(y)) : x === y ? 0 : x < Number(y) ? -1 : 1;
       return sort.descending ? -order : order;
     };
-    return summarizeFlights(flights, grouping).sort(compare);
-  }, [flights, grouping, sort]);
-  const total = useMemo(() => summaryTotal(flights), [flights]);
+    return summarizeFlights(flights, grouping, idle).sort(compare);
+  }, [flights, grouping, idle, sort]);
+  const total = useMemo(() => summaryTotal(flights, idle), [flights, idle]);
   const hasPilots = rows.some((row) => row.key !== NO_PILOT);
 
   const changeGrouping = (next: SummaryGrouping) => {

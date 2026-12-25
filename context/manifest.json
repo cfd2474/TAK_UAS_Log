@@ -4,7 +4,7 @@
     "packageJson": "a6a18bfaa40c7a3bbb42600b19941844c65956837dcfba70c4d3c498951fdf79",
     "cargoToml": "4680f56500aa1769bd26956a6bd2097ae4daf50229917d605b44fe06d8b6ab6a",
     "serverRs": "de468f7cedf6407460f56fdb7c66c78b7f143feb89d784a8adeb1c96aa4c4e1b",
-    "databaseRs": "24b7da5a11eeb9634eb32d30f01e8af5cbf29d6a81f461d26919115eb155177d",
+    "databaseRs": "ff804dfe61f48b2f49fd19c415f73ba6302599f2335f7738d65fdd9545532809",
     "readmeEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25",
     "composeEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25"
   },

@@ -1,4 +1,6 @@
 //! Pilot records of one profile, and the pilot linked to each flight.
+//!
+//! A record stays until a user deletes it: deleting flights never removes one.
 
 use super::{Database, DatabaseError};
 use crate::pilots::{Pilot, PilotDetails, PilotListEntry};
@@ -343,6 +345,55 @@ mod tests {
                 .unwrap();
             assert_eq!(pilot_of(&db, flight), expected);
         }
+    }
+
+    #[test]
+    fn pilots_stay_after_their_flights_are_deleted() {
+        let (dir, db) = open();
+        let jane = details("County", "Jane", "1");
+        add_flight(&db, 1, Some(jane.clone()));
+        add_flight(&db, 2, Some(details("City", "Bob", "2")));
+        db.create_pilot(&details("City", "Never Flew", "3"))
+            .unwrap();
+        let before: Vec<_> = db.list_pilots().unwrap();
+        let ids = |list: &[PilotListEntry]| -> Vec<String> {
+            list.iter().map(|p| p.pilot.id.clone()).collect()
+        };
+
+        db.delete_flight(1).unwrap();
+        assert_eq!(ids(&db.list_pilots().unwrap()), ids(&before));
+        db.delete_all_flights().unwrap();
+        db.deduplicate_flights().unwrap();
+        drop(db);
+        let db = Database::new(dir.path().to_path_buf(), "default").unwrap();
+        let after = db.list_pilots().unwrap();
+        assert_eq!(ids(&after), ids(&before));
+        assert!(after.iter().all(|p| p.flight_count == 0));
+
+        // A new log of the same person uses the record that stayed.
+        add_flight(&db, 3, Some(jane));
+        assert_eq!(ids(&db.list_pilots().unwrap()), ids(&before));
+        // Only a user deletes a pilot.
+        let bob = after.iter().find(|p| p.pilot.details.name == "Bob");
+        db.delete_pilot(&bob.unwrap().pilot.id).unwrap();
+        assert_eq!(db.list_pilots().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn chat_is_off_in_new_databases_only() {
+        let (dir, db) = open();
+        let chat = |db: &Database| db.get_setting("chat_enabled").unwrap();
+        assert_eq!(chat(&db).as_deref(), Some("false"));
+        db.set_setting("chat_enabled", "true").unwrap();
+        drop(db);
+        let db = Database::new(dir.path().to_path_buf(), "default").unwrap();
+        assert_eq!(chat(&db).as_deref(), Some("true"));
+        // An older database without a saved value is left alone.
+        let sql = "DELETE FROM settings WHERE key = 'chat_enabled'";
+        db.conn.lock().unwrap().execute_batch(sql).unwrap();
+        drop(db);
+        let db = Database::new(dir.path().to_path_buf(), "default").unwrap();
+        assert_eq!(chat(&db), None);
     }
 
     #[test]

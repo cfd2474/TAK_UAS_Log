@@ -169,6 +169,7 @@ impl Database {
         };
 
         log::info!("Initializing DuckDB at: {:?}", db_path);
+        let is_new = !db_path.exists();
 
         // Open or create the database (with WAL recovery)
         let conn = Self::open_with_recovery(&db_path)?;
@@ -190,6 +191,11 @@ impl Database {
 
         // Initialize schema
         db.init_schema()?;
+        if is_new {
+            // Chat is opt-in. Databases from before this default have no saved
+            // value, which still means on.
+            db.set_setting("chat_enabled", "false")?;
+        }
 
         // Run one-time startup deduplication for existing data
         db.run_startup_deduplication();

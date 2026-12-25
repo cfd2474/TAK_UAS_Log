@@ -1,4 +1,4 @@
-import { agencyFilterKey, pilotFilterKey } from '@/lib/pilots';
+import { agencyFilterKey, agencyKey, pilotFilterKey } from '@/lib/pilots';
 import { normalizeSerial, type UnitPreferences } from '@/lib/utils';
 import type { Flight, Pilot } from '@/types';
 
@@ -17,11 +17,11 @@ export interface SummaryRow {
   lastFlight: number | null;
 }
 
-function summarize(key: string, flights: Flight[]): SummaryRow {
-  const pilots = new Set<string>();
+function summarize(key: string, flights: Flight[], idle: Pilot[] = []): SummaryRow {
+  const pilots = new Set(idle.map((pilot) => pilot.id));
   const aircraft = new Set<string>();
   const row: SummaryRow = {
-    key, pilot: flights[0]?.pilot ?? null, pilotCount: 0, flights: flights.length,
+    key, pilot: flights[0]?.pilot ?? idle[0] ?? null, pilotCount: 0, flights: flights.length,
     durationSecs: 0, distanceM: 0, aircraftCount: 0, lastFlight: null,
   };
   for (const flight of flights) {
@@ -38,21 +38,26 @@ function summarize(key: string, flights: Flight[]): SummaryRow {
   return row;
 }
 
-/** One row per pilot or agency, and one for flights without a pilot, so the rows add up to the total. */
-export function summarizeFlights(flights: Flight[], grouping: SummaryGrouping): SummaryRow[] {
-  const keyOf = grouping === 'pilot' ? pilotFilterKey : agencyFilterKey;
-  const groups = new Map<string, Flight[]>();
-  for (const flight of flights) {
-    const key = keyOf(flight);
-    const group = groups.get(key);
-    if (group) group.push(flight);
-    else groups.set(key, [flight]);
-  }
-  return Array.from(groups, ([key, group]) => summarize(key, group));
+/**
+ * One row per pilot or agency, and one for flights without a pilot, so the rows add up to the total.
+ * `idle` are registered pilots without any of these flights; they get rows with zero flights.
+ */
+export function summarizeFlights(flights: Flight[], grouping: SummaryGrouping, idle: Pilot[] = []): SummaryRow[] {
+  const byPilot = grouping === 'pilot';
+  const keyOf = byPilot ? pilotFilterKey : agencyFilterKey;
+  const groups = new Map<string, { flights: Flight[]; idle: Pilot[] }>();
+  const groupOf = (key: string) => {
+    const group = groups.get(key) ?? { flights: [], idle: [] };
+    groups.set(key, group);
+    return group;
+  };
+  for (const flight of flights) groupOf(keyOf(flight)).flights.push(flight);
+  for (const pilot of idle) groupOf(byPilot ? pilot.id : agencyKey(pilot)).idle.push(pilot);
+  return Array.from(groups, ([key, group]) => summarize(key, group.flights, group.idle));
 }
 
-export function summaryTotal(flights: Flight[]): SummaryRow {
-  return summarize('total', flights);
+export function summaryTotal(flights: Flight[], idle: Pilot[] = []): SummaryRow {
+  return summarize('total', flights, idle);
 }
 
 export interface SummaryLabels {

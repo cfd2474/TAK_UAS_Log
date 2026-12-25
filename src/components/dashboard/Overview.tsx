@@ -372,7 +372,11 @@ export function Overview({ stats, flights, unitPrefs, onSelectFlight }: Overview
       </div>
 
       {/* Totals per pilot and agency */}
-      <PilotSummaryCard flights={filteredFlights} unitPrefs={unitPrefs} />
+      <PilotSummaryCard
+        flights={filteredFlights}
+        showIdlePilots={filteredFlights.length === flights.length}
+        unitPrefs={unitPrefs}
+      />
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -1027,10 +1027,12 @@ export const useFlightStore = create<FlightState>((set, get) => ({
     }
   },
 
-  chatEnabled: typeof localStorage === 'undefined' || localStorage.getItem('chatEnabled') !== 'false',
+  // Off until the server answers, so a new install never shows the button briefly.
+  chatEnabled: typeof localStorage !== 'undefined' && localStorage.getItem('chatEnabled') === 'true',
   loadChatEnabled: async () => {
     try {
       const saved = await api.getSettingValue(CHAT_ENABLED_SETTING);
+      // New databases save 'false'. No saved value: one from before that default, where chat is on.
       set({ chatEnabled: cacheChatEnabled(saved !== 'false') });
     } catch (error) {
       console.warn('Failed to load the chat setting:', error);

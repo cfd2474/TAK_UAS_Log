@@ -20,9 +20,13 @@ export function pilotLabel(pilot: PilotDetails): string {
   return name ? `${name} (${pilot.agency})` : pilot.agency;
 }
 
+/** The prefix keeps an agency called "none" apart from NO_PILOT. */
+export function agencyKey(pilot: PilotDetails): string {
+  return `agency:${pilot.agency.toLowerCase()}`;
+}
+
 export function agencyFilterKey(flight: Flight): string {
-  // The prefix keeps an agency called "none" apart from NO_PILOT.
-  return flight.pilot ? `agency:${flight.pilot.agency.toLowerCase()}` : NO_PILOT;
+  return flight.pilot ? agencyKey(flight.pilot) : NO_PILOT;
 }
 
 export function pilotFilterKey(flight: Flight): string {

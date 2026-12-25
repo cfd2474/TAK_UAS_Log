@@ -86,7 +86,7 @@
 - **Multi-Language Support**: Full internationalization with 11 language locales (English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Polish, Portuguese, Chinese) and locale-aware number and date formatting.
 - **Progressive Web App (PWA)**: Optionally install the application directly from the browser for a native-like experience on desktop and mobile.
 - **Backup & Restore**: Export/import the full database across instances.
-- **Pilots and Agencies**: Give each flight a pilot (name, pilot ID, agency), filter by pilot or agency, and see flights, hours and distance for each in the Overview. The summary follows the active filters and downloads as CSV.
+- **Pilots and Agencies**: Give each flight a pilot (name, pilot ID, agency), filter by pilot or agency, and see flights, hours and distance for each in the Overview. The summary follows the active filters and downloads as CSV. Pilots found in logs are saved and stay listed after their flights are deleted, until you delete them under **Manage pilots**.
 - **Profile System**: Create multiple profiles to separate flight data by pilot, drone fleet, or purpose. Each profile has its own database, config, uploads, and sync folder.Optionally lock any profile (including the default) with a password.
 
 ## Accessing flight log files
@@ -346,7 +346,7 @@ The **Chat** tab provides read-only analysis of the current profile using your o
 
 ![TAK UAS Log chat interface showing a low-battery warning search with flight results and export controls](screenshots/chat_interface.png)
 
-To hide the Chat tab for everyone who uses a profile, turn off **Show chat** in Settings.
+Chat is off in new installs and new profiles. Turn on **Show chat** in Settings to show the Chat tab to everyone who uses the profile.
 
 See the [flight chat guide](docs/chat.md) for setup, privacy, encryption-key persistence, local providers, query semantics and limits.
 
