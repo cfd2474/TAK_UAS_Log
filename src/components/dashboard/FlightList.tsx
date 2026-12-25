@@ -14,7 +14,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import * as api from '@/lib/api';
-import { isWebMode, downloadFile, downloadBlob } from '@/lib/api';
+import { downloadFile, downloadBlob } from '@/lib/api';
 import { buildCsv, buildJson, buildGpx, buildKml, buildKmlRelative } from '@/lib/exportUtils';
 import { useFlightStore } from '@/stores/flightStore';
 import { formatDuration, formatDistance, formatAltitude, normalizeSerial, formatDateDisplay } from '@/lib/utils';
@@ -1862,21 +1862,6 @@ export function FlightList({
     window.alert(t('flightList.exportFolderAccessDenied', { error: details }));
   };
 
-  const validateDesktopExportDirectoryWritable = async (dirPath: string) => {
-    const { writeTextFile, readTextFile, remove } = await import('@tauri-apps/plugin-fs');
-    const marker = `open-dronelog-export-write-check-${Date.now()}-${Math.random().toString(36).slice(2)}.tmp`;
-    const tempPath = `${dirPath}/${marker}`;
-    const payload = 'open-dronelog-export-write-check';
-
-    await writeTextFile(tempPath, payload);
-    const readBack = await readTextFile(tempPath);
-    await remove(tempPath);
-
-    if (readBack !== payload) {
-      throw new Error('Write verification failed (content mismatch).');
-    }
-  };
-
   const validateWebExportDirectoryWritable = async (dirHandle: any) => {
     const marker = `open-dronelog-export-write-check-${Date.now()}-${Math.random().toString(36).slice(2)}.tmp`;
     const payload = 'open-dronelog-export-write-check';
@@ -1897,189 +1882,60 @@ export function FlightList({
     await dirHandle.removeEntry(marker);
   };
 
-  const validateMobileExportDirectoryWritable = async (androidFs: any, dirUri: any) => {
-    const marker = `open-dronelog-export-write-check-${Date.now()}-${Math.random().toString(36).slice(2)}.tmp`;
-    const payload = 'open-dronelog-export-write-check';
-    const fileUri = await androidFs.AndroidFs.createNewFile(dirUri, marker, 'text/plain');
-    await androidFs.AndroidFs.writeTextFile(fileUri, payload);
-    const readBack = await androidFs.AndroidFs.readTextFile(fileUri);
-    await androidFs.AndroidFs.removeFile(fileUri);
-
-    if (readBack !== payload) {
-      throw new Error('Write verification failed (content mismatch).');
-    }
-  };
-
   const handleBulkExport = async (format: string, extension: string) => {
     try {
       setIsExporting(true);
       setExportProgress({ done: 0, total: filteredFlights.length, currentFile: '' });
 
-      if (isWebMode()) {
-        const webWindow = window as Window & {
-          showDirectoryPicker?: (options?: unknown) => Promise<any>;
-        };
+      const webWindow = window as Window & {
+        showDirectoryPicker?: (options?: unknown) => Promise<any>;
+      };
 
-        let selectedDirHandle: any = null;
+      let selectedDirHandle: any = null;
 
-        let useBrowserDownloads = false;
-        const confirmDownloadFallback = (): boolean => window.confirm(
-          'Directory write access is unavailable. The app can download multiple individual files to your browser\'s default download location.\n\nPress OK to continue with multiple downloads, or Cancel to stop export.'
-        );
+      let useBrowserDownloads = false;
+      const confirmDownloadFallback = (): boolean => window.confirm(
+        'Directory write access is unavailable. The app can download multiple individual files to your browser\'s default download location.\n\nPress OK to continue with multiple downloads, or Cancel to stop export.'
+      );
 
-        if (typeof webWindow.showDirectoryPicker === 'function') {
-          try {
-            selectedDirHandle = await webWindow.showDirectoryPicker({ mode: 'readwrite' });
-          } catch (err) {
-            const name = (err as { name?: string } | null)?.name;
-            if (name === 'AbortError') {
-              setIsExporting(false);
-              return;
-            }
-            if (!confirmDownloadFallback()) {
-              setIsExporting(false);
-              return;
-            }
-            useBrowserDownloads = true;
+      if (typeof webWindow.showDirectoryPicker === 'function') {
+        try {
+          selectedDirHandle = await webWindow.showDirectoryPicker({ mode: 'readwrite' });
+        } catch (err) {
+          const name = (err as { name?: string } | null)?.name;
+          if (name === 'AbortError') {
+            setIsExporting(false);
+            return;
           }
-        } else {
           if (!confirmDownloadFallback()) {
             setIsExporting(false);
             return;
           }
           useBrowserDownloads = true;
         }
-
-        if (!useBrowserDownloads && selectedDirHandle) {
-          try {
-            await validateWebExportDirectoryWritable(selectedDirHandle);
-          } catch (error) {
-            showExportFolderAccessDenied(error);
-            setIsExporting(false);
-            return;
-          }
-        }
-
-        for (let i = 0; i < filteredFlights.length; i++) {
-          const flight = filteredFlights[i];
-          const baseName = flight.displayName || flight.fileName || 'flight';
-          const safeName = sanitizeFileName(`${baseName}_${flight.id}`);
-          const targetName = `${safeName}.${extension}`;
-          setExportProgress({ done: i, total: filteredFlights.length, currentFile: safeName });
-
-          try {
-            const data: FlightDataResponse = await api.getFlightData(flight.id, 999999999);
-
-            let content = '';
-            if (format === 'csv') content = buildCsv(data, unitPrefs);
-            else if (format === 'json') content = buildJson(data, unitPrefs);
-            else if (format === 'gpx') content = buildGpx(data);
-            else if (format === 'kml') content = buildKml(data);
-            else if (format === 'kml_relative') content = buildKmlRelative(data);
-
-            if (!useBrowserDownloads && selectedDirHandle) {
-              try {
-                const fileHandle = await selectedDirHandle.getFileHandle(targetName, { create: true });
-                const writable = await fileHandle.createWritable();
-                await writable.write(content);
-                await writable.close();
-              } catch (err) {
-                console.warn(`Directory write failed for ${targetName}:`, err);
-                if (!confirmDownloadFallback()) {
-                  setIsExporting(false);
-                  return;
-                }
-                useBrowserDownloads = true;
-                downloadFile(targetName, content);
-              }
-            } else {
-              downloadFile(targetName, content);
-            }
-          } catch (err) {
-            console.error(`Failed to export flight ${flight.id}:`, err);
-          }
-        }
-
-        setExportProgress({ done: filteredFlights.length, total: filteredFlights.length, currentFile: '' });
-        setTimeout(() => setIsExporting(false), 1000);
-        return;
-      }
-
-      // In desktop Tauri mode, pick a directory first.
-      let dirPath: string | null = null;
-      if (isMobileRuntime) {
-        const androidFs = await import('tauri-plugin-android-fs-api');
-        const dirUri = await androidFs.AndroidFs.showOpenDirPicker();
-        if (!dirUri) {
+      } else {
+        if (!confirmDownloadFallback()) {
           setIsExporting(false);
           return;
         }
-        await androidFs.AndroidFs.persistPickerUriPermission(dirUri).catch((err) => {
-          console.warn('Failed to persist Android folder permission:', err);
-        });
+        useBrowserDownloads = true;
+      }
 
+      if (!useBrowserDownloads && selectedDirHandle) {
         try {
-          await validateMobileExportDirectoryWritable(androidFs, dirUri);
+          await validateWebExportDirectoryWritable(selectedDirHandle);
         } catch (error) {
           showExportFolderAccessDenied(error);
           setIsExporting(false);
           return;
         }
-
-        const mimeTypeByExt = (ext: string): string => {
-          if (ext === 'csv') return 'text/csv';
-          if (ext === 'json') return 'application/json';
-          if (ext === 'gpx') return 'application/gpx+xml';
-          if (ext === 'kml') return 'application/vnd.google-earth.kml+xml';
-          return 'text/plain';
-        };
-
-        for (let i = 0; i < filteredFlights.length; i++) {
-          const flight = filteredFlights[i];
-          const baseName = flight.displayName || flight.fileName || 'flight';
-          const safeName = sanitizeFileName(`${baseName}_${flight.id}`);
-          setExportProgress({ done: i, total: filteredFlights.length, currentFile: safeName });
-
-          try {
-            const data: FlightDataResponse = await api.getFlightData(flight.id, 999999999);
-            let content = '';
-            if (format === 'csv') content = buildCsv(data, unitPrefs);
-            else if (format === 'json') content = buildJson(data, unitPrefs);
-            else if (format === 'gpx') content = buildGpx(data);
-            else if (format === 'kml') content = buildKml(data);
-            else if (format === 'kml_relative') content = buildKmlRelative(data);
-
-            const fileUri = await androidFs.AndroidFs.createNewFile(dirUri, `${safeName}.${extension}`, mimeTypeByExt(extension));
-            await androidFs.AndroidFs.writeTextFile(fileUri, content);
-          } catch (err) {
-            console.error(`Failed to export flight ${flight.id}:`, err);
-          }
-        }
-
-        setExportProgress({ done: filteredFlights.length, total: filteredFlights.length, currentFile: '' });
-        setTimeout(() => setIsExporting(false), 1000);
-        return;
-      }
-
-      const { open } = await import('@tauri-apps/plugin-dialog');
-      dirPath = await open({ directory: true, multiple: false }) as string | null;
-      if (!dirPath) {
-        setIsExporting(false);
-        return;
-      }
-
-      try {
-        await validateDesktopExportDirectoryWritable(dirPath);
-      } catch (error) {
-        showExportFolderAccessDenied(error);
-        setIsExporting(false);
-        return;
       }
 
       for (let i = 0; i < filteredFlights.length; i++) {
         const flight = filteredFlights[i];
-        const baseName = flight.displayName || flight.fileName || `flight`;
+        const baseName = flight.displayName || flight.fileName || 'flight';
         const safeName = sanitizeFileName(`${baseName}_${flight.id}`);
+        const targetName = `${safeName}.${extension}`;
         setExportProgress({ done: i, total: filteredFlights.length, currentFile: safeName });
 
         try {
@@ -2092,8 +1948,24 @@ export function FlightList({
           else if (format === 'kml') content = buildKml(data);
           else if (format === 'kml_relative') content = buildKmlRelative(data);
 
-          const { writeTextFile } = await import('@tauri-apps/plugin-fs');
-          await writeTextFile(`${dirPath}/${safeName}.${extension}`, content);
+          if (!useBrowserDownloads && selectedDirHandle) {
+            try {
+              const fileHandle = await selectedDirHandle.getFileHandle(targetName, { create: true });
+              const writable = await fileHandle.createWritable();
+              await writable.write(content);
+              await writable.close();
+            } catch (err) {
+              console.warn(`Directory write failed for ${targetName}:`, err);
+              if (!confirmDownloadFallback()) {
+                setIsExporting(false);
+                return;
+              }
+              useBrowserDownloads = true;
+              downloadFile(targetName, content);
+            }
+          } else {
+            downloadFile(targetName, content);
+          }
         } catch (err) {
           console.error(`Failed to export flight ${flight.id}:`, err);
         }
@@ -2101,6 +1973,7 @@ export function FlightList({
 
       setExportProgress({ done: filteredFlights.length, total: filteredFlights.length, currentFile: '' });
       setTimeout(() => setIsExporting(false), 1000);
+      return;
     } catch (err) {
       console.error('Export failed:', err);
       setIsExporting(false);
@@ -2116,107 +1989,62 @@ export function FlightList({
 
       const headerLine = buildSummaryCsvHeader();
 
-      if (isWebMode()) {
-        const webWindow = window as Window & {
-          showSaveFilePicker?: (options?: unknown) => Promise<{ createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }> }>;
-        };
+      const webWindow = window as Window & {
+        showSaveFilePicker?: (options?: unknown) => Promise<{ createWritable: () => Promise<{ write: (data: string) => Promise<void>; close: () => Promise<void> }> }>;
+      };
 
-        let writable: { write: (data: string) => Promise<void>; close: () => Promise<void> } | null = null;
-        let chunks: string[] | null = null;
+      let writable: { write: (data: string) => Promise<void>; close: () => Promise<void> } | null = null;
+      let chunks: string[] | null = null;
 
-        // Ask destination first when the browser supports native save pickers.
-        if (typeof webWindow.showSaveFilePicker === 'function') {
-          try {
-            const fileHandle = await webWindow.showSaveFilePicker({
-              suggestedName: 'filtered_flights_summary.csv',
-              types: [{
-                description: 'CSV',
-                accept: { 'text/csv': ['.csv'] },
-              }],
-            });
-            writable = await fileHandle.createWritable();
-            await writable.write(`${headerLine}\n`);
-          } catch (err) {
-            const name = (err as { name?: string } | null)?.name;
-            if (name === 'AbortError') {
-              setIsExporting(false);
-              return;
-            }
-            throw err;
+      // Ask destination first when the browser supports native save pickers.
+      if (typeof webWindow.showSaveFilePicker === 'function') {
+        try {
+          const fileHandle = await webWindow.showSaveFilePicker({
+            suggestedName: 'filtered_flights_summary.csv',
+            types: [{
+              description: 'CSV',
+              accept: { 'text/csv': ['.csv'] },
+            }],
+          });
+          writable = await fileHandle.createWritable();
+          await writable.write(`${headerLine}\n`);
+        } catch (err) {
+          const name = (err as { name?: string } | null)?.name;
+          if (name === 'AbortError') {
+            setIsExporting(false);
+            return;
           }
-        } else {
-          // Fallback for browsers without File System Access API.
-          chunks = [headerLine, '\n'];
-        }
-
-        for (let i = 0; i < filteredFlights.length; i++) {
-          const flight = filteredFlights[i];
-          const baseName = flight.displayName || flight.fileName || `flight`;
-          const safeName = sanitizeFileName(`${baseName}_${flight.id}`);
-          setExportProgress({ done: i, total: filteredFlights.length, currentFile: safeName });
-
-          try {
-            const data: FlightDataResponse = await api.getFlightData(flight.id, 999999999);
-            const line = `${buildSummaryCsvRow(flight, data, getDroneDisplayName)}\n`;
-            if (writable) {
-              await writable.write(line);
-            } else {
-              chunks?.push(line);
-            }
-          } catch (err) {
-            console.error(`Failed to fetch flight ${flight.id} for summary:`, err);
-          }
-        }
-
-        if (writable) {
-          await writable.close();
-        } else if (chunks) {
-          const summaryBlob = new Blob(chunks, { type: 'text/csv;charset=utf-8' });
-          downloadBlob('filtered_flights_summary.csv', summaryBlob);
+          throw err;
         }
       } else {
-        const { save } = await import('@tauri-apps/plugin-dialog');
-        const { writeTextFile } = await import('@tauri-apps/plugin-fs');
-        const saveResult = await save({
-          defaultPath: 'filtered_flights_summary.csv',
-          filters: [{ name: 'CSV', extensions: ['csv'] }],
-        });
+        // Fallback for browsers without File System Access API.
+        chunks = [headerLine, '\n'];
+      }
 
-        const resolvePath = (value: unknown): string | null => {
-          if (typeof value === 'string') return value;
-          if (
-            value &&
-            typeof value === 'object' &&
-            'path' in value &&
-            typeof (value as { path?: unknown }).path === 'string'
-          ) {
-            return (value as { path: string }).path;
+      for (let i = 0; i < filteredFlights.length; i++) {
+        const flight = filteredFlights[i];
+        const baseName = flight.displayName || flight.fileName || `flight`;
+        const safeName = sanitizeFileName(`${baseName}_${flight.id}`);
+        setExportProgress({ done: i, total: filteredFlights.length, currentFile: safeName });
+
+        try {
+          const data: FlightDataResponse = await api.getFlightData(flight.id, 999999999);
+          const line = `${buildSummaryCsvRow(flight, data, getDroneDisplayName)}\n`;
+          if (writable) {
+            await writable.write(line);
+          } else {
+            chunks?.push(line);
           }
-          return null;
-        };
-
-        const filePath = resolvePath(saveResult);
-        if (!filePath) {
-          setIsExporting(false);
-          return;
+        } catch (err) {
+          console.error(`Failed to fetch flight ${flight.id} for summary:`, err);
         }
+      }
 
-        await writeTextFile(filePath, `${headerLine}\n`);
-
-        for (let i = 0; i < filteredFlights.length; i++) {
-          const flight = filteredFlights[i];
-          const baseName = flight.displayName || flight.fileName || `flight`;
-          const safeName = sanitizeFileName(`${baseName}_${flight.id}`);
-          setExportProgress({ done: i, total: filteredFlights.length, currentFile: safeName });
-
-          try {
-            const data: FlightDataResponse = await api.getFlightData(flight.id, 999999999);
-            const line = `${buildSummaryCsvRow(flight, data, getDroneDisplayName)}\n`;
-            await writeTextFile(filePath, line, { append: true });
-          } catch (err) {
-            console.error(`Failed to fetch flight ${flight.id} for summary:`, err);
-          }
-        }
+      if (writable) {
+        await writable.close();
+      } else if (chunks) {
+        const summaryBlob = new Blob(chunks, { type: 'text/csv;charset=utf-8' });
+        downloadBlob('filtered_flights_summary.csv', summaryBlob);
       }
 
       setExportProgress({ done: filteredFlights.length, total: filteredFlights.length, currentFile: '' });
@@ -2301,17 +2129,7 @@ export function FlightList({
         t,
       });
 
-      if (isWebMode()) {
-        downloadFile(defaultFileName, htmlContent, 'text/html');
-      } else {
-        const saved = await api.saveTextWithDialog(defaultFileName, htmlContent, [
-          { name: 'HTML', extensions: ['html'] },
-        ]);
-        if (!saved) {
-          setIsExporting(false);
-          return;
-        }
-      }
+      downloadFile(defaultFileName, htmlContent, 'text/html');
 
       setExportProgress({ done: filteredFlights.length, total: filteredFlights.length, currentFile: '' });
       setTimeout(() => setIsExporting(false), 1000);
@@ -2496,14 +2314,7 @@ export function FlightList({
       const filenameBase = format === 'kml_relative' ? `${baseName}_relative` : baseName;
       const filename = `${filenameBase}.${extension}`;
 
-      if (isWebMode()) {
-        downloadFile(filename, content);
-      } else {
-        const saved = await api.saveTextWithDialog(filename, content, [
-          { name: extension.toUpperCase(), extensions: [extension] },
-        ]);
-        if (!saved) return;
-      }
+      downloadFile(filename, content);
     } catch (err) {
       console.error('Export failed:', err);
     }
@@ -2576,17 +2387,7 @@ export function FlightList({
         t,
       });
 
-      if (isWebMode()) {
-        downloadFile(defaultFileName, htmlContent, 'text/html');
-      } else {
-        const saved = await api.saveTextWithDialog(defaultFileName, htmlContent, [
-          { name: 'HTML', extensions: ['html'] },
-        ]);
-        if (!saved) {
-          setIsExporting(false);
-          return;
-        }
-      }
+      downloadFile(defaultFileName, htmlContent, 'text/html');
 
       setExportProgress({ done: 1, total: 1, currentFile: '' });
       setTimeout(() => setIsExporting(false), 1000);

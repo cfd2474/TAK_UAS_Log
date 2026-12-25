@@ -4,8 +4,6 @@ import i18n from '@/i18n';
 import { useFlightStore } from '@/stores/flightStore';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { PasswordInput } from '@/components/ui/PasswordInput';
-import { isWebMode, unlockProfile } from '@/lib/api';
-import { useIsMobileRuntime } from '@/hooks/platform/useIsMobileRuntime';
 
 /** Loading overlay shown during database initialization/migration */
 function InitializationOverlay() {
@@ -55,19 +53,11 @@ function InitializationOverlay() {
     setAuthBusy(true);
     try {
       if (profilePasswords[selectedProfile]) {
-        if (!isWebMode() && selectedProfile === activeProfile) {
-          // Tauri desktop: same-profile unlock (auto-logout scenario).
-          // Uses dedicated unlock command — no page reload needed.
-          await unlockProfile(authPassword);
-          useFlightStore.setState({ needsAuth: false });
-          await Promise.all([loadFlights(), loadOverview()]);
-        } else {
-          // Different profile or web mode — full switch (verifies password + swaps DB)
-          const { switchProfile } = useFlightStore.getState();
-          await switchProfile(selectedProfile, { password: authPassword });
-          // switchProfile reloads the page, so we won't reach here normally.
-          await Promise.all([loadFlights(), loadOverview()]);
-        }
+        // Full switch: verifies the password and swaps the database
+        const { switchProfile } = useFlightStore.getState();
+        await switchProfile(selectedProfile, { password: authPassword });
+        // switchProfile reloads the page, so we won't reach here normally.
+        await Promise.all([loadFlights(), loadOverview()]);
       } else {
         // Unprotected profile — just reload flights directly
         await Promise.all([loadFlights(), loadOverview()]);
@@ -356,33 +346,11 @@ class AppErrorBoundary extends React.Component<
 
 function App() {
   const { loadFlights, error, clearError, isFlightsInitialized, needsAuth } = useFlightStore();
-  const isMobileRuntime = useIsMobileRuntime();
 
   // Load flights on mount
   useEffect(() => {
     loadFlights();
   }, [loadFlights]);
-
-  // Ctrl+Q to close window (Tauri desktop only)
-  useEffect(() => {
-    if (isWebMode()) return;
-
-    const handleKeyDown = async (e: KeyboardEvent) => {
-      if (e.ctrlKey && (e.key === 'q' || e.key === 'Q')) {
-        e.preventDefault();
-        e.stopPropagation();
-        try {
-          const { getCurrentWindow } = await import('@tauri-apps/api/window');
-          await getCurrentWindow().close();
-        } catch (err) {
-          console.error('Failed to close window:', err);
-        }
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown, true);
-    return () => document.removeEventListener('keydown', handleKeyDown, true);
-  }, []);
 
   useEffect(() => {
     const handleError = (event: ErrorEvent) => {
@@ -398,59 +366,6 @@ function App() {
       window.removeEventListener('unhandledrejection', handleRejection);
     };
   }, []);
-
-  useEffect(() => {
-    if (isWebMode() || !isMobileRuntime) return;
-
-    const originalWindowOpen = window.open.bind(window);
-
-    const openExternalUrl = async (href: string) => {
-      try {
-        const { openUrl } = await import('@tauri-apps/plugin-opener');
-        await openUrl(href);
-        return;
-      } catch {
-        // Fall through to shell/open fallback.
-      }
-
-      try {
-        const { open } = await import('@tauri-apps/plugin-shell');
-        await open(href);
-      } catch {
-        // Final fallback if native plugins are unavailable.
-        originalWindowOpen(href, '_blank', 'noopener,noreferrer');
-      }
-    };
-    const patchedWindowOpen: typeof window.open = ((url?: string | URL, target?: string, features?: string) => {
-      if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
-        void openExternalUrl(url);
-        return null;
-      }
-      return originalWindowOpen(url as string | URL, target, features);
-    }) as typeof window.open;
-    window.open = patchedWindowOpen;
-
-    const handleExternalLink = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (!target) return;
-
-      const anchor = target.closest('a[href]') as HTMLAnchorElement | null;
-      if (!anchor) return;
-
-      const href = anchor.getAttribute('href') ?? '';
-      if (!/^https?:\/\//i.test(href)) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-      void openExternalUrl(href);
-    };
-
-    document.addEventListener('click', handleExternalLink, true);
-    return () => {
-      window.open = originalWindowOpen;
-      document.removeEventListener('click', handleExternalLink, true);
-    };
-  }, [isMobileRuntime]);
 
   return (
     <div className="w-full h-full flex flex-col bg-drone-dark overflow-hidden mobile-safe-container">

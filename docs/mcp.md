@@ -26,7 +26,7 @@ Codex configuration:
 
 ```toml
 [mcp_servers.open_dronelog]
-url = "http://127.0.0.1:48765/mcp"
+url = "http://localhost:8080/mcp"
 bearer_token_env_var = "ODL_MCP_TOKEN"
 ```
 
@@ -37,7 +37,7 @@ Claude Code configuration:
   "mcpServers": {
     "open_dronelog": {
       "type": "http",
-      "url": "http://127.0.0.1:48765/mcp",
+      "url": "http://localhost:8080/mcp",
       "headers": { "Authorization": "Bearer ${ODL_MCP_TOKEN}" }
     }
   }
@@ -56,7 +56,7 @@ Tool descriptions and input schemas carry the same units, filtering, chart and r
 
 Successful tool calls return `structuredContent` plus a JSON text representation. Results include profile, timezone, read-only context, units, truncation status, provenance, tables and optional chart specifications. The external agent chooses its model, produces explanations and renders results according to its client's capabilities. MCP does not run a model, expose the app's model key, save external conversations or persist analysis files. CSV files, images and interactive charts can be produced by a capable external client from the returned data; MCP does not promise native rendering in every client.
 
-Database queries default to 500 rows, with shared limits of 20 seconds, 500 returned rows and 512 KB. A tool call has a 60-second deadline. Complete tool results, including all sections and metadata, are capped at 900 KB by the shared chat/MCP executor; oversized results return a recoverable error requesting fewer sections, rows or columns. Assistant database queries share one scheduler with built-in chat: one active query per profile and four across the process. A bounded queue admits up to 32 waiting queries, with a maximum 10-second wait. Bulk flight/telemetry/message imports, restore and flight deletion exclude assistant SQL, with waiting writers taking priority. Each specialist tool may execute several separately scheduled queries; multi-section results are not an atomic database snapshot. MCP retains 30 tool calls per minute per connection. Disconnecting a tool response stream, revoking access or disabling MCP cancels the request and interrupts its active assistant query. Cancellation never interrupts unrelated application queries.
+Database queries default to 500 rows, with shared limits of 20 seconds, 500 returned rows and 512 KB. A tool call has a 60-second deadline. Complete tool results, including all sections and metadata, are capped at 900 KB by the shared chat/MCP executor; oversized results return a recoverable error requesting fewer sections, rows or columns. Assistant database queries share one scheduler with built-in chat: one active query per profile and four across the process. A bounded queue admits up to 32 waiting queries, with a maximum 10-second wait. Bulk flight/telemetry/message imports, restore and flight deletion exclude assistant SQL, with waiting writers taking priority. Each specialist tool may execute several separately scheduled queries; multi-section results are not an atomic database snapshot. MCP retains 30 tool calls per minute per connection. Disconnecting a tool response stream or revoking access cancels the request and interrupts its active assistant query. Cancellation never interrupts unrelated application queries.
 
 
 ## Shared validation and result contract

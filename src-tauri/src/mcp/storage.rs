@@ -14,8 +14,9 @@ static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Store {
-    #[serde(default)]
-    pub desktop_enabled: bool,
+    /// Written by versions that still had a desktop app; accepted and dropped.
+    #[serde(default, rename = "desktop_enabled", skip_serializing)]
+    _desktop_enabled: serde::de::IgnoredAny,
     #[serde(default)]
     pub grants: Vec<Grant>,
 }
@@ -107,15 +108,6 @@ pub fn inspect(root: &Path) -> Result<Store, String> {
         .lock()
         .map_err(|_| "MCP access unavailable")?;
     read(root)
-}
-pub fn set_enabled(root: &Path, enabled: bool) -> Result<(), String> {
-    let _guard = LOCK
-        .get_or_init(|| Mutex::new(()))
-        .lock()
-        .map_err(|_| "MCP access unavailable")?;
-    let mut store = read(root)?;
-    store.desktop_enabled = enabled;
-    write(root, &store)
 }
 pub fn generate(
     root: &Path,

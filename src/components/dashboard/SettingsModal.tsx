@@ -4,14 +4,12 @@
 
 import { useState, useEffect, useId, useRef, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
-import { sha256 } from 'js-sha256';
 import * as api from '@/lib/api';
 import { ISSUES_URL, MANUAL_URL } from '@/lib/links';
-import { isWebMode, getKeepUploadSettings, setKeepUploadSettings, KeepUploadSettings } from '@/lib/api';
 import { useFlightStore } from '@/stores/flightStore';
 import { Select } from '@/components/ui/Select';
 import { PasswordInput } from '@/components/ui/PasswordInput';
-import { getBlacklist, getSyncFolderPath, removeFromBlacklist } from './FlightImporter';
+import { getBlacklist, removeFromBlacklist } from './FlightImporter';
 import { SMART_TAG_TYPES, getEnabledSmartTagTypes, setEnabledSmartTagTypes, SmartTagTypeId } from '@/lib/api';
 import { FaGithub } from 'react-icons/fa';
 import { FiBookOpen } from 'react-icons/fi';
@@ -22,12 +20,6 @@ import { useIsMobileRuntime } from '@/hooks/platform/useIsMobileRuntime';
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-}
-
-interface BackupProgressEvent {
-  operation: 'export' | 'import';
-  percent: number;
-  stage: string;
 }
 
 interface SyncBlacklistEntryUi {
@@ -71,15 +63,12 @@ function SettingsSwitch({ label, checked, onClick, disabled, descriptionId, swit
 
 export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const { t } = useTranslation();
-  const webMode = isWebMode();
   const isMobileRuntime = useIsMobileRuntime();
   const [apiKey, setApiKey] = useState('');
   const [hasKey, setHasKey] = useState(false);
   const [apiKeyType, setApiKeyType] = useState<'none' | 'default' | 'personal'>('none');
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [appLogDir, setAppLogDir] = useState('');
-  const [appVersion, setAppVersion] = useState('');
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const [blacklistCount, setBlacklistCount] = useState(0);
   const [isBlacklistModalOpen, setIsBlacklistModalOpen] = useState(false);
@@ -89,7 +78,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [isClearingSelectedBlacklist, setIsClearingSelectedBlacklist] = useState(false);
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
-  const [backupProgress, setBackupProgress] = useState<BackupProgressEvent | null>(null);
   const [fallbackProgress, setFallbackProgress] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmRemoveAutoTags, setConfirmRemoveAutoTags] = useState(false);
@@ -97,7 +85,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [isTagTypeDropdownOpen, setIsTagTypeDropdownOpen] = useState(false);
   const [tagTypeSearch, setTagTypeSearch] = useState('');
   const tagTypeDropdownRef = useRef<HTMLDivElement>(null);
-  const [keepUploadSettings, setKeepUploadSettingsState] = useState<KeepUploadSettings | null>(null);
   const [adsbCollection, setAdsbCollection] = useState<api.AdsbCollectionSettings | null>(null);
   const [savingAdsbCollection, setSavingAdsbCollection] = useState(false);
   const adsbDescriptionId = useId();
@@ -110,7 +97,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [pwConfirm, setPwConfirm] = useState('');
   const [pwMessage, setPwMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pwBusy, setPwBusy] = useState(false);
-  const [autoLogout, setAutoLogout] = useState(false);
 
   const {
     unitPrefs,
@@ -154,35 +140,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const canEditApiKey = activeProfile === 'default';
 
   useEffect(() => {
-    if (webMode) return;
-
-    let unlisten: (() => void) | undefined;
-    let disposed = false;
-
-    (async () => {
-      try {
-        const { listen } = await import('@tauri-apps/api/event');
-        if (disposed) return;
-        unlisten = await listen<BackupProgressEvent>('backup-progress', (event) => {
-          const payload = event.payload;
-          setBackupProgress({
-            operation: payload.operation,
-            percent: Math.max(0, Math.min(100, Math.round(payload.percent))),
-            stage: payload.stage || '',
-          });
-        });
-      } catch (err) {
-        console.warn('Failed to subscribe to backup progress events', err);
-      }
-    })();
-
-    return () => {
-      disposed = true;
-      if (unlisten) unlisten();
-    };
-  }, [webMode]);
-
-  useEffect(() => {
     const needsFallback = isDeleting;
     if (!needsFallback) {
       setFallbackProgress(0);
@@ -212,19 +169,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     if (isOpen) {
       void (async () => {
         checkApiKey();
-        if (!webMode) {
-          getAppLogDir();
-        }
         loadSmartTagsEnabled();
-        fetchAppVersion();
         setBlacklistCount((await getBlacklist()).size);
         // Load enabled tag types from backend
         api.loadEnabledSmartTagTypes().then(setEnabledTagTypes);
-        // Load keep upload settings (Tauri desktop only)
-        if (!isWebMode()) {
-          getKeepUploadSettings().then(setKeepUploadSettingsState);
-          api.getAutoLogout().then(setAutoLogout);
-        }
       })();
     }
   }, [isOpen]);
@@ -288,27 +236,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     }
   };
 
-  const fetchAppVersion = async () => {
-    try {
-      // Try Tauri API first (desktop mode)
-      const { getVersion } = await import('@tauri-apps/api/app');
-      const version = await getVersion();
-      setAppVersion(version);
-    } catch {
-      // Fallback to package.json version injected by Vite
-      setAppVersion(__APP_VERSION__);
-    }
-  };
-
-  const getAppLogDir = async () => {
-    try {
-      const dir = await api.getAppLogDir();
-      setAppLogDir(dir);
-    } catch (err) {
-      console.error('Failed to get app log dir:', err);
-    }
-  };
-
   const shortenHash = (hash: string): string => {
     if (hash.length <= 18) return hash;
     return `${hash.slice(0, 8)}...${hash.slice(-8)}`;
@@ -320,172 +247,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
     try {
       const baseEntries = await api.getSyncBlacklistDetails();
-
-      if (webMode) {
-        setBlacklistEntries(baseEntries);
-        setBlacklistCount(baseEntries.length);
-        return;
-      }
-
-      const syncFolderPath = getSyncFolderPath();
-      if (!syncFolderPath) {
-        setBlacklistEntries(baseEntries);
-        setBlacklistCount(baseEntries.length);
-        return;
-      }
-
-      let allowedExtensionSet = new Set<string>();
-      try {
-        const allowedExtensions = await api.getAllowedLogExtensions();
-        allowedExtensionSet = new Set(
-          allowedExtensions.map((ext) => ext.trim().replace(/^\./, '').toLowerCase()).filter(Boolean)
-        );
-      } catch {
-        // Keep an empty set and skip extension filtering if extension discovery fails.
-      }
-
-      const normalizeExt = (fileName: string): string | null => {
-        const idx = fileName.lastIndexOf('.');
-        if (idx < 0 || idx === fileName.length - 1) return null;
-        return fileName.slice(idx + 1).toLowerCase();
-      };
-
-      const isAllowedByExtension = (fileName: string): boolean => {
-        if (allowedExtensionSet.size === 0) return true;
-        const ext = normalizeExt(fileName);
-        if (!ext) return false;
-        return allowedExtensionSet.has(ext);
-      };
-
-      const joinFolderPath = (folderPath: string, fileName: string): string => {
-        const trimmed = folderPath.replace(/[\\/]+$/, '');
-        return `${trimmed}/${fileName}`;
-      };
-
-      const baseHashSet = new Set(baseEntries.map((entry) => entry.hash));
-      const resolvedByHash = new Map<string, string>();
-
-      // Android mobile build uses persisted SAF URI permissions; resolve filenames via AndroidFs.
-      if (isMobileRuntime) {
-        try {
-          const savedUriRaw = typeof localStorage !== 'undefined' ? localStorage.getItem('mobileSyncFolderUri') : null;
-          const savedUri = savedUriRaw ? JSON.parse(savedUriRaw) as { uri?: string; documentTopTreeUri?: string | null } : null;
-
-          if (savedUri?.uri) {
-            const androidFsModule = await import('tauri-plugin-android-fs-api') as unknown as {
-              AndroidFs: {
-                readDir: (uri: { uri: string; documentTopTreeUri: string | null }) => Promise<Array<{ type: 'Dir' | 'File'; name: string; uri: { uri: string; documentTopTreeUri: string | null } }>>;
-                readFile: (uri: { uri: string; documentTopTreeUri: string | null }) => Promise<Uint8Array>;
-                checkPersistedPickerUriPermission: (uri: { uri: string; documentTopTreeUri: string | null }, state: string) => Promise<boolean>;
-              };
-              AndroidUriPermissionState: {
-                ReadOrWrite: string;
-              };
-            };
-
-            const hasPermission = await androidFsModule.AndroidFs
-              .checkPersistedPickerUriPermission(savedUri as { uri: string; documentTopTreeUri: string | null }, androidFsModule.AndroidUriPermissionState.ReadOrWrite)
-              .catch(() => false);
-
-            if (hasPermission) {
-              const files: Array<{ name: string; uri: { uri: string; documentTopTreeUri: string | null } }> = [];
-
-              const normalizeExt = (fileName: string): string | null => {
-                const idx = fileName.lastIndexOf('.');
-                if (idx < 0 || idx === fileName.length - 1) return null;
-                return fileName.slice(idx + 1).toLowerCase();
-              };
-
-              const isAllowedByExtension = (fileName: string): boolean => {
-                if (allowedExtensionSet.size === 0) return true;
-                const ext = normalizeExt(fileName);
-                if (!ext) return false;
-                return allowedExtensionSet.has(ext);
-              };
-
-              const walk = async (uri: { uri: string; documentTopTreeUri: string | null }) => {
-                const dirEntries = await androidFsModule.AndroidFs.readDir(uri);
-                for (const entry of dirEntries) {
-                  if (entry.type === 'Dir') {
-                    await walk(entry.uri);
-                    continue;
-                  }
-                  if (entry.type === 'File' && isAllowedByExtension(entry.name)) {
-                    files.push({ name: entry.name, uri: entry.uri });
-                  }
-                }
-              };
-
-              await walk(savedUri as { uri: string; documentTopTreeUri: string | null });
-              files.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-
-              for (const file of files) {
-                try {
-                  const content = await androidFsModule.AndroidFs.readFile(file.uri);
-                  const bytes = content instanceof Uint8Array ? content : new Uint8Array(content);
-                  const hash = sha256(bytes);
-                  if (!baseHashSet.has(hash)) continue;
-                  if (!resolvedByHash.has(hash)) {
-                    resolvedByHash.set(hash, file.name);
-                  }
-                } catch {
-                  continue;
-                }
-              }
-            }
-          }
-        } catch {
-          // Fall back to hash-only view if Android SAF access is unavailable.
-        }
-
-        const mergedEntries = baseEntries.map((entry) => {
-          const resolvedName = resolvedByHash.get(entry.hash) ?? null;
-          return {
-            ...entry,
-            currentFilename: resolvedName,
-            isPresentInSyncFolder: resolvedName !== null,
-          };
-        });
-
-        setBlacklistEntries(mergedEntries);
-        setBlacklistCount(mergedEntries.length);
-        return;
-      }
-
-      const { readDir } = await import('@tauri-apps/plugin-fs');
-      const entries = await readDir(syncFolderPath);
-
-      const candidateFiles = entries
-        .filter((entry) => entry.isFile && entry.name && isAllowedByExtension(entry.name))
-        .map((entry) => entry.name as string)
-        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-
-      for (const name of candidateFiles) {
-        const filePath = joinFolderPath(syncFolderPath, name);
-        let hash: string;
-        try {
-          hash = await api.computeFileHash(filePath);
-        } catch {
-          continue;
-        }
-
-        if (!baseHashSet.has(hash)) continue;
-        if (!resolvedByHash.has(hash)) {
-          resolvedByHash.set(hash, name);
-        }
-      }
-
-      const mergedEntries = baseEntries.map((entry) => {
-        const resolvedName = resolvedByHash.get(entry.hash) ?? null;
-        return {
-          ...entry,
-          currentFilename: resolvedName,
-          isPresentInSyncFolder: resolvedName !== null,
-        };
-      });
-
-      setBlacklistEntries(mergedEntries);
-      setBlacklistCount(mergedEntries.length);
+      setBlacklistEntries(baseEntries);
+      setBlacklistCount(baseEntries.length);
     } catch {
       // Keep modal functional even if scanning fails.
       const baseEntries = await api.getSyncBlacklistDetails().catch(() => []);
@@ -589,48 +352,27 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const handleBackup = async () => {
     setIsBackingUp(true);
     setMessage(null);
-    if (!webMode) {
-      setBackupProgress({ operation: 'export', percent: 0, stage: 'Starting backup' });
-    }
     try {
-      const success = await api.backupDatabase();
-      if (success) {
-        setMessage({ type: 'success', text: 'Database backup exported successfully!' });
-      }
-      // If not success, user cancelled - no message needed
+      await api.backupDatabase();
+      setMessage({ type: 'success', text: 'Database backup exported successfully!' });
     } catch (err) {
       setMessage({ type: 'error', text: `Backup failed: ${err}` });
     } finally {
       setIsBackingUp(false);
-      setBackupProgress(null);
     }
   };
 
   const handleRestore = async () => {
     setIsRestoring(true);
     setMessage(null);
-    if (!webMode) {
-      setBackupProgress({ operation: 'import', percent: 0, stage: 'Starting restore' });
-    }
     try {
-      if (api.isWebMode()) {
-        // Web mode: pick file via browser dialog
-        const files = await api.pickFiles('.backup', false);
-        if (files.length === 0) {
-          setIsRestoring(false);
-          return;
-        }
-        const msg = await api.restoreDatabase(files[0]);
-        setMessage({ type: 'success', text: msg || 'Backup restored successfully!' });
-      } else {
-        // Tauri mode: native dialog handled inside restoreDatabase
-        const msg = await api.restoreDatabase();
-        if (!msg) {
-          setIsRestoring(false);
-          return; // user cancelled
-        }
-        setMessage({ type: 'success', text: msg });
+      const files = await api.pickFiles('.backup', false);
+      if (files.length === 0) {
+        setIsRestoring(false);
+        return;
       }
+      const msg = await api.restoreDatabase(files[0]);
+      setMessage({ type: 'success', text: msg || 'Backup restored successfully!' });
       // Refresh data after restore
       clearSelection();
       await loadFlights();
@@ -639,7 +381,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       setMessage({ type: 'error', text: `Restore failed: ${err}` });
     } finally {
       setIsRestoring(false);
-      setBackupProgress(null);
     }
   };
 
@@ -694,19 +435,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 </>
               )}
             </p>
-            {!webMode && (isBackingUp || isRestoring) && backupProgress && (
-              <div className="mt-3 w-72 max-w-[80vw]">
-                <div className="h-2 rounded-full bg-gray-300/70 dark:bg-gray-700/70 overflow-hidden">
-                  <div
-                    className="h-full bg-drone-primary transition-all duration-200"
-                    style={{ width: `${backupProgress.percent}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-xs text-gray-700 dark:text-gray-400 text-center">
-                  {backupProgress.stage || (isBackingUp ? t('settings.exportingBackup') : t('settings.restoringBackup'))} ({backupProgress.percent}%)
-                </p>
-              </div>
-            )}
+
             {isDeleting && (
               <div className="mt-3 w-72 max-w-[80vw]">
                 <div className="h-2 rounded-full bg-gray-300/70 dark:bg-gray-700/70 overflow-hidden">
@@ -1342,40 +1071,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   </div>
                 )}
 
-                {/* Auto-logout toggle — Tauri desktop only, visible when profile has a password */}
-                {!isWebMode() && profilePasswords[activeProfile] && (
-                  <div className="flex items-center justify-between mt-3 pt-2 border-t border-gray-700/50">
-                    <label className="text-xs font-medium text-gray-300 cursor-pointer" htmlFor="auto-logout-toggle">
-                      {t('settings.autoLogout')}
-                    </label>
-                    <button
-                      id="auto-logout-toggle"
-                      type="button"
-                      role="switch"
-                      aria-checked={autoLogout}
-                      onClick={async () => {
-                        const next = !autoLogout;
-                        setAutoLogout(next);
-                        try {
-                          await api.setAutoLogout(next);
-                        } catch {
-                          setAutoLogout(!next); // revert on failure
-                        }
-                      }}
-                      className={`relative inline-flex h-5 w-9 flex-shrink-0 items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-drone-primary focus:ring-offset-2 focus:ring-offset-gray-900 ${autoLogout ? 'bg-drone-primary' : 'bg-gray-600'
-                        }`}
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transform transition-transform duration-200 ${autoLogout ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                          }`}
-                      />
-                    </button>
-                  </div>
-                )}
               </div>
 
               {!isMobileRuntime && <McpSettings key={activeProfile} profile={activeProfile} />}
-              {api.isWebMode() && <UploadKeySettings key={`upload-${activeProfile}`} profile={activeProfile} />}
+              <UploadKeySettings key={`upload-${activeProfile}`} profile={activeProfile} />
             </div>
 
             {/* Vertical Divider */}
@@ -1523,92 +1222,10 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <div className="pt-4 border-t border-gray-700">
                 <p className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
                   <strong className="text-gray-400">{t('settings.appVersion')}</strong>{' '}
-                  <span className="text-gray-400">{appVersion || '...'}</span>
+                  <span className="text-gray-400">{__APP_VERSION__}</span>
                 </p>
-                {!webMode && (
-                  <p className="text-xs text-gray-500 mt-2">
-                    <strong className="text-gray-400">{t('settings.logLocation')}</strong>
-                    <br />
-                    <code className="text-xs text-gray-400 bg-drone-dark px-1 py-0.5 rounded break-all">
-                      {appLogDir || t('settings.loading')}
-                    </code>
-                  </p>
-                )}
 
-                {/* Keep Uploaded Files - Only show in Tauri desktop mode */}
-                {!isWebMode() && keepUploadSettings && (
-                  <div className="mt-4 pt-4 border-t border-gray-700">
-                    <div className="flex items-center justify-between gap-3">
-                      <SettingsSwitch
-                        label={t('settings.keepUploadedFiles')}
-                        checked={keepUploadSettings.enabled}
-                        onClick={async () => {
-                          try {
-                            const newEnabled = !keepUploadSettings.enabled;
-                            const result = await setKeepUploadSettings(newEnabled, keepUploadSettings.folder_path);
-                            if (result) setKeepUploadSettingsState(result);
-                          } catch (e) {
-                            const details = e instanceof Error ? e.message : String(e);
-                            setMessage({
-                              type: 'error',
-                              text: t('settings.uploadFolderAccessDenied', { error: details }),
-                            });
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            const { open } = await import('@tauri-apps/plugin-dialog');
-                            const selected = await open({
-                              directory: true,
-                              multiple: false,
-                              title: 'Select folder for uploaded files',
-                              defaultPath: keepUploadSettings.folder_path,
-                            });
-                            if (selected && typeof selected === 'string') {
-                              try {
-                                const result = await setKeepUploadSettings(keepUploadSettings.enabled, selected);
-                                if (result) setKeepUploadSettingsState(result);
-                              } catch (e) {
-                                const details = e instanceof Error ? e.message : String(e);
-                                setMessage({
-                                  type: 'error',
-                                  text: t('settings.uploadFolderAccessDenied', { error: details }),
-                                });
-                              }
-                            }
-                          } catch (e) {
-                            console.error('Failed to select folder:', e);
-                          }
-                        }}
-                        disabled={!keepUploadSettings.enabled}
-                        className={`p-1.5 rounded transition-colors ${keepUploadSettings.enabled
-                          ? 'text-gray-400 hover:text-white hover:bg-gray-700/50'
-                          : 'text-gray-600 cursor-not-allowed'
-                          }`}
-                        title="Select folder"
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-                        </svg>
-                      </button>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {t('settings.keepUploadedDesc')}
-                    </p>
-                    {keepUploadSettings.enabled && (
-                      <p className="text-xs text-gray-500 mt-1">
-                        <strong className="text-gray-400">{t('settings.folder')}</strong>
-                        <br />
-                        <code className="text-xs text-gray-400 bg-drone-dark px-1 py-0.5 rounded break-all">
-                          {keepUploadSettings.folder_path}
-                        </code>
-                      </p>
-                    )}
-                  </div>
-                )}
+
                 <div className="mt-4">
                   <SettingsSwitch
                     label={t('settings.collectAdsbData')}

@@ -169,7 +169,7 @@ if __name__ == "__main__":
 
 ## 5. Docker Deployment
 
-When deploying TAK UAS Log in Docker, map a plugins folder in your `docker-compose-build.yml`:
+When deploying TAK UAS Log in Docker, map a plugins folder in your `docker-compose.yml`:
 
 ```yaml
 services:
@@ -198,9 +198,9 @@ If your custom parser script needs extra Python libraries (for example, `pandas`
 
 1. Edit `requirements.txt` and add your packages.
 2. Rebuild the Docker image (for local source builds):
-  - `cd open-dronelog && docker compose -f docker-compose-build.yml build --no-cache open-dronelog`
+  - `cd open-dronelog && docker compose build --no-cache open-dronelog`
 3. Restart the container:
-  - `docker compose -f docker-compose-build.yml up -d`
+  - `docker compose up -d`
 
 The Dockerfile installs this file during build inside a dedicated virtualenv (`/opt/parser-venv`) and prepends that venv to `PATH`, so parser commands like `python3` automatically use those installed packages.
 

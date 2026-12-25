@@ -44,7 +44,6 @@ The following files are generated from source code:
 
 - `context/generated/api-routes.json`
 - `context/generated/openapi.json`
-- `context/generated/tauri-commands.json`
 - `context/generated/deps-frontend.json`
 - `context/generated/deps-rust.json`
 - `context/generated/env-vars.json`

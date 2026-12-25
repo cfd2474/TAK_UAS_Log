@@ -1,5 +1,5 @@
 //! Stateless Streamable HTTP. JSON metadata responses and request-scoped SSE tool results.
-use super::{storage, Mode, Server, VERSIONS};
+use super::{storage, Server, VERSIONS};
 use crate::{chat::tools, database::Database};
 use axum::{
     body::Bytes,
@@ -55,28 +55,13 @@ fn check_origin(server: &Server, headers: &HeaderMap) -> Result<(), &'static str
     if headers.contains_key("origin") && header(headers, "origin").is_none() {
         return Err("Invalid Origin");
     }
-    if server.mode == Mode::Desktop {
-        let endpoint = server
-            .endpoint
-            .lock()
-            .unwrap()
-            .clone()
-            .ok_or("MCP is disabled")?;
-        let port = reqwest::Url::parse(&endpoint)
-            .ok()
-            .and_then(|u| u.port())
-            .ok_or("Invalid local endpoint")?;
-        if host != format!("127.0.0.1:{port}") && host != format!("localhost:{port}") {
-            return Err("Invalid local MCP host");
-        }
-    }
     if let Some(origin) = header(headers, "origin") {
         let origin = reqwest::Url::parse(origin).map_err(|_| "Invalid Origin")?;
         if origin.origin().ascii_serialization() != header(headers, "origin").unwrap_or_default() {
             return Err("Invalid Origin");
         }
-        let endpoint = server.endpoint.lock().unwrap().clone();
-        let expected = endpoint
+        let expected = server
+            .endpoint
             .as_deref()
             .and_then(|e| reqwest::Url::parse(e).ok());
         let permitted = if let Some(endpoint) = expected {

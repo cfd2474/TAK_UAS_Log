@@ -9,9 +9,6 @@ import { useFlightStore } from '@/stores/flightStore';
 import { FlightList } from './FlightList';
 import {
   FlightImporter,
-  getSyncFolderPath,
-  normalizeSyncFolderPath,
-  setSyncFolderPath,
 } from './FlightImporter';
 import { FlightDetailsPanel } from './FlightDetailsPanel';
 import { FlightStats } from './FlightStats';
@@ -22,16 +19,13 @@ import { FlightMessagesModal } from './FlightMessagesModal';
 import { Overview } from './Overview';
 import { EquipmentPage } from './EquipmentPage';
 import { ProfileSelector } from './ProfileSelector';
-import { isWebMode } from '@/lib/api';
 import { SOURCE_CODE_URL } from '@/lib/links';
 import { getDetailSamples } from '@/lib/flightDetailSamples';
-import { useIsMobileRuntime } from '@/hooks/platform/useIsMobileRuntime';
 import type { DetailSample } from '@/types';
 
 const ChatPanel = lazy(() => import('@/components/chat/ChatPanel').then(module => ({ default: module.ChatPanel })));
 
 export function Dashboard() {
-  const isMobileRuntime = useIsMobileRuntime();
   const {
     currentFlightData,
     overviewStats,
@@ -438,54 +432,6 @@ export function Dashboard() {
                 )}
               </div>
               <div className="flex items-center gap-1">
-                {/* Sync Folder Config Button (desktop only) */}
-                {!isWebMode() && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (isMobileRuntime) {
-                        window.dispatchEvent(new CustomEvent('requestMobileSyncFolderSelection'));
-                        return;
-                      }
-                      try {
-                        const { open } = await import('@tauri-apps/plugin-dialog');
-                        const selected = await open({
-                          directory: true,
-                          multiple: false,
-                          title: t('dashboard.selectSyncFolder'),
-                        });
-                        const selectedFolder =
-                          typeof selected === 'string'
-                            ? selected
-                            : Array.isArray(selected) && typeof selected[0] === 'string'
-                            ? selected[0]
-                            : null;
-                        if (selectedFolder) {
-                          setSyncFolderPath(normalizeSyncFolderPath(selectedFolder));
-                          // Force re-render by triggering a state update
-                          window.dispatchEvent(new CustomEvent('syncFolderChanged'));
-                        }
-                      } catch (e) {
-                        console.error('Failed to select sync folder:', e);
-                      }
-                    }}
-                    className={`p-1.5 rounded transition-colors ${getSyncFolderPath()
-                      ? 'text-emerald-500 hover:text-emerald-400 dark:text-emerald-400 dark:hover:text-emerald-300 hover:bg-emerald-500/10'
-                      : 'text-red-400 hover:text-red-300 dark:text-red-500 dark:hover:text-red-400 hover:bg-red-500/10'
-                      }`}
-                    title={getSyncFolderPath() ? `Sync folder: ${getSyncFolderPath()}` : t('dashboard.configureSyncFolder')}
-                  >
-                    {getSyncFolderPath() ? (
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-                      </svg>
-                    )}
-                  </button>
-                )}
                 {/* Collapse/Expand Button */}
                 <span
                   onClick={() => setIsImporterCollapsed((v) => {

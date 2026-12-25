@@ -4,11 +4,10 @@
 .mcp-settings h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; }
 .mcp-settings p { margin: 0; line-height: 1.55; color: var(--ui-secondary); overflow-wrap: anywhere; }
 .mcp-settings .mcp-readonly { flex: none; padding: 2px 7px; border: 1px solid var(--ui-border); border-radius: 9999px; font-size: 10px; color: var(--ui-secondary); }
-.mcp-settings .mcp-enable { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
 .mcp-settings input[type='checkbox'] { width: 14px; height: 14px; accent-color: var(--ui-button); }
 .mcp-settings .mcp-help { margin-top: 7px; font-size: 11px; }
 .mcp-settings .mcp-field, .mcp-settings .mcp-generate, .mcp-settings .mcp-fresh { margin-top: 14px; }
-.mcp-settings label:not(.mcp-enable) { display: block; margin-bottom: 5px; color: var(--ui-secondary); font-size: 11px; }
+.mcp-settings label { display: block; margin-bottom: 5px; color: var(--ui-secondary); font-size: 11px; }
 .mcp-settings .mcp-copy-row { display: flex; align-items: stretch; gap: 7px; }
 .mcp-settings input:not([type='checkbox']), .mcp-settings textarea { min-width: 0; width: 100%; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-input); color: var(--ui-text); padding: 7px 9px; font: inherit; }
 .mcp-settings #mcp-endpoint, .mcp-settings #mcp-token, .mcp-settings pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }

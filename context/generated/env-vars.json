@@ -1,13 +1,11 @@
 {
   "sourceFingerprints": {
     "readmeEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25",
-    "composeEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25",
-    "composeBuildEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25"
+    "composeEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25"
   },
   "sources": [
     "README.md",
-    "docker-compose.yml",
-    "docker-compose-build.yml"
+    "docker-compose.yml"
   ],
   "variables": [
     "CHAT_ALLOW_PRIVATE_PROVIDERS",

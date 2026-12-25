@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChatSelect } from './ChatSelect';
 import { PasswordInput } from '@/components/ui/PasswordInput';
-import { chatOperation, isWebMode } from '@/lib/api';
+import { chatOperation } from '@/lib/api';
 import type { ChatConnection as Connection, ChatModel, ConnectionInput } from '@/types/chat';
 
 const errorText = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -43,7 +43,7 @@ export function ChatConnection({ connection, onSaved, onClose }: { connection: C
         </div>
         <details className="chat-pricing-settings"><summary>{t('chat.customRates')}</summary><p className="chat-help">{t('chat.ratesHelp')}</p><div className="chat-form-grid">{(['input', 'output', 'cached', 'write'] as const).map(rate => <label key={rate}>{t(`chat.rates.${rate}`)}<input type="number" min="0" max="1000000" step="any" inputMode="decimal" value={rates[rate]} required={(rates.input !== '' || rates.output !== '' || rates.cached !== '' || rates.write !== '') && (rate === 'input' || rate === 'output')} onChange={event => setRates({ ...rates, [rate]: event.target.value })} /></label>)}</div></details>
         <p className="chat-help">{t('chat.compatibilityHelp')}</p>
-        <p className="chat-help">{isWebMode() ? t('chat.serverStorage') : t('chat.desktopStorage')}</p>
+        <p className="chat-help">{t('chat.serverStorage')}</p>
         <div className="chat-connection-actions">
           <button type="button" className="chat-button" onClick={() => void run('models')} disabled={!draft.base_url}>{busy === 'models' ? t('chat.loadingModels') : t('chat.loadModels')}</button>
           <button type="button" className="chat-button" onClick={() => void run('test')} disabled={!draft.model || !draft.base_url}>{busy === 'test' ? t('chat.testing') : t('chat.testConnection')}</button>

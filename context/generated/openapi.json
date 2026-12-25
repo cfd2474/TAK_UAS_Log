@@ -4,7 +4,7 @@
     "title": "TAK UAS Log Generated API Surface",
     "version": "generated",
     "description": "Generated from src-tauri/src/server.rs router declarations.",
-    "x-source-fingerprint": "023b41f03e5df318eb02d146fb9225805adb837eef4d2af3653a75a7245a0fc1"
+    "x-source-fingerprint": "de468f7cedf6407460f56fdb7c66c78b7f143feb89d784a8adeb1c96aa4c4e1b"
   },
   "paths": {
     "/api/server-instance": {
@@ -734,36 +734,6 @@
     "/api/upload-keys/:id/key": {
       "get": {
         "operationId": "reveal_upload_key",
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        }
-      }
-    },
-    "/api/supporter/verify": {
-      "post": {
-        "operationId": "verify_supporter_code",
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        }
-      }
-    },
-    "/api/supporter/status": {
-      "get": {
-        "operationId": "get_supporter_status",
-        "responses": {
-          "200": {
-            "description": "Success"
-          }
-        }
-      }
-    },
-    "/api/supporter/remove": {
-      "post": {
-        "operationId": "remove_supporter_badge",
         "responses": {
           "200": {
             "description": "Success"

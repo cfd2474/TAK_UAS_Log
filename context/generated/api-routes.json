@@ -1,5 +1,5 @@
 {
-  "sourceFingerprint": "023b41f03e5df318eb02d146fb9225805adb837eef4d2af3653a75a7245a0fc1",
+  "sourceFingerprint": "de468f7cedf6407460f56fdb7c66c78b7f143feb89d784a8adeb1c96aa4c4e1b",
   "sourceFile": "src-tauri/src/server.rs",
   "routes": [
     {
@@ -381,21 +381,6 @@
       "path": "/api/upload-keys/:id/key",
       "method": "GET",
       "handler": "reveal_upload_key"
-    },
-    {
-      "path": "/api/supporter/verify",
-      "method": "POST",
-      "handler": "verify_supporter_code"
-    },
-    {
-      "path": "/api/supporter/status",
-      "method": "GET",
-      "handler": "get_supporter_status"
-    },
-    {
-      "path": "/api/supporter/remove",
-      "method": "POST",
-      "handler": "remove_supporter_badge"
     },
     {
       "path": "/api/chat/operation",

@@ -1,5 +1,5 @@
 {
-  "sourceFingerprint": "ff227117bbb02bd6094687b5b524020a38eea7e25f4c99416449c01d08d4410e",
+  "sourceFingerprint": "4680f56500aa1769bd26956a6bd2097ae4daf50229917d605b44fe06d8b6ab6a",
   "crate": "open-dronelog",
   "dependencies": [
     "anyhow",

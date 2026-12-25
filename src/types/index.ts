@@ -1,6 +1,6 @@
 /**
  * TypeScript interfaces matching Rust models
- * These are the data shapes exchanged via Tauri IPC
+ * These are the data shapes exchanged with the server's REST API
  */
 
 /** A flight tag with its type (auto/manual) */

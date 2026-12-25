@@ -1,6 +1,6 @@
 services:
   open-dronelog:
-    image: ghcr.io/arpanghosh8453/open-dronelog:latest
+    build: .
     container_name: open-dronelog
     hostname: open-dronelog
     ports:

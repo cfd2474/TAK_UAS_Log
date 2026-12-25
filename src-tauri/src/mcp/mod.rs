@@ -10,29 +10,18 @@ use serde_json::{json, Value};
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 use tokio::sync::watch;
 
 pub type Resolver = Arc<dyn Fn(&str) -> Result<Arc<Database>, String> + Send + Sync>;
 pub const VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26"];
-#[derive(Clone, Copy, PartialEq)]
-pub enum Mode {
-    Desktop,
-    Web,
-}
 pub struct Server {
     pub root: PathBuf,
-    pub mode: Mode,
     pub resolver: Resolver,
-    enabled: AtomicBool,
-    endpoint: Mutex<Option<String>>,
-    shutdown: tokio::sync::Mutex<Option<watch::Sender<bool>>>,
-    control: tokio::sync::Mutex<()>,
+    enabled: bool,
+    endpoint: Option<String>,
     analyses: Mutex<HashMap<(String, String), (Instant, Arc<tokio::sync::Mutex<tools::Session>>)>>,
     rates: Mutex<HashMap<String, (Instant, u32)>>,
     jobs: Mutex<HashMap<String, watch::Sender<bool>>>,
@@ -64,92 +53,25 @@ pub fn public_endpoint() -> Result<Option<String>, String> {
 impl Server {
     pub fn new(
         root: PathBuf,
-        mode: Mode,
         enabled: bool,
         endpoint: Option<String>,
         resolver: Resolver,
     ) -> Arc<Self> {
         Arc::new(Self {
             root,
-            mode,
             resolver,
-            enabled: AtomicBool::new(enabled),
-            endpoint: Mutex::new(endpoint),
-            shutdown: tokio::sync::Mutex::new(None),
-            control: tokio::sync::Mutex::new(()),
+            enabled,
+            endpoint,
             analyses: Mutex::new(HashMap::new()),
             rates: Mutex::new(HashMap::new()),
             jobs: Mutex::new(HashMap::new()),
         })
     }
     pub fn enabled(&self) -> bool {
-        self.enabled.load(Ordering::SeqCst)
+        self.enabled
     }
     pub fn router(self: &Arc<Self>) -> Router {
         http::router(self.clone())
-    }
-    pub async fn start_desktop(self: &Arc<Self>, enabled: bool) -> Result<(), String> {
-        self.start_desktop_on(enabled, None).await
-    }
-    async fn start_desktop_on(
-        self: &Arc<Self>,
-        enabled: bool,
-        port_override: Option<u16>,
-    ) -> Result<(), String> {
-        let _control = self.control.lock().await;
-        if self.mode != Mode::Desktop {
-            return Err("Docker MCP enablement is controlled by ODL_MCP_ENABLED".into());
-        }
-        if self.enabled() == enabled {
-            return Ok(());
-        }
-        if !enabled {
-            storage::set_enabled(&self.root, false)?;
-            self.enabled.store(false, Ordering::SeqCst);
-            if let Some(stop) = self.shutdown.lock().await.take() {
-                let _ = stop.send(true);
-            }
-            for stop in self.jobs.lock().unwrap().values() {
-                let _ = stop.send(true);
-            }
-            *self.endpoint.lock().unwrap() = None;
-            return Ok(());
-        }
-        let port = match port_override {
-            Some(port) => port,
-            None => std::env::var("ODL_MCP_PORT")
-                .unwrap_or_else(|_| "48765".into())
-                .parse::<u16>()
-                .map_err(|_| "ODL_MCP_PORT must be a valid port")?,
-        };
-        let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).await.map_err(|_| "Cannot start local MCP listener; the port may be in use. Set ODL_MCP_PORT to another port and restart.")?;
-        let endpoint = format!(
-            "http://127.0.0.1:{}/mcp",
-            listener
-                .local_addr()
-                .map_err(|_| "Cannot determine MCP port")?
-                .port()
-        );
-        storage::set_enabled(&self.root, true)?;
-        let (stop, mut stopped) = watch::channel(false);
-        *self.endpoint.lock().unwrap() = Some(endpoint);
-        *self.shutdown.lock().await = Some(stop);
-        self.enabled.store(true, Ordering::SeqCst);
-        let server = self.clone();
-        let router = self.router();
-        tokio::spawn(async move {
-            if axum::serve(listener, router)
-                .with_graceful_shutdown(async move {
-                    let _ = stopped.changed().await;
-                })
-                .await
-                .is_err()
-            {
-                server.enabled.store(false, Ordering::SeqCst);
-                log::error!("Local MCP listener stopped unexpectedly");
-            }
-        });
-        Ok(())
     }
     pub fn authorize(&self, token: &str) -> Result<storage::Grant, String> {
         if !self.enabled() {
@@ -165,10 +87,8 @@ impl Server {
             .filter(|g| g.profile == profile && storage::is_current(&self.root, g).unwrap_or(false))
             .map(storage::Grant::public)
             .collect();
-        Ok(
-            json!({"enabled":self.enabled(),"mode":if self.mode==Mode::Web{"web"}else{"desktop"},"profile":profile,
-            "endpoint":self.endpoint.lock().unwrap().clone(),"read_only":true,"tokens":tokens,"protocol_versions":VERSIONS}),
-        )
+        Ok(json!({"enabled":self.enabled(),"profile":profile,
+            "endpoint":self.endpoint,"read_only":true,"tokens":tokens,"protocol_versions":VERSIONS}))
     }
     /// Called only by authenticated app administration, never by /mcp.
     pub async fn operation(
@@ -179,14 +99,9 @@ impl Server {
     ) -> Result<Value, String> {
         match operation {
             "status" => self.status(profile),
-            "enable" => {
-                self.start_desktop(payload.as_bool().ok_or("enabled must be a boolean")?)
-                    .await?;
-                self.status(profile)
-            }
             "generate" => {
                 if !self.enabled() {
-                    return Err("Enable MCP before creating a connection".into());
+                    return Err("Set ODL_MCP_ENABLED before creating a connection".into());
                 }
                 let input: Generate = serde_json::from_value(payload)
                     .map_err(|_| "Provide name and timezone only")?;

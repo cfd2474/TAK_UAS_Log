@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFlightStore } from '@/stores/flightStore';
 import { PasswordInput } from '@/components/ui/PasswordInput';
-import { isWebMode, hasMasterPassword, isManagerOverviewEnabled } from '@/lib/api';
+import { hasMasterPassword, isManagerOverviewEnabled } from '@/lib/api';
 import { ManagerOverview } from './ManagerOverview';
 
 export function ProfileSelector() {
@@ -50,12 +50,10 @@ export function ProfileSelector() {
   const inputRef = useRef<HTMLInputElement>(null);
   const passRef = useRef<HTMLInputElement>(null);
 
-  // Check if master password is required (web mode only)
+  // Check if master password is required
   useEffect(() => {
-    if (isWebMode()) {
-      hasMasterPassword().then(setMasterRequired).catch(() => setMasterRequired(false));
-      isManagerOverviewEnabled().then(setManagerEnabled);
-    }
+    hasMasterPassword().then(setMasterRequired).catch(() => setMasterRequired(false));
+    isManagerOverviewEnabled().then(setManagerEnabled);
   }, []);
 
   // Load profiles on mount

@@ -63,8 +63,7 @@ COPY index.html tsconfig.json tsconfig.node.json vite.config.ts postcss.config.j
 COPY src/ ./src/
 COPY public/ ./public/
 
-# Build with web backend mode
-ENV VITE_BACKEND=web
+# Build the frontend
 RUN npx vite build
 
 # ---------------------------------------------------------------------------

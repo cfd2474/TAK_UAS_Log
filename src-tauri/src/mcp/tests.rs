@@ -2,7 +2,7 @@
 use super::*;
 use axum::http::StatusCode;
 use serde_json::json;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 struct Fixture {
     root: tempfile::TempDir,
@@ -33,7 +33,6 @@ impl Fixture {
         let lookup = databases.clone();
         let server = Server::new(
             root.path().into(),
-            Mode::Web,
             true,
             None,
             Arc::new(move |p| lookup.get(p).cloned().ok_or("Profile unavailable".into())),
@@ -370,56 +369,59 @@ async fn transport_rejects_hostile_origins_unsupported_versions_and_missing_auth
 }
 
 #[tokio::test]
-async fn desktop_listener_is_loopback_only_and_locking_or_switching_denies_access() {
+async fn a_locked_or_unavailable_profile_denies_access_until_it_is_open_again() {
     let dir = tempfile::tempdir().unwrap();
     let db = Arc::new(Database::new(dir.path().into(), "default").unwrap());
     let allowed = Arc::new(AtomicBool::new(true));
     let gate = allowed.clone();
-    let database = db.clone();
     let server = Server::new(
         dir.path().into(),
-        Mode::Desktop,
-        false,
+        true,
         None,
         Arc::new(move |profile| {
             if profile != "default" || !gate.load(Ordering::SeqCst) {
                 return Err("Profile is locked or inactive".into());
             }
-            Ok(database.clone())
+            Ok(db.clone())
         }),
     );
-    server.start_desktop_on(true, Some(0)).await.unwrap();
-    let url = server.status("default").unwrap()["endpoint"]
-        .as_str()
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/mcp", listener.local_addr().unwrap());
+    let router = server.router();
+    let task = tokio::spawn(async move {
+        axum::serve(listener, router).await.unwrap();
+    });
+    let (token, _) = storage::generate(dir.path(), "default", "Client", "UTC").unwrap();
+    for (open, expected) in [
+        (true, StatusCode::OK),
+        (false, StatusCode::FORBIDDEN),
+        (true, StatusCode::OK),
+    ] {
+        allowed.store(open, Ordering::SeqCst);
+        assert_eq!(rpc(&url, &token, "tools/list", json!({})).await.0, expected);
+    }
+    task.abort();
+}
+
+#[test]
+fn access_files_from_versions_with_a_desktop_app_keep_working() {
+    let dir = tempfile::tempdir().unwrap();
+    let _db = Database::new(dir.path().into(), "default").unwrap();
+    let (token, _) = storage::generate(dir.path(), "default", "Laptop", "UTC").unwrap();
+    let path = dir.path().join("mcp/access.json");
+    for old in [true, false] {
+        let mut stored: Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        stored["desktop_enabled"] = json!(old);
+        std::fs::write(&path, stored.to_string()).unwrap();
+        assert!(storage::validate(dir.path(), &token).is_ok());
+    }
+    // The next change drops the old field and keeps the connection.
+    storage::generate(dir.path(), "default", "Second", "UTC").unwrap();
+    assert!(!std::fs::read_to_string(&path)
         .unwrap()
-        .to_string();
-    assert!(url.starts_with("http://127.0.0.1:"));
-    let (token, _) = storage::generate(dir.path(), "default", "Desktop client", "UTC").unwrap();
-    assert_eq!(
-        rpc(&url, &token, "tools/list", json!({})).await.0,
-        StatusCode::OK
-    );
-    let response = reqwest::Client::new()
-        .post(&url)
-        .bearer_auth(&token)
-        .header("host", "evil.example")
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(response.status(), StatusCode::FORBIDDEN);
-    allowed.store(false, Ordering::SeqCst);
-    assert_eq!(
-        rpc(&url, &token, "tools/list", json!({})).await.0,
-        StatusCode::FORBIDDEN
-    );
-    allowed.store(true, Ordering::SeqCst);
-    assert_eq!(
-        rpc(&url, &token, "tools/list", json!({})).await.0,
-        StatusCode::OK
-    );
-    server.start_desktop_on(false, None).await.unwrap();
-    assert!(!server.enabled());
-    assert!(!storage::inspect(dir.path()).unwrap().desktop_enabled);
+        .contains("desktop_enabled"));
+    assert!(storage::validate(dir.path(), &token).is_ok());
 }
 
 #[tokio::test]

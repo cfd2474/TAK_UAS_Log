@@ -44,11 +44,6 @@
       "id": "generated.env-vars",
       "type": "generated",
       "file": "context/generated/env-vars.json"
-    },
-    {
-      "id": "generated.tauri-commands",
-      "type": "generated",
-      "file": "context/generated/tauri-commands.json"
     }
   ],
   "edges": [
@@ -80,11 +75,6 @@
     {
       "from": "domain.architecture",
       "to": "generated.db-schema",
-      "relation": "verified_by"
-    },
-    {
-      "from": "domain.architecture",
-      "to": "generated.tauri-commands",
       "relation": "verified_by"
     }
   ]

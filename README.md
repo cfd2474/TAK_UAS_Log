@@ -184,15 +184,12 @@ You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose, and 
 ```bash
 git clone -c core.autocrlf=input https://github.com/cfd2474/open-dronelog
 cd open-dronelog
-docker compose -f docker-compose-build.yml up -d
+docker compose up -d
 ```
 
 Then open http://localhost:8080 in your browser. The `core.autocrlf` option is needed on Windows, where Git may otherwise change the line endings of the start script.
 
 > **Note:** The initial build takes ~10–15 minutes (Rust compilation). Subsequent rebuilds are much faster thanks to Docker layer caching.
-
-> [!WARNING]
-> Always include `-f docker-compose-build.yml`. The default `docker-compose.yml` installs the original Open DroneLog, not this version.
 
 ### Updating
 
@@ -200,7 +197,7 @@ Back up your data first with **Settings > Backup Database**, then:
 
 ```bash
 git pull
-docker compose -f docker-compose-build.yml up -d --build
+docker compose up -d --build
 ```
 
 ### Data persistence
@@ -232,7 +229,7 @@ When `KEEP_UPLOADED_FILES=true` is set, original log files are preserved in an `
 
 You can mount a folder containing your drone flight logs and have the app automatically import new files:
 
-1. Uncomment the volume mount in `docker-compose-build.yml` and set the path to your logs folder:
+1. Uncomment the volume mount in `docker-compose.yml` and set the path to your logs folder:
    ```yaml
    - /path/to/your/drone/logs:/sync-logs:ro
    ```
@@ -244,7 +241,7 @@ You can mount a folder containing your drone flight logs and have the app automa
    ```yaml
    - SYNC_INTERVAL=0 0 */8 * * *
    ```
-4. Apply the change with `docker compose -f docker-compose-build.yml up -d`.
+4. Apply the change with `docker compose up -d`.
 
 **Sync behavior:**
 - Without `SYNC_INTERVAL`: Manual sync only - use the "Sync" button in the web interface to import new files
@@ -428,8 +425,7 @@ npm run context:check
 │   └── entrypoint.sh        # Container startup script
 │
 ├── Dockerfile               # Multi-stage build
-├── docker-compose.yml       # Installs the original Open DroneLog image
-├── docker-compose-build.yml # Builds and runs this version
+├── docker-compose.yml       # Builds and runs this version
 │
 └── [App Data Directory]     # RUNTIME DATA
     ├── flights.db           # DuckDB database (flights, telemetry, flight_tags, keychains)

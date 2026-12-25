@@ -1,22 +1,15 @@
 {
-  "sourceFingerprint": "ca852153e81ada5fad5ba1812d4f08881d20368e203dec2934b4db0da811431e",
+  "sourceFingerprint": "a6a18bfaa40c7a3bbb42600b19941844c65956837dcfba70c4d3c498951fdf79",
   "packageName": "open-dronelog",
   "projectVersion": "4.0.0",
   "dependencies": [
     "@deck.gl/layers",
     "@deck.gl/maplibre",
     "@photostructure/tz-lookup",
-    "@tauri-apps/api",
-    "@tauri-apps/plugin-dialog",
-    "@tauri-apps/plugin-fs",
-    "@tauri-apps/plugin-log",
-    "@tauri-apps/plugin-opener",
-    "@tauri-apps/plugin-shell",
     "echarts",
     "echarts-for-react",
     "html2canvas",
     "i18next",
-    "js-sha256",
     "maplibre-gl",
     "react",
     "react-day-picker",
@@ -27,7 +20,6 @@
     "react-map-gl",
     "react-markdown",
     "remark-gfm",
-    "tauri-plugin-android-fs-api",
     "zustand"
   ],
   "devDependencies": [

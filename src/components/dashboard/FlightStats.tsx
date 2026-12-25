@@ -5,7 +5,7 @@
 
 import type { FlightDataResponse } from '@/types';
 import { useTranslation } from 'react-i18next';
-import { isWebMode, downloadFile, getFlightData, saveTextWithDialog } from '@/lib/api';
+import { downloadFile, getFlightData } from '@/lib/api';
 import { buildCsv, buildJson, buildGpx, buildKml, buildKmlRelative } from '@/lib/exportUtils';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { WeatherModal } from './WeatherModal';
@@ -155,14 +155,7 @@ export function FlightStats({ data }: FlightStatsProps) {
 
       const filename = `${baseName || 'flight'}.${extension}`;
 
-      if (isWebMode()) {
-        downloadFile(filename, content);
-      } else {
-        const saved = await saveTextWithDialog(filename, content, [
-          { name: format.toUpperCase(), extensions: [extension] },
-        ]);
-        if (!saved) return;
-      }
+      downloadFile(filename, content);
     } catch (error) {
       console.error('Export failed:', error);
     } finally {
@@ -231,13 +224,7 @@ export function FlightStats({ data }: FlightStatsProps) {
         t,
       });
 
-      if (isWebMode()) {
-        downloadFile(defaultFileName, htmlContent, 'text/html');
-      } else {
-        await saveTextWithDialog(defaultFileName, htmlContent, [
-          { name: 'HTML', extensions: ['html'] },
-        ]);
-      }
+      downloadFile(defaultFileName, htmlContent, 'text/html');
     } catch (error) {
       console.error('HTML report export failed:', error);
     } finally {

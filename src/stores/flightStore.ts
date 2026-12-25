@@ -65,8 +65,8 @@ interface FlightState {
   loadFlights: () => Promise<void>;
   loadOverview: () => Promise<void>;
   selectFlight: (flightId: number) => Promise<void>;
-  importLog: (fileOrPath: string | File, skipRefresh?: boolean) => Promise<ImportResult>;
-  importLogBatch: (filesOrPaths: (string | File)[]) => Promise<{ processed: number; skipped: number; lastFlightId: number | null }>;
+  importLog: (file: File, skipRefresh?: boolean) => Promise<ImportResult>;
+  importLogBatch: (files: File[]) => Promise<{ processed: number; skipped: number; lastFlightId: number | null }>;
   loadApiKeyType: () => Promise<void>;
   deleteFlight: (flightId: number) => Promise<void>;
   updateFlightName: (flightId: number, displayName: string) => Promise<void>;
@@ -121,7 +121,7 @@ interface FlightState {
   renameDrone: (serial: string, displayName: string) => Promise<void>;
   getDroneDisplayName: (serial: string, fallbackName: string) => string;
 
-  // Load equipment names from server (for cross-device sync in web mode)
+  // Load equipment names from server (for cross-device sync)
   loadEquipmentNames: () => Promise<void>;
 
   // Hide serial numbers (privacy mode)
@@ -526,10 +526,10 @@ export const useFlightStore = create<FlightState>((set, get) => ({
 
   // Import a new log file
   // skipRefresh: when true, doesn't reload flights/select (used by batch import)
-  importLog: async (fileOrPath: string | File, skipRefresh = false) => {
+  importLog: async (file: File, skipRefresh = false) => {
     set({ isImporting: true, error: null });
     try {
-      const result = await api.importLog(fileOrPath);
+      const result = await api.importLog(file);
 
       if (result.success && result.flightId && !skipRefresh) {
         // Reload flights and select the new one (only for single imports)
@@ -555,8 +555,8 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   },
 
   // Batch import multiple files efficiently (defers refresh until all complete)
-  importLogBatch: async (filesOrPaths: (string | File)[]) => {
-    if (filesOrPaths.length === 0) {
+  importLogBatch: async (files: File[]) => {
+    if (files.length === 0) {
       return { processed: 0, skipped: 0, lastFlightId: null };
     }
 
@@ -565,7 +565,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
     let skipped = 0;
     let lastFlightId: number | null = null;
 
-    for (const item of filesOrPaths) {
+    for (const item of files) {
       try {
         const result = await api.importLog(item);
         if (result.success && result.flightId) {
@@ -1091,29 +1091,12 @@ export const useFlightStore = create<FlightState>((set, get) => ({
       // Use the client-side active profile from localStorage (persists across
       // tab/browser closes), falling back to the server-default on first visit.
       // sessionStorage is checked first for per-tab isolation.
-      // In Tauri desktop mode, always trust the backend (handles auto-logout on close).
-      let active: string;
-      if (api.isWebMode()) {
-        active = api.getProfileKey('activeProfile') || '';
-        if (!active || !profiles.includes(active)) {
-          active = await api.getActiveProfile();
-          api.setProfileKey('activeProfile', active);
-        }
-      } else {
+      let active = api.getProfileKey('activeProfile') || '';
+      if (!active || !profiles.includes(active)) {
         active = await api.getActiveProfile();
         api.setProfileKey('activeProfile', active);
       }
       set({ profiles, activeProfile: active, profilePasswords });
-
-      // Tauri desktop: check if the backend is locked (requires re-auth)
-      if (!api.isWebMode()) {
-        try {
-          const locked = await api.isAppLocked();
-          if (locked) {
-            set({ needsAuth: true, isFlightsInitialized: false });
-          }
-        } catch { /* ignore */ }
-      }
     } catch (err) {
       console.warn('Failed to load profiles:', err);
     }
@@ -1151,7 +1134,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
       master_password: opts?.masterPassword,
     });
 
-    // ── Store session token if provided (web mode, protected profile) ──
+    // ── Store session token if provided (protected profile) ──
     if (result.session) {
       api.setProfileKey('profileSession', result.session);
     } else {
@@ -1196,7 +1179,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   },
 
   logout: () => {
-    // Clear session token (web mode)
+    // Clear session token
     api.removeProfileKey('profileSession');
     // Reset initialised flag + trigger auth overlay
     set({ needsAuth: true, isFlightsInitialized: false });

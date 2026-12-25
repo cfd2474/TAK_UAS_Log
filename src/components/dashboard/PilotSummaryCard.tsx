@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { downloadFile, isWebMode, saveTextWithDialog } from '@/lib/api';
+import { downloadFile } from '@/lib/api';
 import { NO_PILOT, pilotName } from '@/lib/pilots';
 import { buildSummaryCsv, summarizeFlights, summaryTotal, type SummaryGrouping, type SummaryRow } from '@/lib/pilotSummary';
 import { formatDateDisplay, formatDistance, formatDuration, type UnitPreferences } from '@/lib/utils';
@@ -58,8 +58,7 @@ export function PilotSummaryCard({ flights, unitPrefs }: { flights: Flight[]; un
     const filename = `${grouping}_summary_${new Date().toISOString().slice(0, 10)}.csv`;
     try {
       // The mark makes Excel read accented names correctly.
-      if (isWebMode()) downloadFile(filename, `\uFEFF${csv}`, 'text/csv');
-      else await saveTextWithDialog(filename, `\uFEFF${csv}`, [{ name: 'CSV', extensions: ['csv'] }]);
+      downloadFile(filename, `\uFEFF${csv}`, 'text/csv');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     }

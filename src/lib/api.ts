@@ -1,13 +1,5 @@
 /**
- * Backend API adapter
- *
- * Provides a unified interface that works with both:
- * - Tauri desktop: uses invoke() IPC
- * - Web/Docker:    uses fetch() REST calls
- *
- * The mode is selected by the VITE_BACKEND env var:
- * - "tauri" (default when built with Tauri)
- * - "web"  (set when building for Docker/web deployment)
+ * Server API client: every function is a REST call to the backend.
  */
 
 import type {
@@ -17,28 +9,12 @@ import type {
   PilotListEntry,
 } from '@/types';
 
-const isWeb = import.meta.env.VITE_BACKEND === 'web';
-
-// Base URL for web mode API calls (relative in production, configurable in dev)
+// Base URL for API calls (relative in production, configurable in dev)
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const DEFAULT_ALLOWED_LOG_EXTENSIONS = ['txt', 'csv', 'log', 'tsv'];
 
 // ============================================================================
-// Tauri invoke wrapper (lazy-loaded to avoid import errors in web mode)
-// ============================================================================
-
-let _invoke: ((cmd: string, args?: Record<string, unknown>) => Promise<unknown>) | null = null;
-
-async function getTauriInvoke() {
-  if (!_invoke) {
-    const { invoke } = await import('@tauri-apps/api/core');
-    _invoke = invoke;
-  }
-  return _invoke;
-}
-
-// ============================================================================
-// Web fetch helpers
+// Fetch helpers
 // ============================================================================
 
 // ============================================================================
@@ -87,7 +63,7 @@ export function removeProfileKey(key: string): void {
 
 /**
  * Build the per-request headers that identify the caller's active profile.
- * In web mode every request includes `X-Profile` so the server can route
+ * Every request includes `X-Profile` so the server can route
  * the request to the correct database — enabling independent multi-tab usage.
  * When a session token is available (password-protected profile), it is
  * sent via `X-Session` so the server can authenticate the request.
@@ -134,49 +110,29 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
 // ============================================================================
 
 export async function getFlights(): Promise<Flight[]> {
-  if (isWeb) {
-    return fetchJson<Flight[]>('/flights');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_flights') as Promise<Flight[]>;
+  return fetchJson<Flight[]>('/flights');
 }
 
 export async function getOverviewStats(): Promise<OverviewStats> {
-  if (isWeb) {
-    return fetchJson<OverviewStats>('/overview');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_overview_stats') as Promise<OverviewStats>;
+  return fetchJson<OverviewStats>('/overview');
 }
 
 export async function getMaintenanceLogs(): Promise<MaintenanceLog[]> {
-  if (isWeb) {
-    return fetchJson<MaintenanceLog[]>('/maintenance_logs');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_maintenance_logs') as Promise<MaintenanceLog[]>;
+  return fetchJson<MaintenanceLog[]>('/maintenance_logs');
 }
 
 export async function addMaintenanceLog(entry: NewMaintenanceLog): Promise<MaintenanceLog> {
-  if (isWeb) {
-    return fetchJson<MaintenanceLog>('/maintenance_logs', {
-      method: 'POST',
-      body: JSON.stringify(entry),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('add_maintenance_log', { entry }) as Promise<MaintenanceLog>;
+  return fetchJson<MaintenanceLog>('/maintenance_logs', {
+    method: 'POST',
+    body: JSON.stringify(entry),
+  });
 }
 
 export async function getBatteryFullCapacityHistory(
   batterySerial: string,
 ): Promise<[number, string, number][]> {
-  if (isWeb) {
-    const params = new URLSearchParams({ battery_serial: batterySerial });
-    return fetchJson<[number, string, number][]>(`/battery_capacity_history?${params}`);
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_battery_full_capacity_history', { batterySerial }) as Promise<[number, string, number][]>;
+  const params = new URLSearchParams({ battery_serial: batterySerial });
+  return fetchJson<[number, string, number][]>(`/battery_capacity_history?${params}`);
 }
 
 export async function getFlightData(
@@ -184,16 +140,9 @@ export async function getFlightData(
   maxPoints?: number,
   signal?: AbortSignal,
 ): Promise<FlightDataResponse> {
-  if (isWeb) {
-    const params = new URLSearchParams({ flight_id: String(flightId) });
-    if (maxPoints != null) params.set('max_points', String(maxPoints));
-    return fetchJson<FlightDataResponse>(`/flight_data?${params}`, { signal });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_flight_data', {
-    flightId,
-    maxPoints: maxPoints ?? null,
-  }) as Promise<FlightDataResponse>;
+  const params = new URLSearchParams({ flight_id: String(flightId) });
+  if (maxPoints != null) params.set('max_points', String(maxPoints));
+  return fetchJson<FlightDataResponse>(`/flight_data?${params}`, { signal });
 }
 
 interface FlightDetailPageOptions {
@@ -216,54 +165,29 @@ export function getFlightDetailPage(flightId: number, kind: string, options: Fli
 }
 
 async function fetchFlightDetailPage<T>(flightId: number, kind: string, options: FlightDetailPageOptions): Promise<T> {
-  if (isWeb) {
-    const params = new URLSearchParams({ flight_id: String(flightId), kind });
-    for (const [key, value] of Object.entries({slot: options.slot, offset: options.offset, limit: options.limit, start_ms: options.startMs, end_ms: options.endMs, aircraft: options.aircraft, sort: options.sort})) {
-      if (value !== undefined && value !== '') params.set(key, String(value));
-    }
-    return fetchJson(`/flight_detail_page?${params}`, { signal: options.signal });
+  const params = new URLSearchParams({ flight_id: String(flightId), kind });
+  for (const [key, value] of Object.entries({slot: options.slot, offset: options.offset, limit: options.limit, start_ms: options.startMs, end_ms: options.endMs, aircraft: options.aircraft, sort: options.sort})) {
+    if (value !== undefined && value !== '') params.set(key, String(value));
   }
-  const invoke = await getTauriInvoke();
-  return invoke('get_flight_detail_page', { flightId, kind, slot: options.slot ?? null, offset: options.offset ?? 0, limit: options.limit ?? 500, startMs: options.startMs ?? null, endMs: options.endMs ?? null, aircraft: options.aircraft || null, sort: options.sort ?? null }) as Promise<T>;
+  return fetchJson(`/flight_detail_page?${params}`, { signal: options.signal });
 }
 
-/**
- * Import a flight log.
- * - Tauri: passes a file path string
- * - Web: uploads the file via multipart/form-data
- */
+/** Import a flight log: uploads the file via multipart/form-data. */
 export async function importLog(
-  fileOrPath: string | File,
+  file: File,
 ): Promise<ImportResult> {
-  if (isWeb) {
-    const formData = new FormData();
-    if (typeof fileOrPath === 'string') {
-      throw new Error('File path import is not supported in web mode. Please provide a File object.');
-    }
-    formData.append('file', fileOrPath, fileOrPath.name);
-    const response = await fetch(`${API_BASE}/import`, {
-      method: 'POST',
-      body: formData,
-      headers: profileHeaders(),
-    });
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(body);
-    }
-    return response.json();
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  const response = await fetch(`${API_BASE}/import`, {
+    method: 'POST',
+    body: formData,
+    headers: profileHeaders(),
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(body);
   }
-  const invoke = await getTauriInvoke();
-  if (typeof fileOrPath === 'string') {
-    return invoke('import_log', { filePath: fileOrPath }) as Promise<ImportResult>;
-  }
-
-  // Android file pickers return File objects from content URIs, not stable filesystem paths.
-  // Send raw bytes to the backend so import works regardless of URI scheme.
-  const bytes = Array.from(new Uint8Array(await fileOrPath.arrayBuffer()));
-  return invoke('import_log_bytes', {
-    fileName: fileOrPath.name,
-    fileBytes: bytes,
-  }) as Promise<ImportResult>;
+  return response.json();
 }
 
 /**
@@ -288,95 +212,49 @@ export interface CreateManualFlightParams {
 export async function createManualFlight(
   params: CreateManualFlightParams,
 ): Promise<ImportResult> {
-  if (isWeb) {
-    return fetchJson<ImportResult>('/manual_flight', {
-      method: 'POST',
-      body: JSON.stringify({
-        flight_title: params.flightTitle ?? null,
-        aircraft_name: params.aircraftName,
-        drone_serial: params.droneSerial,
-        battery_serial: params.batterySerial,
-        start_time: params.startTime,
-        duration_secs: params.durationSecs,
-        total_distance: params.totalDistance ?? null,
-        max_altitude: params.maxAltitude ?? null,
-        home_lat: params.homeLat,
-        home_lon: params.homeLon,
-        notes: params.notes ?? null,
-        pilot: params.pilot ?? null,
-      }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('create_manual_flight', {
-    flightTitle: params.flightTitle ?? null,
-    aircraftName: params.aircraftName,
-    droneSerial: params.droneSerial,
-    batterySerial: params.batterySerial,
-    startTime: params.startTime,
-    durationSecs: params.durationSecs,
-    totalDistance: params.totalDistance ?? null,
-    maxAltitude: params.maxAltitude ?? null,
-    homeLat: params.homeLat,
-    homeLon: params.homeLon,
-    notes: params.notes ?? null,
-    pilot: params.pilot ?? null,
-  }) as Promise<ImportResult>;
+  return fetchJson<ImportResult>('/manual_flight', {
+    method: 'POST',
+    body: JSON.stringify({
+      flight_title: params.flightTitle ?? null,
+      aircraft_name: params.aircraftName,
+      drone_serial: params.droneSerial,
+      battery_serial: params.batterySerial,
+      start_time: params.startTime,
+      duration_secs: params.durationSecs,
+      total_distance: params.totalDistance ?? null,
+      max_altitude: params.maxAltitude ?? null,
+      home_lat: params.homeLat,
+      home_lon: params.homeLon,
+      notes: params.notes ?? null,
+      pilot: params.pilot ?? null,
+    }),
+  });
 }
 
 /**
- * Compute file hash without importing.
- * Tauri-only: used to check blacklist before importing.
- */
-export async function computeFileHash(filePath: string): Promise<string> {
-  if (isWeb) {
-    throw new Error('File hash computation is not supported in web mode.');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('compute_file_hash', { filePath }) as Promise<string>;
-}
-
-/**
- * Get all allowed import extensions.
- * - Tauri: built-in + parsers.json mappings from app data directory.
- * - Web: fixed defaults (no local parsers.json support in browser mode).
+ * Get all allowed import extensions: built-in ones plus the server's
+ * parsers.json mappings, or fixed defaults when the server does not answer.
  */
 export async function getAllowedLogExtensions(): Promise<string[]> {
-  if (isWeb) {
-    try {
-      const result = await fetchJson<{ extensions: string[] }>('/allowed_log_extensions');
-      if (Array.isArray(result.extensions) && result.extensions.length > 0) {
-        return result.extensions;
-      }
-    } catch {
-      // Fall back to defaults when endpoint is unavailable.
+  try {
+    const result = await fetchJson<{ extensions: string[] }>('/allowed_log_extensions');
+    if (Array.isArray(result.extensions) && result.extensions.length > 0) {
+      return result.extensions;
     }
-    return DEFAULT_ALLOWED_LOG_EXTENSIONS;
+  } catch {
+    // Fall back to defaults when endpoint is unavailable.
   }
-  const invoke = await getTauriInvoke();
-  const extensions = await invoke('get_allowed_log_extensions') as string[];
-  if (!Array.isArray(extensions) || extensions.length === 0) {
-    return DEFAULT_ALLOWED_LOG_EXTENSIONS;
-  }
-  return extensions;
+  return DEFAULT_ALLOWED_LOG_EXTENSIONS;
 }
 
 export async function deleteFlight(flightId: number): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>(`/flights/delete?flight_id=${flightId}`, {
-      method: 'DELETE',
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('delete_flight', { flightId }) as Promise<boolean>;
+  return fetchJson<boolean>(`/flights/delete?flight_id=${flightId}`, {
+    method: 'DELETE',
+  });
 }
 
 export async function deleteAllFlights(): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/flights/delete_all', { method: 'DELETE' });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('delete_all_flights') as Promise<boolean>;
+  return fetchJson<boolean>('/flights/delete_all', { method: 'DELETE' });
 }
 
 /**
@@ -386,158 +264,96 @@ export async function deleteAllFlights(): Promise<boolean> {
  * @returns Number of duplicate flights removed
  */
 export async function deduplicateFlights(): Promise<number> {
-  if (isWeb) {
-    return fetchJson<number>('/flights/deduplicate', { method: 'POST' });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('deduplicate_flights') as Promise<number>;
+  return fetchJson<number>('/flights/deduplicate', { method: 'POST' });
 }
 
 export async function updateFlightName(
   flightId: number,
   displayName: string,
 ): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/flights/name', {
-      method: 'PUT',
-      body: JSON.stringify({ flight_id: flightId, display_name: displayName }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('update_flight_name', { flightId, displayName }) as Promise<boolean>;
+  return fetchJson<boolean>('/flights/name', {
+    method: 'PUT',
+    body: JSON.stringify({ flight_id: flightId, display_name: displayName }),
+  });
 }
 
 export async function updateFlightNotes(
   flightId: number,
   notes: string | null,
 ): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/flights/notes', {
-      method: 'PUT',
-      body: JSON.stringify({ flight_id: flightId, notes }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('update_flight_notes', { flightId, notes }) as Promise<boolean>;
+  return fetchJson<boolean>('/flights/notes', {
+    method: 'PUT',
+    body: JSON.stringify({ flight_id: flightId, notes }),
+  });
 }
 
 export async function listPilots(): Promise<PilotListEntry[]> {
-  if (isWeb) return fetchJson<PilotListEntry[]>('/pilots');
-  const invoke = await getTauriInvoke();
-  return invoke('list_pilots') as Promise<PilotListEntry[]>;
+  return fetchJson<PilotListEntry[]>('/pilots');
 }
 
 export async function createPilot(details: PilotDetails): Promise<Pilot> {
-  if (isWeb) return fetchJson<Pilot>('/pilots', { method: 'POST', body: JSON.stringify(details) });
-  const invoke = await getTauriInvoke();
-  return invoke('create_pilot', { details }) as Promise<Pilot>;
+  return fetchJson<Pilot>('/pilots', { method: 'POST', body: JSON.stringify(details) });
 }
 
 /** Correct a pilot. The server shows the change on all their flights. */
 export async function updatePilot(id: string, details: PilotDetails): Promise<Pilot> {
-  if (isWeb) {
-    return fetchJson<Pilot>(`/pilots/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(details) });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('update_pilot', { id, details }) as Promise<Pilot>;
+  return fetchJson<Pilot>(`/pilots/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(details) });
 }
 
 /** Delete a pilot who has no flights. */
 export async function deletePilot(id: string): Promise<void> {
-  if (isWeb) {
-    await fetchJson(`/pilots/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    return;
-  }
-  const invoke = await getTauriInvoke();
-  await invoke('delete_pilot', { id });
+  await fetchJson(`/pilots/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 /** Set who flew these flights. `pilot` is a pilot record ID, or null for nobody. */
 export async function assignPilot(flightIds: number[], pilot: string | null): Promise<void> {
-  if (isWeb) {
-    await fetchJson('/flights/pilot', {
-      method: 'PUT',
-      body: JSON.stringify({ flight_ids: flightIds, pilot }),
-    });
-    return;
-  }
-  const invoke = await getTauriInvoke();
-  await invoke('assign_pilot', { flightIds, pilot });
+  await fetchJson('/flights/pilot', {
+    method: 'PUT',
+    body: JSON.stringify({ flight_ids: flightIds, pilot }),
+  });
 }
 
 export async function updateFlightColor(
   flightId: number,
   color: string,
 ): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/flights/color', {
-      method: 'PUT',
-      body: JSON.stringify({ flight_id: flightId, color }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('update_flight_color', { flightId, color }) as Promise<boolean>;
+  return fetchJson<boolean>('/flights/color', {
+    method: 'PUT',
+    body: JSON.stringify({ flight_id: flightId, color }),
+  });
 }
 
 export async function hasApiKey(): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/has_api_key');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('has_api_key') as Promise<boolean>;
+  return fetchJson<boolean>('/has_api_key');
 }
 
 export async function getApiKeyType(): Promise<string> {
-  if (isWeb) {
-    return fetchJson<string>('/api_key_type');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_api_key_type') as Promise<string>;
+  return fetchJson<string>('/api_key_type');
 }
 
 export async function setApiKey(apiKey: string): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/set_api_key', {
-      method: 'POST',
-      body: JSON.stringify({ api_key: apiKey }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('set_api_key', { apiKey }) as Promise<boolean>;
+  return fetchJson<boolean>('/set_api_key', {
+    method: 'POST',
+    body: JSON.stringify({ api_key: apiKey }),
+  });
 }
 
 export async function removeApiKey(): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/remove_api_key', {
-      method: 'DELETE',
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('remove_api_key') as Promise<boolean>;
+  return fetchJson<boolean>('/remove_api_key', {
+    method: 'DELETE',
+  });
 }
 
 export async function getAppDataDir(): Promise<string> {
-  if (isWeb) {
-    return fetchJson<string>('/app_data_dir');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_app_data_dir') as Promise<string>;
+  return fetchJson<string>('/app_data_dir');
 }
 
 export async function getBatteryPairs(): Promise<string[]> {
-  if (isWeb) {
-    return fetchJson<string[]>('/battery_pairs');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_battery_pairs') as Promise<string[]>;
+  return fetchJson<string[]>('/battery_pairs');
 }
 
 export async function getAppLogDir(): Promise<string> {
-  if (isWeb) {
-    return fetchJson<string>('/app_log_dir');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_app_log_dir') as Promise<string>;
+  return fetchJson<string>('/app_log_dir');
 }
 
 export async function logSyncEvent(
@@ -545,22 +361,14 @@ export async function logSyncEvent(
   message: string,
   metadata?: Record<string, unknown>
 ): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/sync/log_event', {
-      method: 'POST',
-      body: JSON.stringify({
-        level,
-        message,
-        metadata: metadata ? JSON.stringify(metadata) : null,
-      }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('log_sync_event', {
-    level,
-    message,
-    metadata: metadata ? JSON.stringify(metadata) : null,
-  }) as Promise<boolean>;
+  return fetchJson<boolean>('/sync/log_event', {
+    method: 'POST',
+    body: JSON.stringify({
+      level,
+      message,
+      metadata: metadata ? JSON.stringify(metadata) : null,
+    }),
+  });
 }
 
 // ============================================================================
@@ -570,33 +378,22 @@ export async function logSyncEvent(
 const equipmentPath = (type: EquipmentType, serial: string) => `/equipment/${type}/${encodeURIComponent(serial)}`;
 
 export async function listEquipment(): Promise<Equipment[]> {
-  if (isWeb) return fetchJson<Equipment[]>('/equipment');
-  const invoke = await getTauriInvoke();
-  return invoke('list_equipment') as Promise<Equipment[]>;
+  return fetchJson<Equipment[]>('/equipment');
 }
 
 /** Add an item that has not flown yet. */
 export async function createEquipment(item: NewEquipment): Promise<Equipment> {
-  if (isWeb) return fetchJson<Equipment>('/equipment', { method: 'POST', body: JSON.stringify(item) });
-  const invoke = await getTauriInvoke();
-  return invoke('create_equipment', { item }) as Promise<Equipment>;
+  return fetchJson<Equipment>('/equipment', { method: 'POST', body: JSON.stringify(item) });
 }
 
 /** Replace what is recorded about an item. */
 export async function updateEquipment(type: EquipmentType, serial: string, details: EquipmentDetails): Promise<Equipment> {
-  if (isWeb) return fetchJson<Equipment>(equipmentPath(type, serial), { method: 'PUT', body: JSON.stringify(details) });
-  const invoke = await getTauriInvoke();
-  return invoke('update_equipment', { key: { type, serial }, details }) as Promise<Equipment>;
+  return fetchJson<Equipment>(equipmentPath(type, serial), { method: 'PUT', body: JSON.stringify(details) });
 }
 
 /** Remove an item that has no flights. */
 export async function deleteEquipment(type: EquipmentType, serial: string): Promise<void> {
-  if (isWeb) {
-    await fetchJson(equipmentPath(type, serial), { method: 'DELETE' });
-    return;
-  }
-  const invoke = await getTauriInvoke();
-  await invoke('delete_equipment', { key: { type, serial } });
+  await fetchJson(equipmentPath(type, serial), { method: 'DELETE' });
 }
 
 // ============================================================================
@@ -609,32 +406,14 @@ export interface EquipmentNamesResponse {
 }
 
 export async function getEquipmentNames(): Promise<EquipmentNamesResponse> {
-  if (isWeb) {
-    return fetchJson<EquipmentNamesResponse>('/equipment_names');
-  }
-  const invoke = await getTauriInvoke();
-  const result = await invoke('get_equipment_names') as [Array<[string, string]>, Array<[string, string]>];
-  // Convert from [[serial, name], ...] to {serial: name, ...}
-  const battery_names: Record<string, string> = {};
-  const aircraft_names: Record<string, string> = {};
-  for (const [serial, name] of result[0]) {
-    battery_names[serial] = name;
-  }
-  for (const [serial, name] of result[1]) {
-    aircraft_names[serial] = name;
-  }
-  return { battery_names, aircraft_names };
+  return fetchJson<EquipmentNamesResponse>('/equipment_names');
 }
 
 export async function setEquipmentName(serial: string, equipmentType: 'battery' | 'aircraft' | 'payload', displayName: string): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/equipment_names', {
-      method: 'POST',
-      body: JSON.stringify({ serial, equipment_type: equipmentType, display_name: displayName }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('set_equipment_name', { serial, equipmentType, displayName }) as Promise<boolean>;
+  return fetchJson<boolean>('/equipment_names', {
+    method: 'POST',
+    body: JSON.stringify({ serial, equipment_type: equipmentType, display_name: displayName }),
+  });
 }
 
 // ============================================================================
@@ -642,52 +421,32 @@ export async function setEquipmentName(serial: string, equipmentType: 'battery' 
 // ============================================================================
 
 export async function addFlightTag(flightId: number, tag: string): Promise<FlightTag[]> {
-  if (isWeb) {
-    return fetchJson<FlightTag[]>('/flights/tags/add', {
-      method: 'POST',
-      body: JSON.stringify({ flight_id: flightId, tag }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('add_flight_tag', { flightId, tag }) as Promise<FlightTag[]>;
+  return fetchJson<FlightTag[]>('/flights/tags/add', {
+    method: 'POST',
+    body: JSON.stringify({ flight_id: flightId, tag }),
+  });
 }
 
 export async function removeFlightTag(flightId: number, tag: string): Promise<FlightTag[]> {
-  if (isWeb) {
-    return fetchJson<FlightTag[]>('/flights/tags/remove', {
-      method: 'POST',
-      body: JSON.stringify({ flight_id: flightId, tag }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('remove_flight_tag', { flightId, tag }) as Promise<FlightTag[]>;
+  return fetchJson<FlightTag[]>('/flights/tags/remove', {
+    method: 'POST',
+    body: JSON.stringify({ flight_id: flightId, tag }),
+  });
 }
 
 export async function getAllTags(): Promise<string[]> {
-  if (isWeb) {
-    return fetchJson<string[]>('/tags');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_all_tags') as Promise<string[]>;
+  return fetchJson<string[]>('/tags');
 }
 
 export async function getSmartTagsEnabled(): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/settings/smart_tags');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_smart_tags_enabled') as Promise<boolean>;
+  return fetchJson<boolean>('/settings/smart_tags');
 }
 
 export async function setSmartTagsEnabled(enabled: boolean): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/settings/smart_tags', {
-      method: 'POST',
-      body: JSON.stringify({ enabled }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('set_smart_tags_enabled', { enabled }) as Promise<boolean>;
+  return fetchJson<boolean>('/settings/smart_tags', {
+    method: 'POST',
+    body: JSON.stringify({ enabled }),
+  });
 }
 
 interface SettingValueResponse {
@@ -696,56 +455,36 @@ interface SettingValueResponse {
 
 /** Read a profile-scoped setting from the backend database settings table. */
 export async function getSettingValue(key: string): Promise<string | null> {
-  if (isWeb) {
-    const params = new URLSearchParams({ key });
-    const result = await fetchJson<SettingValueResponse>(`/settings/value?${params.toString()}`);
-    return result.value;
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_setting_value', { key }) as Promise<string | null>;
+  const params = new URLSearchParams({ key });
+  const result = await fetchJson<SettingValueResponse>(`/settings/value?${params.toString()}`);
+  return result.value;
 }
 
 /** Persist a profile-scoped setting in the backend database settings table. */
 export async function setSettingValue(key: string, value: string): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/settings/value', {
-      method: 'POST',
-      body: JSON.stringify({ key, value }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('set_setting_value', { key, value }) as Promise<boolean>;
+  return fetchJson<boolean>('/settings/value', {
+    method: 'POST',
+    body: JSON.stringify({ key, value }),
+  });
 }
 
 export async function regenerateSmartTags(): Promise<string> {
-  if (isWeb) {
-    return fetchJson<string>('/regenerate_smart_tags', {
-      method: 'POST',
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('regenerate_all_smart_tags') as Promise<string>;
+  return fetchJson<string>('/regenerate_smart_tags', {
+    method: 'POST',
+  });
 }
 
 export async function removeAllAutoTags(): Promise<number> {
-  if (isWeb) {
-    return fetchJson<number>('/tags/remove_auto', {
-      method: 'POST',
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('remove_all_auto_tags') as Promise<number>;
+  return fetchJson<number>('/tags/remove_auto', {
+    method: 'POST',
+  });
 }
 
 export async function regenerateFlightSmartTags(flightId: number, enabledTagTypes?: string[]): Promise<string> {
-  if (isWeb) {
-    return fetchJson<string>(`/regenerate_flight_smart_tags/${flightId}`, {
-      method: 'POST',
-      body: JSON.stringify({ enabledTagTypes }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('regenerate_flight_smart_tags', { flightId, enabledTagTypes }) as Promise<string>;
+  return fetchJson<string>(`/regenerate_flight_smart_tags/${flightId}`, {
+    method: 'POST',
+    body: JSON.stringify({ enabledTagTypes }),
+  });
 }
 
 // ============================================================================
@@ -793,15 +532,10 @@ export async function setEnabledSmartTagTypes(types: SmartTagTypeId[]): Promise<
   }
   // Also sync to backend config for import filtering
   try {
-    if (isWeb) {
-      await fetchJson('/settings/enabled_tag_types', {
-        method: 'POST',
-        body: JSON.stringify({ types }),
-      });
-    } else {
-      const invoke = await getTauriInvoke();
-      await invoke('set_enabled_tag_types', { types });
-    }
+    await fetchJson('/settings/enabled_tag_types', {
+      method: 'POST',
+      body: JSON.stringify({ types }),
+    });
   } catch (e) {
     console.warn('Failed to sync enabled tag types to backend:', e);
   }
@@ -811,12 +545,7 @@ export async function setEnabledSmartTagTypes(types: SmartTagTypeId[]): Promise<
 export async function loadEnabledSmartTagTypes(): Promise<SmartTagTypeId[]> {
   try {
     let types: string[];
-    if (isWeb) {
-      types = await fetchJson<string[]>('/settings/enabled_tag_types');
-    } else {
-      const invoke = await getTauriInvoke();
-      types = await invoke('get_enabled_tag_types') as string[];
-    }
+    types = await fetchJson<string[]>('/settings/enabled_tag_types');
     // Validate and store in localStorage
     const validIds = SMART_TAG_TYPES.map(t => t.id);
     const validTypes = types.filter((id) => validIds.includes(id as SmartTagTypeId)) as SmartTagTypeId[];
@@ -830,60 +559,24 @@ export async function loadEnabledSmartTagTypes(): Promise<SmartTagTypeId[]> {
   }
 }
 
-// ============================================================================
-// Keep Uploaded Files Settings (Tauri only)
-// ============================================================================
-
-export interface KeepUploadSettings {
-  enabled: boolean;
-  folder_path: string;
-}
-
-/** Get keep uploaded files settings (Tauri desktop only) */
-export async function getKeepUploadSettings(): Promise<KeepUploadSettings | null> {
-  if (isWeb) {
-    // Not available in web mode
-    return null;
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_keep_upload_settings') as Promise<KeepUploadSettings>;
-}
-
-/** Set keep uploaded files settings (Tauri desktop only) */
-export async function setKeepUploadSettings(enabled: boolean, folderPath?: string | null): Promise<KeepUploadSettings | null> {
-  if (isWeb) {
-    // Not available in web mode
-    return null;
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('set_keep_upload_settings', { 
-    enabled, 
-    folderPath: folderPath ?? null 
-  }) as Promise<KeepUploadSettings>;
-}
-
 export interface AdsbCollectionSettings {
   enabled: boolean;
   managedByEnvironment: boolean;
 }
 
 export async function getAdsbCollectionSettings(): Promise<AdsbCollectionSettings> {
-  if (isWeb) return fetchJson<AdsbCollectionSettings>('/settings/collect_adsb');
-  const invoke = await getTauriInvoke();
-  return invoke('get_adsb_collection_settings') as Promise<AdsbCollectionSettings>;
+  return fetchJson<AdsbCollectionSettings>('/settings/collect_adsb');
 }
 
 export async function setAdsbCollectionSettings(enabled: boolean): Promise<AdsbCollectionSettings> {
-  if (isWeb) return fetchJson<AdsbCollectionSettings>('/settings/collect_adsb', {
+  return fetchJson<AdsbCollectionSettings>('/settings/collect_adsb', {
     method: 'POST',
     body: JSON.stringify(enabled),
   });
-  const invoke = await getTauriInvoke();
-  return invoke('set_adsb_collection_settings', { enabled }) as Promise<AdsbCollectionSettings>;
 }
 
 // ============================================================================
-// File helpers for web mode (replacing Tauri dialog/fs plugins)
+// File helpers
 // ============================================================================
 
 /** Trigger a browser file-open dialog and return selected Files */
@@ -924,13 +617,8 @@ export function downloadBlob(filename: string, blob: Blob) {
   URL.revokeObjectURL(url);
 }
 
-/** Check if running in web mode */
-export function isWebMode(): boolean {
-  return isWeb;
-}
-
 // ============================================================================
-// Sync from folder (Web/Docker mode only)
+// Sync from folder
 // ============================================================================
 
 export interface SyncConfig {
@@ -970,13 +658,10 @@ export interface SyncBlacklistDetailsResponse {
 }
 
 /**
- * Get the sync folder configuration (web mode only).
+ * Get the sync folder configuration.
  * Returns the configured SYNC_LOGS_PATH if set on the server.
  */
 export async function getSyncConfig(): Promise<SyncConfig> {
-  if (!isWeb) {
-    return { processed: 0, skipped: 0, errors: 0, message: 'Not in web mode', syncPath: null, autoSync: false };
-  }
   return fetchJson<SyncConfig>('/sync/config');
 }
 
@@ -985,20 +670,13 @@ export async function getSyncConfig(): Promise<SyncConfig> {
  * Returns only files that haven't been imported yet (checked by hash).
  */
 export async function getSyncFiles(): Promise<SyncFilesResponse> {
-  if (!isWeb) {
-    return { files: [], syncPath: null, message: 'Not in web mode' };
-  }
   return fetchJson<SyncFilesResponse>('/sync/files');
 }
 
 /** Get all persisted sync blacklist hashes for the active profile. */
 export async function getSyncBlacklist(): Promise<string[]> {
-  if (isWeb) {
-    const result = await fetchJson<SyncBlacklistResponse>('/sync/blacklist');
-    return result.hashes;
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_sync_blacklist') as Promise<string[]>;
+  const result = await fetchJson<SyncBlacklistResponse>('/sync/blacklist');
+  return result.hashes;
 }
 
 /**
@@ -1006,57 +684,33 @@ export async function getSyncBlacklist(): Promise<string[]> {
  * Existing hash-only endpoints remain unchanged; this is additive.
  */
 export async function getSyncBlacklistDetails(): Promise<SyncBlacklistEntry[]> {
-  if (isWeb) {
-    const result = await fetchJson<SyncBlacklistDetailsResponse>('/sync/blacklist/details');
-    return result.entries;
-  }
-
-  const hashes = await getSyncBlacklist();
-  return hashes.map((hash) => ({
-    hash,
-    currentFilename: null,
-    isPresentInSyncFolder: false,
-  }));
+  const result = await fetchJson<SyncBlacklistDetailsResponse>('/sync/blacklist/details');
+  return result.entries;
 }
 
 /** Add a hash to the persisted sync blacklist. */
 export async function addToSyncBlacklist(fileHash: string): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/sync/blacklist', {
-      method: 'POST',
-      body: JSON.stringify({ fileHash }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('add_to_sync_blacklist', { fileHash }) as Promise<boolean>;
+  return fetchJson<boolean>('/sync/blacklist', {
+    method: 'POST',
+    body: JSON.stringify({ fileHash }),
+  });
 }
 
 /** Remove a hash from the persisted sync blacklist. */
 export async function removeFromSyncBlacklist(fileHash: string): Promise<boolean> {
-  if (isWeb) {
-    const params = new URLSearchParams({ file_hash: fileHash });
-    return fetchJson<boolean>(`/sync/blacklist?${params}`, { method: 'DELETE' });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('remove_from_sync_blacklist', { fileHash }) as Promise<boolean>;
+  const params = new URLSearchParams({ file_hash: fileHash });
+  return fetchJson<boolean>(`/sync/blacklist?${params}`, { method: 'DELETE' });
 }
 
 /** Clear all persisted sync blacklist hashes. */
 export async function clearSyncBlacklist(): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/sync/blacklist/all', { method: 'DELETE' });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('clear_sync_blacklist') as Promise<boolean>;
+  return fetchJson<boolean>('/sync/blacklist/all', { method: 'DELETE' });
 }
 
 /**
  * Import a single file from the server's SYNC_LOGS_PATH folder.
  */
 export async function syncSingleFile(filename: string): Promise<SyncFileResponse> {
-  if (!isWeb) {
-    return { success: false, message: 'Not in web mode', fileHash: null };
-  }
   return fetchJson<SyncFileResponse>('/sync/file', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -1065,13 +719,10 @@ export async function syncSingleFile(filename: string): Promise<SyncFileResponse
 }
 
 /**
- * Trigger sync from the server's SYNC_LOGS_PATH folder (web mode only).
+ * Trigger sync from the server's SYNC_LOGS_PATH folder.
  * This imports any new log files from the mounted sync folder.
  */
 export async function triggerSync(): Promise<SyncConfig> {
-  if (!isWeb) {
-    return { processed: 0, skipped: 0, errors: 0, message: 'Not in web mode', syncPath: null, autoSync: false };
-  }
   return fetchJson<SyncConfig>('/sync', { method: 'POST' });
 }
 
@@ -1079,11 +730,6 @@ export async function triggerSync(): Promise<SyncConfig> {
 // Database backup & restore
 // ============================================================================
 
-/**
- * Export the database as a compressed backup file.
- * - Tauri: prompts user with a save dialog, backend writes the file directly.
- * - Web: downloads the backup file via the browser.
- */
 function getBackupFilename(): string {
   const now = new Date();
   const pad = (n: number) => n.toString().padStart(2, '0');
@@ -1091,168 +737,34 @@ function getBackupFilename(): string {
   return `${timestamp}_TAK_UAS_Log.db.backup`;
 }
 
-function isLikelyMobileTauriRuntime(): boolean {
-  if (isWeb || typeof navigator === 'undefined') return false;
-  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-}
-
-function resolveDialogPath(value: unknown): string | null {
-  if (typeof value === 'string') return value;
-  if (
-    value &&
-    typeof value === 'object' &&
-    'path' in value &&
-    typeof (value as { path?: unknown }).path === 'string'
-  ) {
-    return (value as { path: string }).path;
+/** Download the database as a compressed backup file. */
+export async function backupDatabase(): Promise<void> {
+  const response = await fetch(`${API_BASE}/backup`, { headers: profileHeaders() });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(body);
   }
-  return null;
-}
-
-export interface SaveDialogFilter {
-  name: string;
-  extensions: string[];
+  const blob = await response.blob();
+  downloadBlob(getBackupFilename(), blob);
 }
 
 /**
- * Save plain text content through the native Tauri save dialog.
- * Uses binary write under the hood for consistent behavior on desktop and mobile.
- */
-export async function saveTextWithDialog(
-  defaultPath: string,
-  content: string,
-  filters: SaveDialogFilter[],
-): Promise<boolean> {
-  if (isWeb) {
-    throw new Error('saveTextWithDialog is only available in Tauri mode');
-  }
-
-  const { save } = await import('@tauri-apps/plugin-dialog');
-  const { writeFile } = await import('@tauri-apps/plugin-fs');
-  const saveResult = await save({ defaultPath, filters });
-  const filePath = resolveDialogPath(saveResult);
-  if (!filePath) return false;
-
-  const bytes = new TextEncoder().encode(content);
-  await writeFile(filePath, bytes);
-  return true;
-}
-
-/**
- * Save blob content through the native Tauri save dialog.
- * Works for PNG/ZIP and other binary exports.
- */
-export async function saveBlobWithDialog(
-  defaultPath: string,
-  blob: Blob,
-  filters: SaveDialogFilter[],
-): Promise<boolean> {
-  if (isWeb) {
-    throw new Error('saveBlobWithDialog is only available in Tauri mode');
-  }
-
-  const { save } = await import('@tauri-apps/plugin-dialog');
-  const { writeFile } = await import('@tauri-apps/plugin-fs');
-  const saveResult = await save({ defaultPath, filters });
-  const filePath = resolveDialogPath(saveResult);
-  if (!filePath) return false;
-
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  await writeFile(filePath, bytes);
-  return true;
-}
-
-export async function backupDatabase(): Promise<boolean> {
-  if (isWeb) {
-    // Web mode: download via fetch
-    const response = await fetch(`${API_BASE}/backup`, { headers: profileHeaders() });
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(body);
-    }
-    const blob = await response.blob();
-    downloadBlob(getBackupFilename(), blob);
-    return true;
-  }
-
-  if (isLikelyMobileTauriRuntime()) {
-    const { save } = await import('@tauri-apps/plugin-dialog');
-    const { writeFile } = await import('@tauri-apps/plugin-fs');
-    const saveResult = await save({
-      defaultPath: getBackupFilename(),
-      filters: [{ name: 'TAK UAS Log Backup', extensions: ['backup'] }],
-    });
-    const destPath = resolveDialogPath(saveResult);
-    if (!destPath) return false;
-
-    const invoke = await getTauriInvoke();
-    const raw = await invoke('export_backup_bytes');
-    const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw as number[]);
-    await writeFile(destPath, bytes);
-    return true;
-  }
-
-  // Tauri mode: use native save dialog
-  const { save } = await import('@tauri-apps/plugin-dialog');
-  const saveResult = await save({
-    defaultPath: getBackupFilename(),
-    filters: [{ name: 'TAK UAS Log Backup', extensions: ['backup'] }],
-  });
-  const destPath = resolveDialogPath(saveResult);
-  if (!destPath) return false; // user cancelled
-  const invoke = await getTauriInvoke();
-  await invoke('export_backup', { destPath });
-  return true;
-}
-
-/**
- * Import a backup file to restore flight data.
- * - Tauri: prompts user with an open dialog, backend reads the file directly.
- * - Web: uploads the file via multipart/form-data.
+ * Upload a backup file to restore flight data.
  * Returns a status message string.
  */
-export async function restoreDatabase(file?: File): Promise<string> {
-  if (isWeb) {
-    if (!file) throw new Error('No file provided');
-    const formData = new FormData();
-    formData.append('file', file, file.name);
-    const response = await fetch(`${API_BASE}/backup/restore`, {
-      method: 'POST',
-      body: formData,
-      headers: profileHeaders(),
-    });
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(body);
-    }
-    return response.json();
-  }
-
-  if (isLikelyMobileTauriRuntime()) {
-    const { open } = await import('@tauri-apps/plugin-dialog');
-    const { readFile } = await import('@tauri-apps/plugin-fs');
-    const openResult = await open({
-      multiple: false,
-      filters: [{ name: 'TAK UAS Log Backup', extensions: ['backup'] }],
-    });
-    const srcPath = resolveDialogPath(openResult);
-    if (!srcPath) return '';
-
-    const bytes = await readFile(srcPath);
-    const invoke = await getTauriInvoke();
-    return invoke('import_backup_bytes', { data: Array.from(bytes) }) as Promise<string>;
-  }
-
-  // Tauri mode: use native open dialog
-  const { open } = await import('@tauri-apps/plugin-dialog');
-  const openResult = await open({
-    multiple: false,
-    filters: [{ name: 'TAK UAS Log Backup', extensions: ['backup'] }],
+export async function restoreDatabase(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  const response = await fetch(`${API_BASE}/backup/restore`, {
+    method: 'POST',
+    body: formData,
+    headers: profileHeaders(),
   });
-  const srcPath = resolveDialogPath(openResult);
-  if (!srcPath) return ''; // user cancelled
-  const invoke = await getTauriInvoke();
-  return invoke('import_backup', { srcPath }) as Promise<string>;
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(body);
+  }
+  return response.json();
 }
 
 // ============================================================================
@@ -1265,19 +777,11 @@ export interface ProfileInfo {
 }
 
 export async function listProfiles(): Promise<ProfileInfo[]> {
-  if (isWeb) {
-    return fetchJson<ProfileInfo[]>('/profiles');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('list_profiles') as Promise<ProfileInfo[]>;
+  return fetchJson<ProfileInfo[]>('/profiles');
 }
 
 export async function getActiveProfile(): Promise<string> {
-  if (isWeb) {
-    return fetchJson<string>('/profiles/active');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_active_profile') as Promise<string>;
+  return fetchJson<string>('/profiles/active');
 }
 
 export interface SwitchProfileOptions {
@@ -1294,27 +798,16 @@ export interface SwitchProfileResponse {
 }
 
 export async function switchProfile(opts: SwitchProfileOptions): Promise<SwitchProfileResponse> {
-  if (isWeb) {
-    return fetchJson<SwitchProfileResponse>('/profiles/switch', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: opts.name,
-        create: !!opts.create,
-        password: opts.password || null,
-        new_password: opts.new_password || null,
-        master_password: opts.master_password || null,
-      }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  // Tauri desktop — no session token, returns just the profile name string
-  const result = await invoke('switch_profile', {
-    name: opts.name,
-    create: !!opts.create,
-    password: opts.password || null,
-    newPassword: opts.new_password || null,
-  }) as string;
-  return { name: result, session: null };
+  return fetchJson<SwitchProfileResponse>('/profiles/switch', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: opts.name,
+      create: !!opts.create,
+      password: opts.password || null,
+      new_password: opts.new_password || null,
+      master_password: opts.master_password || null,
+    }),
+  });
 }
 
 export interface DeleteProfileOptions {
@@ -1324,18 +817,14 @@ export interface DeleteProfileOptions {
 }
 
 export async function deleteProfile(opts: DeleteProfileOptions): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/profiles/delete', {
-      method: 'POST',
-      body: JSON.stringify({
-        name: opts.name,
-        password: opts.password || null,
-        master_password: opts.master_password || null,
-      }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('delete_profile', { name: opts.name, password: opts.password || null }) as Promise<boolean>;
+  return fetchJson<boolean>('/profiles/delete', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: opts.name,
+      password: opts.password || null,
+      master_password: opts.master_password || null,
+    }),
+  });
 }
 
 // ── Password management ──
@@ -1345,55 +834,36 @@ export async function setProfilePassword(
   newPassword: string,
   currentPassword?: string,
 ): Promise<boolean> {
-  if (isWeb) {
-    const session = getProfileKey('profileSession') || undefined;
-    return fetchJson<boolean>('/profiles/set_password', {
-      method: 'POST',
-      body: JSON.stringify({
-        profile,
-        new_password: newPassword,
-        current_password: currentPassword || null,
-        session: session || null,
-      }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('set_profile_password', {
-    profile,
-    newPassword,
-    currentPassword: currentPassword || null,
-  }) as Promise<boolean>;
+  const session = getProfileKey('profileSession') || undefined;
+  return fetchJson<boolean>('/profiles/set_password', {
+    method: 'POST',
+    body: JSON.stringify({
+      profile,
+      new_password: newPassword,
+      current_password: currentPassword || null,
+      session: session || null,
+    }),
+  });
 }
 
 export async function removeProfilePassword(
   profile: string,
   currentPassword: string,
 ): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/profiles/remove_password', {
-      method: 'POST',
-      body: JSON.stringify({
-        profile,
-        current_password: currentPassword,
-      }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('remove_profile_password', {
-    profile,
-    currentPassword,
-  }) as Promise<boolean>;
+  return fetchJson<boolean>('/profiles/remove_password', {
+    method: 'POST',
+    body: JSON.stringify({
+      profile,
+      current_password: currentPassword,
+    }),
+  });
 }
 
 export async function hasMasterPassword(): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/profiles/has_master_password');
-  }
-  // Tauri desktop doesn't use master password
-  return false;
+  return fetchJson<boolean>('/profiles/has_master_password');
 }
 
-// ── Manager overview (Web/Docker only, opt-in via MANAGER_OVERVIEW) ──
+// ── Manager overview (opt-in via MANAGER_OVERVIEW) ──
 
 export interface ManagerProfileSummary {
   name: string;
@@ -1414,7 +884,6 @@ export interface ManagerProfileSummary {
 
 /** Whether this server offers the all-profiles manager overview. */
 export async function isManagerOverviewEnabled(): Promise<boolean> {
-  if (!isWeb) return false;
   try {
     return await fetchJson<boolean>('/manager/enabled');
   } catch {
@@ -1430,83 +899,14 @@ export async function getManagerOverview(masterPassword: string): Promise<Manage
   });
 }
 
-// ── Auto-logout (Tauri desktop only) ──
-
-export async function getAutoLogout(): Promise<boolean> {
-  if (isWeb) return false;
-  const invoke = await getTauriInvoke();
-  return invoke('get_auto_logout') as Promise<boolean>;
-}
-
-export async function setAutoLogout(enabled: boolean): Promise<boolean> {
-  if (isWeb) return false;
-  const invoke = await getTauriInvoke();
-  return invoke('set_auto_logout', { enabled }) as Promise<boolean>;
-}
-
-// ── App lock (Tauri desktop only) ──
-
-export async function isAppLocked(): Promise<boolean> {
-  if (isWeb) return false;
-  const invoke = await getTauriInvoke();
-  return invoke('is_app_locked') as Promise<boolean>;
-}
-
-export async function unlockProfile(password: string): Promise<boolean> {
-  if (isWeb) return false;
-  const invoke = await getTauriInvoke();
-  return invoke('unlock_profile', { password }) as Promise<boolean>;
-}
-
-// ============================================================================
-// Supporter Badge (server-side verification)
-// ============================================================================
-
-/** Verify a supporter code on the backend. Returns true if the code is valid. */
-export async function verifySupporterCode(code: string): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/supporter/verify', {
-      method: 'POST',
-      body: JSON.stringify({ code }),
-    });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('verify_supporter_code', { code }) as Promise<boolean>;
-}
-
-/** Get the supporter badge status from the database. */
-export async function getSupporterStatus(): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/supporter/status');
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('get_supporter_status') as Promise<boolean>;
-}
-
-/** Remove the supporter badge in the database. */
-export async function removeSupporterBadge(): Promise<boolean> {
-  if (isWeb) {
-    return fetchJson<boolean>('/supporter/remove', { method: 'POST' });
-  }
-  const invoke = await getTauriInvoke();
-  return invoke('remove_supporter_badge') as Promise<boolean>;
-}
-
-// Chat uses the same profile boundary in both transports. Credentials never return.
+// Chat stays inside the active profile. Credentials never return.
 export async function chatOperation<T>(operation: string, payload: unknown = null): Promise<T> {
-  if (isWeb) return fetchJson<T>('/chat/operation', { method: 'POST', body: JSON.stringify({ operation, payload }) });
-  const invoke = await getTauriInvoke();
-  return invoke('chat_operation', { profile: getProfileKey('activeProfile') || 'default', operation, payload }) as Promise<T>;
+  return fetchJson<T>('/chat/operation', { method: 'POST', body: JSON.stringify({ operation, payload }) });
 }
 
-export async function cancelChat(requestId: string, profile = getProfileKey('activeProfile') || 'default', headers = profileHeaders()): Promise<void> {
-  if (isWeb) {
-    const response = await fetch(`${API_BASE}/chat/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ request_id: requestId }) });
-    if (!response.ok) throw new Error('Unable to stop the response. Check your connection.');
-    return;
-  }
-  const invoke = await getTauriInvoke();
-  await invoke('chat_cancel', { profile, requestId });
+export async function cancelChat(requestId: string, headers = profileHeaders()): Promise<void> {
+  const response = await fetch(`${API_BASE}/chat/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ request_id: requestId }) });
+  if (!response.ok) throw new Error('Unable to stop the response. Check your connection.');
 }
 
 export async function streamChat(
@@ -1514,20 +914,11 @@ export async function streamChat(
   onEvent: (event: import('@/types/chat').ChatEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  const profile = getProfileKey('activeProfile') || 'default';
   const headers = profileHeaders();
-  const stop = () => { void cancelChat(request.request_id, profile, headers).catch(() => {}); };
+  const stop = () => { void cancelChat(request.request_id, headers).catch(() => {}); };
   signal.addEventListener('abort', stop, { once: true });
   try {
     if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
-    if (!isWeb) {
-      const { Channel } = await import('@tauri-apps/api/core');
-      const channel = new Channel<import('@/types/chat').ChatEvent>();
-      channel.onmessage = (event) => { if (!signal.aborted) onEvent(event); };
-      const invoke = await getTauriInvoke();
-      await invoke('chat_stream', { profile, request, onEvent: channel });
-      return;
-    }
     const response = await fetch(`${API_BASE}/chat/send`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(request), signal,
     });
@@ -1572,20 +963,18 @@ export interface McpConnection {
   id: string; name: string; profile: string; timezone: string; created_at: string; expires_at: string;
 }
 export interface McpStatus {
-  enabled: boolean; mode: 'desktop' | 'web'; profile: string; endpoint: string | null;
+  enabled: boolean; profile: string; endpoint: string | null;
   read_only: boolean; tokens: McpConnection[]; protocol_versions: string[];
 }
 export async function mcpOperation<T>(profile: string, operation: string, payload: unknown = null): Promise<T> {
-  if (isWeb) return fetchJson<T>('/mcp/operation', { method: 'POST', body: JSON.stringify({ profile, operation, payload }) });
-  const invoke = await getTauriInvoke();
-  return invoke('mcp_operation', { profile, operation, payload }) as Promise<T>;
+  return fetchJson<T>('/mcp/operation', { method: 'POST', body: JSON.stringify({ profile, operation, payload }) });
 }
 export function absoluteMcpEndpoint(endpoint: string | null): string {
   if (!endpoint) return '';
   return new URL(endpoint, new URL(API_BASE, window.location.href)).href;
 }
 
-// Upload keys let a flight controller app push logs. Web/Docker only.
+// Upload keys let a flight controller app push logs.
 export interface UploadKey {
   id: string; name: string; profile: string; created_at: string; last_used_at: string | null;
   /** False for keys created before they could be viewed again. */
@@ -1629,8 +1018,5 @@ export interface EquipmentUsage {
 }
 
 export async function getEquipmentUsage(serial: string, offset = 0, limit = 50): Promise<EquipmentUsage> {
-  if (isWeb) {
-    return fetchJson<EquipmentUsage>(`/equipment_usage?${new URLSearchParams({ serial, offset: String(offset), limit: String(limit) })}`);
-  }
-  return (await getTauriInvoke())('get_equipment_usage', { serial, offset, limit }) as Promise<EquipmentUsage>;
+  return fetchJson<EquipmentUsage>(`/equipment_usage?${new URLSearchParams({ serial, offset: String(offset), limit: String(limit) })}`);
 }

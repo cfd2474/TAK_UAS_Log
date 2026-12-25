@@ -7,7 +7,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDuration, formatDistance, formatAltitude, formatSpeed, type UnitPreferences } from '@/lib/utils';
-import { isWebMode, saveBlobWithDialog } from '@/lib/api';
 import type { Flight } from '@/types';
 import { useFlightStore } from '@/stores/flightStore';
 import logoIcon from '@/assets/icon-small.png';
@@ -90,7 +89,7 @@ async function elementToPng(element: HTMLElement): Promise<Blob> {
 }
 
 /**
- * Download a blob as a file (web mode)
+ * Download a blob as a file
  */
 function downloadBlobWeb(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
@@ -99,20 +98,6 @@ function downloadBlobWeb(filename: string, blob: Blob) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-/**
- * Save blob using Tauri file dialog (desktop mode)
- */
-async function saveBlobDesktop(filename: string, blob: Blob): Promise<boolean> {
-  try {
-    return await saveBlobWithDialog(filename, blob, [
-      { name: 'PNG Image', extensions: ['png'] },
-    ]);
-  } catch (err) {
-    console.error('Failed to save file:', err);
-    return false;
-  }
 }
 
 export function FlyCardGenerator({ flight, unitPrefs, onClose }: FlyCardGeneratorProps) {
@@ -182,11 +167,7 @@ export function FlyCardGenerator({ flight, unitPrefs, onClose }: FlyCardGenerato
       const baseName = (flight.displayName || flight.fileName || 'flight').replace(/[^a-zA-Z0-9_\-]/g, '_');
       const fileName = `FlyCard_${baseName}.png`;
 
-      if (isWebMode()) {
-        downloadBlobWeb(fileName, blob);
-      } else {
-        await saveBlobDesktop(fileName, blob);
-      }
+      downloadBlobWeb(fileName, blob);
     } catch (err) {
       console.error('Failed to export FlyCard:', err);
     } finally {

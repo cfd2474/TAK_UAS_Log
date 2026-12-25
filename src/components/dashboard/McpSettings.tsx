@@ -52,7 +52,6 @@ export function McpSettings({ profile }: { profile: string }) {
         if (value.profile !== profile) throw new Error(t('mcp.loadFailed'));
         setStatus(value);
         if (operation === 'revoke' && fresh?.connection.id === (payload as { id: string }).id) setFresh(null);
-        if (operation === 'enable' && !payload) setFresh(null);
       }
     } catch (reason) { if (mounted.current) setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { if (mounted.current) setBusy(false); }
@@ -68,12 +67,7 @@ export function McpSettings({ profile }: { profile: string }) {
     </div>
     <p>{t('mcp.description', { profile })}</p>
     {!status && !error && <p role="status" className="mcp-progress"><FiLoader className="animate-spin" aria-hidden="true" />{t('chat.loading')}</p>}
-    {status?.mode === 'desktop' && <label className="mcp-enable">
-      <input type="checkbox" checked={status.enabled} disabled={busy} onChange={event => void action('enable', event.target.checked)} />
-      <span>{t('mcp.enable')}</span>
-    </label>}
-    {status?.mode === 'web' && !status.enabled && <p className="mcp-notice">{t('mcp.dockerDisabled')}</p>}
-    {status?.mode === 'desktop' && <p className="mcp-help">{t('mcp.localHelp')}</p>}
+    {status && !status.enabled && <p className="mcp-notice">{t('mcp.dockerDisabled')}</p>}
     {endpoint && <div className="mcp-field">
       <label htmlFor="mcp-endpoint">{t('mcp.endpoint')}</label>
       <div className="mcp-copy-row"><input id="mcp-endpoint" value={endpoint} readOnly onFocus={event => event.target.select()} />{copyButton('endpoint', endpoint)}</div>

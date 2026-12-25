@@ -4,7 +4,6 @@
 declare const __APP_VERSION__: string;
 
 interface ImportMetaEnv {
-  readonly VITE_BACKEND?: string;
   readonly VITE_API_URL?: string;
 }
 

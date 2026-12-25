@@ -1,8 +1,7 @@
-import { isWebMode } from '@/lib/api';
 import type { ChatResult } from '@/types/chat';
 import { buildChatChart, presentChatChart } from './chatCharts';
 
-/** One export path for chart/table views; native desktop saves through its filesystem API. */
+/** One export path for chart/table views. */
 export async function exportChatCsv(filename: string, columns: string[], rows: Record<string, unknown>[]): Promise<boolean> {
   const quote = (value: unknown) => {
     let text = value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -10,18 +9,10 @@ export async function exportChatCsv(filename: string, columns: string[], rows: R
     return `"${text.replace(/"/g, '""')}"`;
   };
   const csv = '\uFEFF' + [columns, ...rows.map(row => columns.map(col => row[col]))].map(row => row.map(quote).join(',')).join('\r\n');
-  return exportChatDocument(filename, csv, 'csv', 'text/csv;charset=utf-8');
+  return exportChatDocument(filename, csv, 'text/csv;charset=utf-8');
 }
 
-export async function exportChatDocument(filename: string, text: string, extension: string, mime: string): Promise<boolean> {
-  if (!isWebMode()) {
-    const { save } = await import('@tauri-apps/plugin-dialog');
-    const { writeTextFile } = await import('@tauri-apps/plugin-fs');
-    const path = await save({ defaultPath: filename, filters: [{ name: extension.toUpperCase(), extensions: [extension] }] });
-    if (!path) return false;
-    await writeTextFile(path, text);
-    return true;
-  }
+export async function exportChatDocument(filename: string, text: string, mime: string): Promise<boolean> {
   const url = URL.createObjectURL(new Blob([text], { type: mime }));
   const anchor = document.createElement('a');
   anchor.href = url; anchor.download = filename; anchor.hidden = true;
@@ -62,5 +53,5 @@ export async function exportChatReport(result: ChatResult, element: HTMLElement 
   };
   const body = `<!doctype html><html lang="${escape(locale)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${escape(result.title)}</title><style>body{font:14px/1.6 system-ui,sans-serif;color:#202833;background:#fff;max-width:1100px;margin:32px auto;padding:0 24px}section{margin:28px 0}section section{border-top:1px solid #d5dde6;padding-top:12px}h1,h2,h3{line-height:1.3}img{max-width:100%;height:auto}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #d5dde6;padding:8px;text-align:left;vertical-align:top}th{background:#eff3f7}a{color:#315e94}.method{white-space:pre-wrap}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#526174}details{margin:12px 0}@media print{body{margin:0;padding:0}thead{display:table-header-group}tr,img{break-inside:avoid}.table-scroll{overflow:visible}}</style><body>${render(result,0)}</body></html>`;
   const filename = (result.title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').slice(0,80) || 'investigation') + '.html';
-  return exportChatDocument(filename, body, 'html', 'text/html;charset=utf-8');
+  return exportChatDocument(filename, body, 'text/html;charset=utf-8');
 }

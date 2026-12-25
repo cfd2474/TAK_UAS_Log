@@ -16,8 +16,6 @@ import {
   downloadFile,
   getBatteryFullCapacityHistory,
   getFlightData,
-  isWebMode,
-  saveTextWithDialog,
 } from '@/lib/api';
 import {
   buildBatterySummaryCsv,
@@ -1691,11 +1689,7 @@ function BatteryHealthList({
       setExportProgress({ done: batteryFlights.length, total: batteryFlights.length, currentFile: '' });
       const csv = buildBatterySummaryCsv(flightSummaries, batteryNameMap);
       const filename = getBatterySummaryFilename();
-      if (isWebMode()) {
-        downloadFile(filename, csv, 'text/csv;charset=utf-8');
-      } else {
-        await saveTextWithDialog(filename, csv, [{ name: 'CSV', extensions: ['csv'] }]);
-      }
+      downloadFile(filename, csv, 'text/csv;charset=utf-8');
     } catch (error) {
       console.error('Battery summary export failed:', error);
     } finally {

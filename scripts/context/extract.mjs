@@ -73,12 +73,6 @@ function parseRoutes(serverRs) {
   return routes;
 }
 
-function parseTauriCommands(apiTs) {
-  return uniqueSorted(
-    [...apiTs.matchAll(/invoke\('([^']+)'/g)].map((m) => m[1]),
-  );
-}
-
 function parseEnvVarsFromCompose(composeText) {
   return [...composeText.matchAll(/-\s*([A-Z][A-Z0-9_]+)=/g)].map((m) => m[1]);
 }
@@ -153,7 +147,6 @@ function buildGraph() {
       { id: 'generated.deps-frontend', type: 'generated', file: 'context/generated/deps-frontend.json' },
       { id: 'generated.deps-rust', type: 'generated', file: 'context/generated/deps-rust.json' },
       { id: 'generated.env-vars', type: 'generated', file: 'context/generated/env-vars.json' },
-      { id: 'generated.tauri-commands', type: 'generated', file: 'context/generated/tauri-commands.json' },
     ],
     edges: [
       { from: 'domain.architecture', to: 'generated.api-routes', relation: 'verified_by' },
@@ -162,7 +155,6 @@ function buildGraph() {
       { from: 'domain.project', to: 'generated.deps-rust', relation: 'verified_by' },
       { from: 'domain.runtime', to: 'generated.env-vars', relation: 'verified_by' },
       { from: 'domain.architecture', to: 'generated.db-schema', relation: 'verified_by' },
-      { from: 'domain.architecture', to: 'generated.tauri-commands', relation: 'verified_by' },
     ],
   };
 }
@@ -200,28 +192,23 @@ function run() {
   const serverRs = readText('src-tauri/src/server.rs');
   const chatWebRs = readText('src-tauri/src/chat/web.rs');
   const mcpHttpRs = readText('src-tauri/src/mcp/http.rs');
-  const apiTs = readText('src/lib/api.ts');
   // Some tables are created in the store modules next to database.rs.
   const databaseRs = ['database', 'pilot_store', 'equipment_store']
     .map((name) => readText(`src-tauri/src/${name}.rs`))
     .join('\n');
   const readme = readText('README.md');
   const compose = readText('docker-compose.yml');
-  const composeBuild = readText('docker-compose-build.yml');
 
   const readmeEnvVars = uniqueSorted(parseEnvVarsFromReadme(readme));
   const composeEnvVars = uniqueSorted(parseEnvVarsFromCompose(compose));
-  const composeBuildEnvVars = uniqueSorted(parseEnvVarsFromCompose(composeBuild));
 
   const fingerprints = {
     packageJson: hashText(JSON.stringify(packageJson)),
     cargoToml: hashText(cargoToml),
     serverRs: hashText(`${serverRs}\n${chatWebRs}\n${mcpHttpRs}`),
-    apiTs: hashText(apiTs),
     databaseRs: hashText(databaseRs),
     readmeEnvVars: hashText(JSON.stringify(readmeEnvVars)),
     composeEnvVars: hashText(JSON.stringify(composeEnvVars)),
-    composeBuildEnvVars: hashText(JSON.stringify(composeBuildEnvVars)),
   };
 
   const frontendDeps = {
@@ -245,15 +232,8 @@ function run() {
     routes,
   };
 
-  const tauriCommands = {
-    sourceFingerprint: fingerprints.apiTs,
-    sourceFile: 'src/lib/api.ts',
-    commands: parseTauriCommands(apiTs),
-  };
-
   const envVars = uniqueSorted([
     ...composeEnvVars,
-    ...composeBuildEnvVars,
     ...readmeEnvVars,
   ]);
 
@@ -261,9 +241,8 @@ function run() {
     sourceFingerprints: {
       readmeEnvVars: fingerprints.readmeEnvVars,
       composeEnvVars: fingerprints.composeEnvVars,
-      composeBuildEnvVars: fingerprints.composeBuildEnvVars,
     },
-    sources: ['README.md', 'docker-compose.yml', 'docker-compose-build.yml'],
+    sources: ['README.md', 'docker-compose.yml'],
     variables: envVars,
   };
 
@@ -279,7 +258,6 @@ function run() {
   writeJson(path.join(generatedDir, 'deps-frontend.json'), frontendDeps);
   writeJson(path.join(generatedDir, 'deps-rust.json'), rustDeps);
   writeJson(path.join(generatedDir, 'api-routes.json'), apiRoutes);
-  writeJson(path.join(generatedDir, 'tauri-commands.json'), tauriCommands);
   writeJson(path.join(generatedDir, 'env-vars.json'), envVarsDoc);
   writeJson(path.join(generatedDir, 'db-schema.json'), dbSchema);
   writeJson(path.join(generatedDir, 'openapi.json'), openApi);
