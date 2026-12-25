@@ -55,9 +55,6 @@ interface FlightState {
   allTags: string[];
   smartTagsEnabled: boolean;
 
-  // API key type for cooldown bypass (personal keys skip cooldown)
-  apiKeyType: 'none' | 'default' | 'personal';
-
   // Flight data cache (keyed by flight ID)
   _flightDataCache: Map<number, FlightDataResponse>;
 
@@ -67,7 +64,6 @@ interface FlightState {
   selectFlight: (flightId: number) => Promise<void>;
   importLog: (file: File, skipRefresh?: boolean) => Promise<ImportResult>;
   importLogBatch: (files: File[]) => Promise<{ processed: number; skipped: number; lastFlightId: number | null }>;
-  loadApiKeyType: () => Promise<void>;
   deleteFlight: (flightId: number) => Promise<void>;
   updateFlightName: (flightId: number, displayName: string) => Promise<void>;
   updateFlightNotes: (flightId: number, notes: string | null) => Promise<void>;
@@ -277,7 +273,6 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   _flightDataCache: new Map(),
   allTags: [],
   smartTagsEnabled: true,
-  apiKeyType: 'none',
   batteryNameMap: (() => {
     if (typeof localStorage === 'undefined') return {};
     try {
@@ -591,16 +586,6 @@ export const useFlightStore = create<FlightState>((set, get) => ({
 
     set({ isImporting: false });
     return { processed, skipped, lastFlightId };
-  },
-
-  // Load API key type (for cooldown bypass decisions)
-  loadApiKeyType: async () => {
-    try {
-      const keyType = await api.getApiKeyType();
-      set({ apiKeyType: keyType as 'none' | 'default' | 'personal' });
-    } catch {
-      set({ apiKeyType: 'none' });
-    }
   },
 
   // Delete a flight

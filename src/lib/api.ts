@@ -327,10 +327,6 @@ export async function hasApiKey(): Promise<boolean> {
   return fetchJson<boolean>('/has_api_key');
 }
 
-export async function getApiKeyType(): Promise<string> {
-  return fetchJson<string>('/api_key_type');
-}
-
 export async function setApiKey(apiKey: string): Promise<boolean> {
   return fetchJson<boolean>('/set_api_key', {
     method: 'POST',

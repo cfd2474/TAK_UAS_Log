@@ -3,7 +3,7 @@
 //! DJI logs from firmware V13+ are encrypted and require an API key
 //! to decrypt the flight data.
 //!
-//! The API key can be provided via:
+//! No key is included. It can be provided via:
 //! 1. Environment variable: DJI_API_KEY
 //! 2. Config file in app data directory: config.json
 //! 3. .env file in the project root (development)
@@ -17,7 +17,8 @@ use thiserror::Error;
 
 /// Global API key cache
 static API_KEY: OnceLock<RwLock<Option<String>>> = OnceLock::new();
-const DEFAULT_DJI_API_KEY: &str = "7860e0c278e44617fd4c64fd86cfeaa";
+/// Stands in the example configuration and is not a key.
+const PLACEHOLDER_KEY: &str = "your_api_key_here";
 
 #[derive(Error, Debug)]
 pub enum ApiError {
@@ -61,12 +62,7 @@ impl DjiApi {
         }
     }
 
-    /// Get the DJI API key from various sources (cached)
-    ///
-    /// Priority:
-    /// 1. Environment variable DJI_API_KEY
-    /// 2. Config file in app data directory
-    /// 3. .env file (for development)
+    /// Get the DJI API key from the sources named at the top of this file (cached).
     pub fn get_api_key(&self) -> Option<String> {
         let cache = API_KEY.get_or_init(|| RwLock::new(None));
         if let Ok(read) = cache.read() {
@@ -75,63 +71,7 @@ impl DjiApi {
             }
         }
 
-        let loaded = {
-            // 1. Check environment variable
-            if let Ok(key) = std::env::var("DJI_API_KEY") {
-                if !key.is_empty() && key != "your_api_key_here" {
-                    log::info!("Using DJI API key from environment variable");
-                    Some(key)
-                } else {
-                    None
-                }
-            } else {
-                None
-            }
-        }
-        .or_else(|| {
-            // 2. Check config file in app data directory
-            if let Some(ref app_dir) = self.app_data_dir {
-                let config_path = app_dir.join("config.json");
-                if config_path.exists() {
-                    if let Ok(content) = fs::read_to_string(&config_path) {
-                        if let Ok(config) = serde_json::from_str::<AppConfig>(&content) {
-                            if let Some(key) = config.dji_api_key {
-                                if !key.is_empty() {
-                                    log::info!("Using DJI API key from config.json");
-                                    return Some(key);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            None
-        })
-        .or_else(|| {
-            // 3. Try loading .env file (development)
-            if let Ok(content) = fs::read_to_string(".env") {
-                for line in content.lines() {
-                    if let Some(key_value) = line.strip_prefix("DJI_API_KEY=") {
-                        let key = key_value.trim().trim_matches('"').trim_matches('\'');
-                        if !key.is_empty() && key != "your_api_key_here" {
-                            log::info!("Using DJI API key from .env file");
-                            return Some(key.to_string());
-                        }
-                    }
-                }
-            }
-            None
-        });
-
-        let loaded = loaded.or_else(|| {
-            if !DEFAULT_DJI_API_KEY.is_empty() {
-                log::info!("Using default DJI API key");
-                Some(DEFAULT_DJI_API_KEY.to_string())
-            } else {
-                None
-            }
-        });
-
+        let loaded = self.load_api_key();
         if loaded.is_none() {
             log::warn!("No DJI API key configured");
         }
@@ -143,65 +83,32 @@ impl DjiApi {
         loaded
     }
 
+    fn load_api_key(&self) -> Option<String> {
+        let from_env = || usable_key(&std::env::var("DJI_API_KEY").ok()?);
+        let from_config = || {
+            let path = self.app_data_dir.as_ref()?.join("config.json");
+            let config: AppConfig = serde_json::from_str(&fs::read_to_string(path).ok()?).ok()?;
+            usable_key(&config.dji_api_key?)
+        };
+        let from_env_file = || {
+            fs::read_to_string(".env")
+                .ok()?
+                .lines()
+                .filter_map(|line| line.strip_prefix("DJI_API_KEY="))
+                .find_map(|value| usable_key(value.trim().trim_matches('"').trim_matches('\'')))
+        };
+        from_env().or_else(from_config).or_else(from_env_file)
+    }
+
     /// Check if an API key is configured
     pub fn has_api_key(&self) -> bool {
         self.get_api_key().is_some()
     }
 
-    /// Get the type/source of the configured API key.
-    /// Returns "personal" if the user set one (env, config, or .env),
-    /// "default" if only the built-in key is in use, or "none".
+    /// "personal" when a key is configured, otherwise "none".
     pub fn get_api_key_type(&self) -> String {
-        // Check user-provided sources (env var, config.json, .env file)
-        let user_key = {
-            if let Ok(key) = std::env::var("DJI_API_KEY") {
-                if !key.is_empty() && key != "your_api_key_here" {
-                    Some(key)
-                } else {
-                    None
-                }
-            } else {
-                None
-            }
-        }
-        .or_else(|| {
-            if let Some(ref app_dir) = self.app_data_dir {
-                let config_path = app_dir.join("config.json");
-                if config_path.exists() {
-                    if let Ok(content) = fs::read_to_string(&config_path) {
-                        if let Ok(config) = serde_json::from_str::<AppConfig>(&content) {
-                            if let Some(key) = config.dji_api_key {
-                                if !key.is_empty() {
-                                    return Some(key);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            None
-        })
-        .or_else(|| {
-            if let Ok(content) = fs::read_to_string(".env") {
-                for line in content.lines() {
-                    if let Some(key_value) = line.strip_prefix("DJI_API_KEY=") {
-                        let key = key_value.trim().trim_matches('"').trim_matches('\'');
-                        if !key.is_empty() && key != "your_api_key_here" {
-                            return Some(key.to_string());
-                        }
-                    }
-                }
-            }
-            None
-        });
-
-        if user_key.is_some() {
-            "personal".to_string()
-        } else if !DEFAULT_DJI_API_KEY.is_empty() {
-            "default".to_string()
-        } else {
-            "none".to_string()
-        }
+        let configured = self.load_api_key().is_some();
+        if configured { "personal" } else { "none" }.to_string()
     }
 
     /// Save the API key to the config file
@@ -238,7 +145,7 @@ impl DjiApi {
         Ok(())
     }
 
-    /// Remove the API key from the config file (falls back to default)
+    /// Remove the API key from the config file
     pub fn remove_api_key(&self) -> Result<(), ApiError> {
         let app_dir = self
             .app_data_dir
@@ -262,16 +169,21 @@ impl DjiApi {
 
         fs::write(&config_path, content)?;
 
-        // Clear cache so it re-reads and falls back to default
+        // Clear the cache so that the other sources are read again
         if let Some(cache) = API_KEY.get() {
             if let Ok(mut write) = cache.write() {
                 *write = None;
             }
         }
 
-        log::info!("Removed DJI API key from config.json, falling back to default");
+        log::info!("Removed DJI API key from config.json");
         Ok(())
     }
+}
+
+fn usable_key(key: &str) -> Option<String> {
+    let key = key.trim();
+    (!key.is_empty() && key != PLACEHOLDER_KEY).then(|| key.to_string())
 }
 
 impl Default for DjiApi {
@@ -295,5 +207,26 @@ mod tests {
 
         let parsed: AppConfig = serde_json::from_str(&json).unwrap();
         assert_eq!(parsed.dji_api_key, Some("test_key".to_string()));
+    }
+
+    /// Only checks reading: DJI_API_KEY and the shared cache would affect other tests.
+    #[test]
+    fn a_key_comes_only_from_the_configuration() {
+        let dir = tempfile::tempdir().unwrap();
+        let api = DjiApi::with_app_data_dir(dir.path().to_path_buf());
+        assert_eq!(api.load_api_key(), None);
+        assert_eq!(api.get_api_key_type(), "none");
+
+        let write = |key: &str| {
+            let config = format!(r#"{{"dji_api_key":"{key}"}}"#);
+            fs::write(dir.path().join("config.json"), config).unwrap();
+        };
+        for unusable in ["", "  ", PLACEHOLDER_KEY] {
+            write(unusable);
+            assert_eq!(api.load_api_key(), None);
+        }
+        write("example");
+        assert_eq!(api.load_api_key().as_deref(), Some("example"));
+        assert_eq!(api.get_api_key_type(), "personal");
     }
 }

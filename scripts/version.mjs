@@ -3,6 +3,7 @@
 //   node scripts/version.mjs check --before-tag         before the release commit is tagged
 //   node scripts/version.mjs check                      after tagging
 //   node scripts/version.mjs check --tag v1.2.3         when that tag is built
+//   node scripts/version.mjs notes                      print the release notes of VERSION
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -50,10 +51,17 @@ function next(part) {
   console.log(version);
 }
 
+const releaseNotes = () => readFileSync(resolve(root, 'docs/release-notes.md'), 'utf8').replaceAll('\r\n', '\n');
+
+function notes() {
+  const section = releaseNotes().split(/^(?=## )/m).find((text) => text.startsWith(`## v${currentVersion()} `));
+  const text = section?.split('\n').slice(1).join('\n').trim();
+  console.log(text || fail('docs/release-notes.md has no text for this version'));
+}
+
 function check(option, givenTag) {
   const version = currentVersion();
-  const newest = readFileSync(resolve(root, 'docs/release-notes.md'), 'utf8')
-    .match(/^## v(\S+) — \d{4}-\d{2}-\d{2}\s*$/m)?.[1];
+  const newest = releaseNotes().match(/^## v(\S+) — \d{4}-\d{2}-\d{2}\s*$/m)?.[1];
   if (newest !== version) fail(`The newest section of docs/release-notes.md is ${newest ?? 'missing'}, but VERSION is ${version}`);
   const image = readFileSync(composeFile, 'utf8').match(COMPOSE_IMAGE)?.[2];
   if (image !== version) fail(`docker-compose.yml names version ${image ?? 'none'}, but VERSION is ${version}`);
@@ -70,4 +78,5 @@ function check(option, givenTag) {
 const [command, option, value] = process.argv.slice(2);
 if (command === 'next') next(option);
 else if (command === 'check' && [undefined, '--before-tag', '--tag'].includes(option)) check(option, value);
-else fail('Use: next <patch|minor|major>, or check [--before-tag | --tag vX.Y.Z]');
+else if (command === 'notes') notes();
+else fail('Use: next <patch|minor|major>, notes, or check [--before-tag | --tag vX.Y.Z]');

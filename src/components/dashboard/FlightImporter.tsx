@@ -4,7 +4,6 @@
  * 
  * Features:
  * - Batch imports defer flight list refresh until all files complete
- * - Personal API keys bypass cooldown entirely
  * - Progressive UI updates show import progress without expensive refreshes
  * - Sync button for the folder configured on the server
  * - Deny-list helpers for deleted files (skipped by the server during sync)
@@ -74,11 +73,13 @@ export async function clearBlacklist(): Promise<void> {
   }
 }
 
+/** The server names the DJI API key when it is missing, and DJI's answer when it is refused. */
+const needsDjiKey = (message: string) => /dji api key|invalid api key/i.test(message);
+
 export function FlightImporter() {
   const { t } = useTranslation();
-  const { importLog, isImporting, apiKeyType, loadApiKeyType, isBatchProcessing, setIsBatchProcessing, activeProfile } = useFlightStore();
+  const { importLog, isImporting, isBatchProcessing, setIsBatchProcessing, activeProfile } = useFlightStore();
   const [batchMessage, setBatchMessage] = useState<string | null>(null);
-  const [cooldownRemaining, setCooldownRemaining] = useState(0);
   const [currentFileName, setCurrentFileName] = useState<string | null>(null);
   const [batchIndex, setBatchIndex] = useState(0);
   const [batchTotal, setBatchTotal] = useState(0);
@@ -94,11 +95,6 @@ export function FlightImporter() {
     () => allowedExtensionsWithDot.join(','),
     [allowedExtensionsWithDot]
   );
-
-  // Load API key type on mount to determine cooldown behavior
-  useEffect(() => {
-    loadApiKeyType();
-  }, [loadApiKeyType]);
 
   // Load dynamic allowed extensions (built-in + parsers.json mappings)
   useEffect(() => {
@@ -122,7 +118,6 @@ export function FlightImporter() {
     };
   }, []);
 
-  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const logImporterEvent = useCallback((message: string, meta?: Record<string, unknown>) => {
     void logSyncEvent('info', message, meta).catch(() => {
@@ -166,22 +161,8 @@ export function FlightImporter() {
     );
   }, [isImporting, isBatchProcessing, isSyncing]);
 
-  const runCooldown = async (seconds: number) => {
-    setCooldownRemaining(seconds);
-    for (let remaining = seconds; remaining > 0; remaining -= 1) {
-      if (cancelRequestedRef.current) {
-        setCooldownRemaining(0);
-        return;
-      }
-      await sleep(1000);
-      setCooldownRemaining(remaining - 1);
-    }
-  };
-
   /** 
    * Process a batch of files efficiently
-   * - Personal API keys: no cooldown, optimized batch import
-   * - Default API key: cooldown between files, sequential import
    * - Flight list refreshes periodically so user sees progress
    * - Imported files leave the blacklist, so a deleted flight can be imported again
    */
@@ -200,11 +181,6 @@ export function FlightImporter() {
     setBatchTotal(items.length);
     setBatchIndex(0);
 
-    // Fetch fresh API key type right before processing to ensure it's up to date
-    await loadApiKeyType();
-    const currentApiKeyType = useFlightStore.getState().apiKeyType;
-    const hasPersonalKey = currentApiKeyType === 'personal';
-
     // Helper to refresh flight list in background (non-blocking)
     const refreshFlightListBackground = () => {
       const { loadFlights, loadOverview, loadAllTags } = useFlightStore.getState();
@@ -217,168 +193,85 @@ export function FlightImporter() {
       setCurrentFileName(null);
       setBatchTotal(0);
       setBatchIndex(0);
-      setCooldownRemaining(0);
       setBatchMessage('Import canceled.');
       logImporterEvent('Batch processing canceled by user.', {
         mode: 'manual-import',
       });
     };
 
-    if (hasPersonalKey) {
-      // Optimized path: batch import without cooldown
-      // Refresh flight list every 10 files to show progress
-      let processed = 0;
-      let skipped = 0;
-      let duplicates = 0;
-      let invalidFiles = 0;
-      for (let index = 0; index < items.length; index += 1) {
-        if (cancelRequestedRef.current) break;
-        const item = items[index];
-        setBatchIndex(index + 1);
-        const name =
-          item.name.length <= 50
-            ? item.name
-            : `${item.name.slice(0, 50)}…`;
-        setCurrentFileName(name);
+    // Refresh flight list every 10 files to show progress
+    let processed = 0;
+    let skipped = 0;
+    let duplicates = 0;
+    let invalidFiles = 0;
+    let withoutKey = 0;
+    for (let index = 0; index < items.length; index += 1) {
+      if (cancelRequestedRef.current) break;
+      const item = items[index];
+      setBatchIndex(index + 1);
+      const name =
+        item.name.length <= 50
+          ? item.name
+          : `${item.name.slice(0, 50)}…`;
+      setCurrentFileName(name);
 
-        // Import without refreshing flight list (skipRefresh = true)
-        const result = await importLog(item, true);
-        if (cancelRequestedRef.current) {
-          finalizeCancelledBatch();
-          return;
-        }
-        if (!result.success) {
-          if (result.message.toLowerCase().includes('already been imported')) {
-            skipped += 1;
-          } else if (result.message.toLowerCase().includes('duplicate flight')) {
-            duplicates += 1;
-          } else {
-            // Parse errors, corrupt files, incompatible formats, timeouts, etc.
-            invalidFiles += 1;
-          }
-        } else {
-          processed += 1;
-          // Remove from blacklist (allows re-importing)
-          if (result.fileHash) {
-            await removeFromBlacklist(result.fileHash);
-          }
-          // Refresh flight list periodically so user sees progress
-          if (processed % REFRESH_INTERVAL === 0) {
-            refreshFlightListBackground();
-          }
-        }
-      }
-
+      // Import without refreshing flight list (skipRefresh = true)
+      const result = await importLog(item, true);
       if (cancelRequestedRef.current) {
         finalizeCancelledBatch();
         return;
       }
-
-      // Final refresh at the end
-      if (processed > 0) {
-        setCurrentFileName(t('importer.refreshingList'));
-        const { loadFlights, loadOverview, loadAllTags } = useFlightStore.getState();
-        await Promise.all([loadFlights(), loadOverview()]);
-        loadAllTags();
-      }
-
-      setIsBatchProcessing(false);
-      setCurrentFileName(null);
-      setBatchTotal(0);
-      setBatchIndex(0);
-
-      // Build completion message
-      const parts: string[] = [];
-      if (processed > 0) parts.push(t('importer.filesProcessed', { n: processed }));
-      if (skipped > 0) parts.push(`${skipped} ${t('importer.skippedAlready')}`);
-      if (duplicates > 0) parts.push(`${duplicates} ${t('importer.skippedDuplicate')}`);
-      if (invalidFiles > 0) parts.push(`${invalidFiles} ${t('importer.skippedIncompatible')}`);
-      setBatchMessage(`${t('importer.importFinished')} ${parts.join(', ')}.`);
-    } else {
-      // Standard path with cooldown (default API key)
-      // Refresh flight list after each successful import (during cooldown)
-      let skipped = 0;
-      let processed = 0;
-      let invalidFiles = 0;
-      let duplicates = 0;
-
-      for (let index = 0; index < items.length; index += 1) {
-        if (cancelRequestedRef.current) break;
-        const item = items[index];
-        const isLast = index === items.length - 1;
-        setBatchIndex(index + 1);
-        const name =
-          item.name.length <= 50
-            ? item.name
-            : `${item.name.slice(0, 50)}…`;
-        setCurrentFileName(name);
-
-        // Use skipRefresh=true to defer refresh until batch completes
-        const result = await importLog(item, true);
-        if (cancelRequestedRef.current) {
-          finalizeCancelledBatch();
-          return;
-        }
-        if (!result.success) {
-          if (result.message.toLowerCase().includes('already been imported')) {
-            skipped += 1;
-          } else if (result.message.toLowerCase().includes('duplicate flight')) {
-            duplicates += 1;
-          } else {
-            // Parse errors, corrupt files, incompatible formats, timeouts, etc.
-            invalidFiles += 1;
-            console.warn(`Failed to import: ${result.message}`);
-          }
+      if (!result.success) {
+        if (result.message.toLowerCase().includes('already been imported')) {
+          skipped += 1;
+        } else if (result.message.toLowerCase().includes('duplicate flight')) {
+          duplicates += 1;
+        } else if (needsDjiKey(result.message)) {
+          withoutKey += 1;
         } else {
-          processed += 1;
-          // Remove from blacklist (allows re-importing)
-          if (result.fileHash) {
-            await removeFromBlacklist(result.fileHash);
-          }
-          // Refresh flight list periodically during batch processing.
-          // Keep cadence consistent across runtimes.
-          if (processed % REFRESH_INTERVAL === 0) {
-            refreshFlightListBackground();
-          }
-
-          // Only apply cooldown between successful imports (not on last)
-          if (!isLast) {
-            await runCooldown(5);
-            if (cancelRequestedRef.current) {
-              finalizeCancelledBatch();
-              return;
-            }
-          }
+          // Parse errors, corrupt files, incompatible formats, timeouts, etc.
+          invalidFiles += 1;
+          console.warn(`Failed to import: ${result.message}`);
+        }
+      } else {
+        processed += 1;
+        // Remove from blacklist (allows re-importing)
+        if (result.fileHash) {
+          await removeFromBlacklist(result.fileHash);
+        }
+        // Refresh flight list periodically so user sees progress
+        if (processed % REFRESH_INTERVAL === 0) {
+          refreshFlightListBackground();
         }
       }
-
-      if (cancelRequestedRef.current) {
-        finalizeCancelledBatch();
-        return;
-      }
-
-      // Final refresh to ensure everything is up to date
-      if (processed > 0) {
-        setCurrentFileName(t('importer.refreshingList'));
-        const { loadFlights, loadOverview, loadAllTags } = useFlightStore.getState();
-        await Promise.all([loadFlights(), loadOverview()]);
-        loadAllTags();
-      }
-
-      setIsBatchProcessing(false);
-      setCurrentFileName(null);
-      setBatchTotal(0);
-      setBatchIndex(0);
-      setCooldownRemaining(0);
-
-      // Build completion message
-      const parts: string[] = [];
-      if (processed > 0) parts.push(t('importer.filesProcessed', { n: processed }));
-      if (skipped > 0) parts.push(`${skipped} ${t('importer.skippedAlready')}`);
-      if (duplicates > 0) parts.push(`${duplicates} ${t('importer.skippedDuplicate')}`);
-      if (invalidFiles > 0) parts.push(`${invalidFiles} ${t('importer.skippedIncompatible')}`);
-      setBatchMessage(`${t('importer.importFinished')} ${parts.join(', ')}.`);
     }
+
+    if (cancelRequestedRef.current) {
+      finalizeCancelledBatch();
+      return;
+    }
+
+    // Final refresh at the end
+    if (processed > 0) {
+      setCurrentFileName(t('importer.refreshingList'));
+      const { loadFlights, loadOverview, loadAllTags } = useFlightStore.getState();
+      await Promise.all([loadFlights(), loadOverview()]);
+      loadAllTags();
+    }
+
+    setIsBatchProcessing(false);
+    setCurrentFileName(null);
+    setBatchTotal(0);
+    setBatchIndex(0);
+
+    // Build completion message
+    const parts: string[] = [];
+    if (processed > 0) parts.push(t('importer.filesProcessed', { n: processed }));
+    if (skipped > 0) parts.push(`${skipped} ${t('importer.skippedAlready')}`);
+    if (duplicates > 0) parts.push(`${duplicates} ${t('importer.skippedDuplicate')}`);
+    if (invalidFiles > 0) parts.push(`${invalidFiles} ${t('importer.skippedIncompatible')}`);
+    if (withoutKey > 0) parts.push(`${withoutKey} ${t('importer.skippedNoDjiKey')}`);
+    setBatchMessage(`${t('importer.importFinished')} ${parts.join(', ')}.`);
   };
 
   // Handle file selection via dialog
@@ -394,7 +287,7 @@ export function FlightImporter() {
         await processBatch(acceptedFiles);
       }
     },
-    [importLog, apiKeyType]
+    [importLog]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -430,11 +323,6 @@ export function FlightImporter() {
     setBatchMessage(null);
 
     try {
-      // Ensure API key type is fresh before deciding cooldown behavior.
-      await loadApiKeyType();
-      const currentApiKeyType = useFlightStore.getState().apiKeyType;
-      const hasPersonalKey = currentApiKeyType === 'personal';
-
       // First get the list of files to sync
       const filesResponse = await getSyncFiles();
 
@@ -464,9 +352,9 @@ export function FlightImporter() {
       let processed = 0;
       let skipped = 0;
       let errors = 0;
+      let withoutKey = 0;
       for (let i = 0; i < filesResponse.files.length; i++) {
         if (cancelRequestedRef.current) break;
-        const isLast = i === filesResponse.files.length - 1;
         const filename = filesResponse.files[i];
         setBatchIndex(i + 1);
         setCurrentFileName(filename.length > 50 ? `${filename.slice(0, 50)}…` : filename);
@@ -480,18 +368,14 @@ export function FlightImporter() {
               const { loadFlights, loadOverview, loadAllTags } = useFlightStore.getState();
               Promise.allSettled([loadFlights(), loadOverview()]).then(() => loadAllTags());
             }
-
-            // Match browse import behavior: cooldown only for default/shared key.
-            if (!hasPersonalKey && !isLast) {
-              await runCooldown(5);
-              if (cancelRequestedRef.current) break;
-            }
           } else if (
             result.message.toLowerCase().includes('already') ||
             result.message.toLowerCase().includes('duplicate') ||
             result.message.toLowerCase().includes('blacklisted')
           ) {
             skipped++;
+          } else if (needsDjiKey(result.message)) {
+            withoutKey++;
           } else {
             errors++;
           }
@@ -523,17 +407,19 @@ export function FlightImporter() {
       }
 
       // Show result
-      if (processed > 0 || skipped > 0 || errors > 0) {
+      if (processed > 0 || skipped > 0 || errors > 0 || withoutKey > 0) {
         logImporterEvent('Web manual sync execution summary.', {
           profile: activeProfile,
           imported: processed,
           skipped,
           errors,
+          withoutKey,
         });
         const parts: string[] = [];
         if (processed > 0) parts.push(`${processed} imported`);
         if (skipped > 0) parts.push(`${skipped} skipped`);
         if (errors > 0) parts.push(`${errors} errors`);
+        if (withoutKey > 0) parts.push(`${withoutKey} ${t('importer.skippedNoDjiKey')}`);
         setBatchMessage(t('importer.syncComplete', { parts: parts.join(', ') }));
       } else {
         setBatchMessage(t('importer.noFilesToSync'));
@@ -557,9 +443,7 @@ export function FlightImporter() {
         <div className="flex flex-col items-center gap-2">
           <div className="w-6 h-6 border-2 border-drone-primary border-t-transparent rounded-full spinner" />
           <span className="text-xs text-gray-400 break-all text-center w-full px-2">
-            {cooldownRemaining > 0
-              ? t('importer.coolingDown', { n: cooldownRemaining })
-              : isSyncing
+            {isSyncing
               ? t('importer.scanningSync')
               : currentFileName
               ? t('importer.importingName', { name: currentFileName })

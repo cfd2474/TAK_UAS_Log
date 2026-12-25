@@ -4,6 +4,13 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.13.0 — 2026-12-24
+
+- **Encrypted DJI logs now need your own DJI API key.** The key of the original project is no longer included. If you import DJI logs (`.txt`), [get a key](../README.md#how-to-obtain-your-own-dji-developer-api-key) and enter it in Settings before or after updating. Flights you already have, CSV files and device uploads as CSV are not affected.
+- The import says when a DJI API key is missing or was rejected.
+- The 5 second pause between imported files is gone. It only protected the shared key.
+- Each version is signed and has a GitHub Release.
+
 ## v4.12.0 — 2026-12-24
 
 - GitHub builds each version. Installing and updating download the finished image, which takes a few minutes and no longer loads your server with a build.

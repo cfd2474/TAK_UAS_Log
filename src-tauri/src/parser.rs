@@ -134,7 +134,7 @@ pub enum ParserError {
     #[error("No valid telemetry data found")]
     NoTelemetryData,
 
-    #[error("Encryption key required for V13+ logs")]
+    #[error("This DJI log is encrypted and needs a DJI API key. Add your key in Settings, or set DJI_API_KEY on the server")]
     EncryptionKeyRequired,
 
     #[error("API error: {0}")]

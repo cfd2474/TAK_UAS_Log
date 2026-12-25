@@ -212,15 +212,6 @@ pub(crate) fn compute_file_hash(path: &std::path::Path) -> Result<String, String
     LogParser::calculate_file_hash(path).map_err(|e| format!("Failed to compute hash: {}", e))
 }
 
-fn should_apply_sync_cooldown(config_path: &std::path::Path) -> bool {
-    let app_data_dir = config_path
-        .parent()
-        .map(std::path::Path::to_path_buf)
-        .unwrap_or_else(|| PathBuf::from("."));
-    let key_type = DjiApi::with_app_data_dir(app_data_dir).get_api_key_type();
-    key_type != "personal"
-}
-
 pub(crate) fn has_allowed_extension(
     file_name: &str,
     allowed_extensions: &std::collections::HashSet<String>,
@@ -954,7 +945,7 @@ async fn set_api_key(
         })
 }
 
-/// DELETE /api/remove_api_key — Remove the custom API key (fall back to default)
+/// DELETE /api/remove_api_key — Remove the DJI API key saved in Settings
 async fn remove_api_key(
     AxumState(state): AxumState<WebAppState>,
     pdb: ProfileDb,
@@ -2087,9 +2078,8 @@ async fn sync_from_folder(
     // Check smart tags setting
     let config_path = pdb.config_path();
     let config = crate::models::load_profile_config(&config_path);
-    let apply_cooldown = should_apply_sync_cooldown(&config_path);
 
-    for (index, file_path) in log_files.iter().enumerate() {
+    for file_path in &log_files {
         let file_name = file_path
             .file_name()
             .map(|n| n.to_string_lossy().to_string())
@@ -2178,11 +2168,6 @@ async fn sync_from_folder(
 
         processed += 1;
         log::debug!("Synced: {}", file_name);
-
-        // Match browse-import policy for shared/default key usage.
-        if apply_cooldown && index < log_files.len().saturating_sub(1) {
-            tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
-        }
     }
 
     let elapsed = start.elapsed().as_secs_f64();
@@ -3454,9 +3439,8 @@ async fn run_scheduled_sync(state: &WebAppState) -> Result<(usize, usize, usize)
         // Load per-profile smart tags config
         let config_path = database::config_path_for_profile(&state.data_dir, profile);
         let config = crate::models::load_profile_config(&config_path);
-        let apply_cooldown = should_apply_sync_cooldown(&config_path);
 
-        for (index, file_path) in new_log_files.iter().enumerate() {
+        for file_path in &new_log_files {
             let file_name = file_path
                 .file_name()
                 .map(|n| n.to_string_lossy().to_string())
@@ -3532,11 +3516,6 @@ async fn run_scheduled_sync(state: &WebAppState) -> Result<(usize, usize, usize)
 
             total_processed += 1;
             log::debug!("[SYNC][SCHEDULED][{}] Imported {}", profile, file_name);
-
-            // Apply default-key cooldown between successful imports.
-            if apply_cooldown && index < new_log_files.len().saturating_sub(1) {
-                tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
-            }
         }
     }
 

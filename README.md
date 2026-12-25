@@ -241,7 +241,7 @@ When `KEEP_UPLOADED_FILES=true` is set, original log files are preserved in an `
 |-----------------|------------------------|-----------------------------------------------------------------------------|
 | `DATA_DIR`      | `/data/drone-logbook`  | Database and config storage                                                 |
 | `RUST_LOG`      | `info`                 | Log level (debug, info, warn)                                               |
-| `DJI_API_KEY`   | (bundled default)      | Set your own for better rate limits. See [How to obtain your own DJI Developer API key](#how-to-obtain-your-own-dji-developer-api-key). |
+| `DJI_API_KEY`   | (none)                 | Your DJI API key, needed to import encrypted DJI logs. Can also be entered in Settings. See [How to obtain your own DJI Developer API key](#how-to-obtain-your-own-dji-developer-api-key). |
 | `SYNC_LOGS_PATH`| (not set)              | Path to internal folder for automatic log import (e.g., `/sync-logs`)       |
 | `SYNC_INTERVAL` | (not set)              | Cron expression for scheduled sync (e.g., `0 0 */8 * * *` for every 8 hours)|
 | `KEEP_UPLOADED_FILES` | `true`      | When `true`, keeps copies of uploaded log files in the `uploaded` folder    |
@@ -361,7 +361,7 @@ For production deployments, a reverse proxy with TLS is essential.
 
 ## Configuration
 
-- **DJI API Key**: Stored locally in `config.json`. You can also provide it via `.env` or via the `settings` menu inside the application. The app ships with a default key, but users should enter their own to avoid rate limits for log file decryption key fetching.
+- **DJI API Key**: Stored locally in `config.json`. You can also provide it via `.env` or via the `settings` menu inside the application. No key is included; encrypted DJI logs need your own.
 - **External Parsers**: Optional parser plugins can be configured in `parsers.json` (fixed path `/app/plugins/parsers.json` in the container).
 - **Sync folder**: Set the `sync folder` with an environment variable for seamless log file import and re-import with de-duplication. The files uploaded through drag and drop or browse are also collected by default in the `Uploaded` folder of application storage (customizable with an environment variable). You can use a common folder (essentially unifying the raw log files storage location), but that is not generally recommended to prevent any mishaps or file overwrites.  
 - **Database Location**: Stored in `/data/drone-logbook` in the container (persisted via a Docker volume).
@@ -464,10 +464,9 @@ npm run context:check
 
 ## How to obtain your own DJI Developer API key
 
-> [!NOTE]
-> Unless you set up your own API key, the import process will be rate limited because you are using a shared key (provided by me) for the project alongside other users. You may see a 5 second `cooling down...` message during each new log file import when the default key is in use. 
+DJI encrypts the flight logs of its newer apps (log version 13 and later). To import such a log, TAK UAS Log asks DJI for the key to that log, and for this it needs a DJI API key of your own. No key is included. Everything else works without one, including CSV files and logs that arrive through device uploads as CSV.
 
-I have shipped this project with my own API key to save you from some extra painful steps. If you are tech savvy please read the following guide to generate and use your own API key for this project. To acquire an apiKey, follow these steps:
+To get a key:
 
 1. Visit [DJI Developer Technologies](https://developer.dji.com/user) and log in. Create an account if you don't have one, this is different registration than your existing DJI account, but you can login with your existing account as well. 
 2. Fill out personal info (for those who value privacy, I’m not sure if it needs to be real info)

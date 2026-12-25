@@ -1,6 +1,7 @@
 name: Release
 
-# Builds the image that docker-compose.yml and update.sh download.
+# Builds the image that docker-compose.yml and update.sh download, then publishes the GitHub Release.
+# How to release: docs/releasing.md
 on:
   push:
     tags: ['v*.*.*']
@@ -21,6 +22,17 @@ jobs:
       version: ${{ steps.source.outputs.version }}
       commit: ${{ steps.source.outputs.commit }}
     steps:
+      # Updaters refuse unsigned releases, so stop before anything is built.
+      - name: Check that the tag is signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          read -r type sha < <(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '"\(.object.type) \(.object.sha)"')
+          if [ "$type" != tag ] || ! gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.verification.signature // ""' | grep -q '^-----BEGIN SSH SIGNATURE-----'; then
+            echo "::error::$TAG is not signed with an SSH key. See docs/releasing.md."
+            exit 1
+          fi
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
@@ -109,3 +121,38 @@ jobs:
         env:
           VERSION: ${{ needs.check.outputs.version }}
         run: docker buildx imagetools create --tag "$IMAGE:$VERSION" $(printf "$IMAGE@sha256:%s " *)
+
+  # Last, because updaters offer a version as soon as its Release exists.
+  release:
+    needs: [check, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      COMMIT: ${{ needs.check.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+      # This job is not signed in to the registry, so it sees what everyone else sees.
+      - name: Check that anyone can download the image of this commit
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            revision=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format "{{index (index .Image \"$platform\").Config.Labels \"org.opencontainers.image.revision\"}}")
+            if [ "$revision" != "$COMMIT" ]; then
+              echo "::error::The $platform image was built from '$revision', not from $COMMIT"
+              exit 1
+            fi
+          done
+      - name: Publish the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "The Release $TAG exists already."
+            exit 0
+          fi
+          node scripts/version.mjs notes | sed "s#](\.\./#](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/#g" > notes.md
+          gh release create "$TAG" --verify-tag --title "TAK UAS Log $VERSION" --notes-file notes.md

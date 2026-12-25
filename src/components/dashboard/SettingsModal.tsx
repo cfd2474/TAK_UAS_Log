@@ -5,7 +5,7 @@
 import { useState, useEffect, useId, useRef, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/lib/api';
-import { ISSUES_URL, MANUAL_URL } from '@/lib/links';
+import { ISSUES_URL, MANUAL_URL, DJI_KEY_GUIDE_URL } from '@/lib/links';
 import { useFlightStore } from '@/stores/flightStore';
 import { Select } from '@/components/ui/Select';
 import { PasswordInput } from '@/components/ui/PasswordInput';
@@ -34,7 +34,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const isMobileRuntime = useIsMobileRuntime();
   const [apiKey, setApiKey] = useState('');
   const [hasKey, setHasKey] = useState(false);
-  const [apiKeyType, setApiKeyType] = useState<'none' | 'default' | 'personal'>('none');
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
@@ -90,7 +89,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     isRegenerating,
     isRemovingAutoTags,
     regenerationProgress,
-    loadApiKeyType,
     hideSerialNumbers,
     setHideSerialNumbers,
     chatEnabled,
@@ -195,10 +193,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
   const checkApiKey = async () => {
     try {
-      const exists = await api.hasApiKey();
-      setHasKey(exists);
-      const keyType = await api.getApiKeyType();
-      setApiKeyType(keyType as 'none' | 'default' | 'personal');
+      setHasKey(await api.hasApiKey());
     } catch (err) {
       console.error('Failed to check API key:', err);
     }
@@ -289,10 +284,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     try {
       await api.setApiKey(apiKey.trim());
       setMessage({ type: 'success', text: 'API key saved successfully!' });
-      setHasKey(true);
       setApiKey(''); // Clear the input for security
-      await checkApiKey(); // Refresh key type to update badge
-      await loadApiKeyType(); // Update global store for FlightImporter cooldown bypass
+      await checkApiKey();
     } catch (err) {
       setMessage({ type: 'error', text: `Failed to save: ${err}` });
     } finally {
@@ -1060,7 +1053,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <p className="text-xs text-gray-500 mb-3">
                   {t('settings.djiApiKeyDesc')}{' '}
                   <a
-                    href="https://github.com/arpanghosh8453/open-dronelog#how-to-obtain-your-own-dji-developer-api-key"
+                    href={DJI_KEY_GUIDE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-drone-primary hover:underline"
@@ -1074,25 +1067,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   <span className="text-sm text-gray-400">
                     {hasKey ? t('settings.apiKeyConfigured') : t('settings.noApiKey')}
                   </span>
-                  {apiKeyType === 'none' && (
-                    <span className="api-key-badge api-key-badge-none inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full">
-                      <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 110 14A7 7 0 018 1zm-.5 3v5h1V4h-1zm0 6v1h1v-1h-1z" /></svg>
-                      {t('settings.invalid')}
-                    </span>
-                  )}
-                  {apiKeyType === 'default' && (
-                    <span className="api-key-badge api-key-badge-default inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full">
-                      <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="7" /></svg>
-                      {t('settings.default')}
-                    </span>
-                  )}
-                  {apiKeyType === 'personal' && canEditApiKey && (
+                  {hasKey && canEditApiKey && (
                     <button
                       onClick={async () => {
                         try {
                           await api.removeApiKey();
                           await checkApiKey();
-                          await loadApiKeyType(); // Update global store
                           setMessage({ type: 'success', text: t('settings.customApiKeyRemoved') });
                         } catch (err) {
                           setMessage({ type: 'error', text: `${t('settings.failedToRemoveKey')}: ${err}` });
@@ -1107,7 +1087,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       <span className="hidden group-hover:inline">{t('settings.apiKeyRemove')}</span>
                     </button>
                   )}
-                  {apiKeyType === 'personal' && !canEditApiKey && (
+                  {hasKey && !canEditApiKey && (
                     <span className="api-key-badge api-key-badge-personal inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full">
                       <svg className="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 110 14A7 7 0 018 1zm3.354 4.646a.5.5 0 010 .708l-4 4a.5.5 0 01-.708 0l-2-2a.5.5 0 11.708-.708L7 9.293l3.646-3.647a.5.5 0 01.708 0z" /></svg>
                       {t('settings.personal')}

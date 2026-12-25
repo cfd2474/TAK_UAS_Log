@@ -1016,10 +1016,9 @@ Manage the password for the currently active profile. This section appears in th
 
 ### DJI API Key
 
-Required for decrypting V13+ DJI flight logs.
+Required for decrypting V13+ DJI flight logs. Everything else works without a key.
 
-- The app ships with a default key
-- You can add your own personal key for better rate limits
+- No key is included. Add your own; one key serves all profiles
 - See the README for instructions on obtaining a key
 - **Docker users**: Set the `DJI_API_KEY` environment variable instead of using the settings UI (e.g., `- DJI_API_KEY=your_key_here` in `docker-compose.yml`)
 
@@ -1027,8 +1026,7 @@ Required for decrypting V13+ DJI flight logs.
 
 | Status | Meaning |
 |--------|---------|
-| **None** | No valid key configured |
-| **Default** | Using the bundled default key |
+| **No API key configured** | Encrypted DJI logs cannot be imported |
 | **Personal** | Using your own API key |
 
 ### Data Management

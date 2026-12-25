@@ -126,9 +126,9 @@ Each profile has its own pilot list. A pilot has a name, a pilot ID and an agenc
 | GET | `/api/settings/value?key={key}` | Get a profile-scoped value from the DB `settings` table. Returns `{ value: string \| null }`. |
 | POST | `/api/settings/value` | Set a profile-scoped value in the DB `settings` table. Body: `{ key, value }` |
 | GET | `/api/has_api_key` | Check if DJI API key is configured. |
-| GET | `/api/api_key_type` | Get API key type: "None", "Default", or "Personal". |
+| GET | `/api/api_key_type` | Get API key type: "none" or "personal". |
 | POST | `/api/set_api_key` | Save DJI API key. Body: `{ api_key: string }` |
-| DELETE | `/api/remove_api_key` | Remove saved API key (reverts to default). |
+| DELETE | `/api/remove_api_key` | Remove the saved API key. |
 
 ---
 
