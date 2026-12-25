@@ -21,7 +21,7 @@ export function pilotLabel(pilot: PilotDetails): string {
 }
 
 /** The prefix keeps an agency called "none" apart from NO_PILOT. */
-export function agencyKey(pilot: PilotDetails): string {
+export function agencyKey(pilot: Pick<PilotDetails, 'agency'>): string {
   return `agency:${pilot.agency.toLowerCase()}`;
 }
 

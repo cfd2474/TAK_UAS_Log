@@ -1,4 +1,4 @@
-import type { ReportColumn, ReportDefinition } from './definition';
+import { NO_FILTERS, type ReportColumn, type ReportDefinition } from './definition';
 
 export interface StandardReport extends ReportDefinition {
   /** Translation key of the name. */
@@ -10,8 +10,7 @@ const TOTALS: ReportColumn[] = [...USAGE, 'longest', 'maxAltitude', 'pilotCount'
 const LAST_12_MONTHS = { preset: 'last12Months' } as const;
 const MOST_FLOWN = { key: 'flightTime', descending: true } as const;
 
-/** The reports everyone has. They cannot be changed or deleted. */
-export const STANDARD_REPORTS: StandardReport[] = [
+const REPORTS: Omit<StandardReport, 'filters'>[] = [
   {
     id: 'monthly', title: 'reports.monthly', grouping: 'month', period: LAST_12_MONTHS,
     columns: ['month', ...TOTALS], sort: { key: 'month', descending: false },
@@ -55,3 +54,6 @@ export const STANDARD_REPORTS: StandardReport[] = [
     sort: { key: 'status', descending: true },
   },
 ];
+
+/** The reports everyone has. They cannot be changed or deleted. */
+export const STANDARD_REPORTS: StandardReport[] = REPORTS.map((report) => ({ ...report, filters: NO_FILTERS }));

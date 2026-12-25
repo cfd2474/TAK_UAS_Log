@@ -1,10 +1,12 @@
 /** What a report shows. Ready-made and saved reports are both described this way. */
 
-export type ReportGrouping =
-  | 'month' | 'year' | 'aircraft' | 'pilot' | 'agency' | 'battery' | 'payload'
-  | 'flight' | 'maintenance' | 'maintenanceStatus';
+export const REPORT_GROUPINGS = [
+  'month', 'year', 'aircraft', 'pilot', 'agency', 'battery', 'payload', 'flight', 'maintenance', 'maintenanceStatus',
+] as const;
+export type ReportGrouping = typeof REPORT_GROUPINGS[number];
 
-export type PeriodPreset = 'all' | 'thisMonth' | 'lastMonth' | 'last12Months' | 'thisYear' | 'lastYear';
+export const PERIOD_PRESETS = ['thisMonth', 'lastMonth', 'last12Months', 'thisYear', 'lastYear', 'all'] as const;
+export type PeriodPreset = typeof PERIOD_PRESETS[number];
 
 /** Days are "YYYY-MM-DD"; both are included, and an empty one leaves that side open. */
 export type ReportPeriod = { preset: PeriodPreset } | { preset: 'custom'; from: string; to: string };
@@ -61,13 +63,51 @@ export interface ReportSort {
   descending: boolean;
 }
 
+/** Only flights that match every list; an empty list allows all. The values are those of the flight filters. */
+export interface ReportFilters {
+  agencies: string[];
+  pilots: string[];
+  /** Keys of equipment rows. */
+  aircraft: string[];
+}
+
+export const NO_FILTERS: ReportFilters = { agencies: [], pilots: [], aircraft: [] };
+
 export interface ReportDefinition {
   id: string;
   grouping: ReportGrouping;
   period: ReportPeriod;
+  filters: ReportFilters;
   columns: ReportColumn[];
   sort: ReportSort;
 }
 
 /** The maintenance status is always as of now, so a period does not apply. */
 export const hasPeriod = (grouping: ReportGrouping) => grouping !== 'maintenanceStatus';
+
+/** Maintenance belongs to equipment, which has an agency but no pilot. */
+export function filtersFor(grouping: ReportGrouping): (keyof ReportFilters)[] {
+  return grouping === 'maintenance' || grouping === 'maintenanceStatus' ? ['agencies'] : ['agencies', 'pilots', 'aircraft'];
+}
+
+const FLIGHT_FIGURES: ReportColumn[] = ['flightTime', 'distance', 'maxAltitude', 'maxSpeed', 'photos', 'videos'];
+const FIGURES: ReportColumn[] = [
+  'flights', 'flightTime', 'average', 'longest', 'distance', 'maxAltitude', 'maxSpeed', 'photos', 'videos',
+  'pilotCount', 'aircraftCount', 'lastFlight',
+];
+
+const COLUMNS_BY_GROUPING: Record<ReportGrouping, ReportColumn[]> = {
+  month: ['month', ...FIGURES],
+  year: ['year', ...FIGURES],
+  aircraft: ['name', 'model', 'serial', 'agency', ...FIGURES],
+  pilot: ['pilot', 'pilotId', 'agency', ...FIGURES],
+  agency: ['agency', ...FIGURES],
+  battery: ['name', 'model', 'serial', 'agency', 'cycles', ...FIGURES],
+  payload: ['name', 'type', 'model', 'serial', 'agency', ...FIGURES],
+  flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', ...FLIGHT_FIGURES, 'notes'],
+  maintenance: ['date', 'type', 'name', 'serial', 'agency', 'comment'],
+  maintenanceStatus: ['type', 'name', 'model', 'serial', 'agency', 'cycles', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],
+};
+
+/** The columns a report of this type can show. */
+export const columnsFor = (grouping: ReportGrouping) => COLUMNS_BY_GROUPING[grouping];

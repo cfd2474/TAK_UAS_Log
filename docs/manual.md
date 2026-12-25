@@ -826,6 +826,14 @@ View per-minute charge usage over time:
 - Pilots and equipment without flights in the period are listed with zeros. Retired equipment is left out unless it flew.
 - With **Hide serial numbers** on, exports hide them too.
 
+#### Your own reports
+
+- **New report** starts from scratch. **Modify** on a ready-made report saves your version as a new report and leaves the original as it is.
+- Choose a name, the type of report, the period, the columns and their order, and optionally only some agencies, pilots or aircraft.
+- A new or edited report takes over the period and sort order that are on screen. Changing them later without saving does not change the report.
+- With a filter, pilots and equipment without matching flights are left out. Maintenance reports can only be filtered by the agency of the equipment.
+- Saved reports belong to the profile: everyone who uses it can see, change and delete them, and backups include them.
+
 ### Maintenance Tracking
 
 Set up maintenance reminders for batteries, aircraft and payloads.

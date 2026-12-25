@@ -4,7 +4,7 @@ import { agencyFilterKey, agencyKey, pilotFilterKey, pilotName } from '@/lib/pil
 import { summaryTotal } from '@/lib/pilotSummary';
 import { normalizeSerial } from '@/lib/utils';
 import type { EquipmentType, Flight, MaintenanceLog, Pilot } from '@/types';
-import type { ReportColumn, ReportDefinition, ReportGrouping } from './definition';
+import { hasPeriod, type ReportColumn, type ReportDefinition, type ReportFilters, type ReportGrouping } from './definition';
 import { inRange, periodRange, periodsBetween, toDay, type DayRange } from './period';
 
 export type ReportCells = Partial<Record<ReportColumn, string | number | null>>;
@@ -194,14 +194,15 @@ function groupFlights(flights: DatedFlight[], grouping: ReportGrouping, source: 
 }
 
 /** Maintenance recorded in the period, one row per entry. */
-function maintenanceRows(range: DayRange, source: ReportSource): ReportRow[] {
+function maintenanceRows(range: DayRange, agencies: string[], source: ReportSource): ReportRow[] {
   const items = new Map(source.equipment.flatMap((row) => (row.item ? [[row.key, row]] : [])));
   const list = (values: (string | undefined)[]) => Array.from(new Set(values.filter(Boolean))).join(', ');
   return source.maintenance
     .filter((log) => inRange(log.maintenanceDate, range))
-    .map((log) => {
+    .flatMap((log) => {
       const rows = log.serials.map((serial) => items.get(`${log.equipmentType}:${serial}`));
-      return {
+      if (!rows.some((row) => allows(agencies, agencyKey({ agency: row?.agency ?? '' })))) return [];
+      return [{
         key: log.id,
         cells: {
           date: log.maintenanceDate,
@@ -211,12 +212,12 @@ function maintenanceRows(range: DayRange, source: ReportSource): ReportRow[] {
           agency: list(rows.map((row) => row?.agency)),
           comment: log.comment,
         },
-      };
+      }];
     });
 }
 
-function maintenanceStatusRows(source: ReportSource): ReportRow[] {
-  return source.equipment.flatMap((row) => (row.state && row.progress ? [{
+function maintenanceStatusRows(agencies: string[], source: ReportSource): ReportRow[] {
+  return source.equipment.flatMap((row) => (row.state && row.progress && allows(agencies, agencyKey(row)) ? [{
     key: row.key,
     cells: {
       ...equipmentCells(row, source),
@@ -228,18 +229,36 @@ function maintenanceStatusRows(source: ReportSource): ReportRow[] {
   }] : []));
 }
 
+/** An empty list allows everything. */
+const allows = (list: string[], value: string) => list.length === 0 || list.includes(value);
+
+function matchingFlights(flights: DatedFlight[], filters: ReportFilters, equipment: NamedEquipmentRow[]): DatedFlight[] {
+  const aircraft = filters.aircraft.length === 0 ? null : new Set(
+    equipmentFlights(flights, 'aircraft', equipment)
+      .filter(({ row }) => filters.aircraft.includes(row.key))
+      .flatMap((group) => group.flights),
+  );
+  return flights.filter((item) => allows(filters.agencies, agencyFilterKey(item.flight))
+    && allows(filters.pilots, pilotFilterKey(item.flight))
+    && (!aircraft || aircraft.has(item)));
+}
+
 export function buildReport(
-  { grouping, period }: Pick<ReportDefinition, 'grouping' | 'period'>,
+  { grouping, period, filters }: Pick<ReportDefinition, 'grouping' | 'period' | 'filters'>,
   source: ReportSource,
   today: Date,
 ): ReportResult {
-  const range = periodRange(period, today);
-  if (grouping === 'maintenance') return { rows: maintenanceRows(range, source), total: null, range };
-  if (grouping === 'maintenanceStatus') return { rows: maintenanceStatusRows(source), total: null, range };
-  const flights = source.flights
+  const range = periodRange(hasPeriod(grouping) ? period : { preset: 'all' }, today);
+  if (grouping === 'maintenance') return { rows: maintenanceRows(range, filters.agencies, source), total: null, range };
+  if (grouping === 'maintenanceStatus') return { rows: maintenanceStatusRows(filters.agencies, source), total: null, range };
+  const dated = source.flights
     .map((flight): DatedFlight => ({ flight, start: flightLocalTime(flight) }))
     .filter(({ start }) => inRange(start?.slice(0, 10) ?? null, range));
-  const groups = groupFlights(flights, grouping, source);
+  const flights = matchingFlights(dated, filters, source.equipment);
+  // Pilots and equipment without flights would only distract from what was asked for. Empty months stay.
+  const isFiltered = Object.values(filters).some((list) => list.length > 0);
+  const groups = groupFlights(flights, grouping, source)
+    .filter((group) => !isFiltered || group.flights.length > 0 || grouping === 'month' || grouping === 'year');
   return {
     rows: groups.map(({ key, cells, flights: own, last }) => ({ key, cells: { ...figures(own), ...cells }, last })),
     total: figures(Array.from(new Set(groups.flatMap((group) => group.flights)))),
