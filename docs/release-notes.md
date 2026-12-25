@@ -4,6 +4,10 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.14.1 — 2026-12-25
+
+- **Limit for wrong upload keys:** after 10 wrong keys in a minute, an address has to wait, and the server log names it. Devices with a working key are never held up. See [Reverse proxies](../docs/upload-api.md#reverse-proxies).
+
 ## v4.14.0 — 2026-12-25
 
 - **Health in every flight:** cell balance of each battery with every cell, battery faults, and aircraft warnings with a DJI code. The [manual](../docs/manual.md#health) lists the limits.

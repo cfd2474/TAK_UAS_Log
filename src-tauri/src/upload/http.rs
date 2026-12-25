@@ -22,6 +22,7 @@ use tokio::{io::AsyncWriteExt, sync::Semaphore};
 use super::{
     keys::{self, KeyError, KeyInfo},
     rate_limit::RateLimiter,
+    wrong_keys::WrongKeys,
 };
 use crate::parser::ParserError;
 use crate::server::{err_response, has_allowed_extension, ErrorResponse, ProfileDb, WebAppState};
@@ -39,6 +40,7 @@ const MAX_PENDING_UPLOADS: usize = 8;
 struct UploadState {
     app: WebAppState,
     limiter: Arc<RateLimiter>,
+    wrong_keys: Arc<WrongKeys>,
     pending: Arc<Semaphore>,
     /// One import at a time: a retry that overlaps the original upload must
     /// see its result, or both would pass the duplicate check.
@@ -52,6 +54,7 @@ pub fn router(app: WebAppState) -> Router {
             UPLOADS_PER_MINUTE,
             Duration::from_secs(60),
         )),
+        wrong_keys: Arc::new(WrongKeys::new()),
         pending: Arc::new(Semaphore::new(MAX_PENDING_UPLOADS)),
         importing: Arc::new(Semaphore::new(1)),
     };
@@ -81,6 +84,10 @@ impl UploadError {
             message: message.into(),
             retry_after: None,
         }
+    }
+
+    fn rate_limited(message: &str, seconds: u64) -> Self {
+        Self::new(StatusCode::TOO_MANY_REQUESTS, "rate_limited", message).retry_after(seconds)
     }
 
     fn retry_after(mut self, seconds: u64) -> Self {
@@ -183,23 +190,21 @@ impl FromRequestParts<UploadState> for Device {
             .map(|(_, key)| key.trim())
             .unwrap_or_default();
         let info = keys::validate(&state.app.data_dir, key).map_err(|error| match error {
-            KeyError::Invalid => UploadError::new(
-                StatusCode::UNAUTHORIZED,
-                "invalid_key",
-                "The upload key is missing, wrong or revoked",
-            ),
+            KeyError::Invalid => match state.wrong_keys.record(&parts.headers, Instant::now()) {
+                Ok(()) => UploadError::new(
+                    StatusCode::UNAUTHORIZED,
+                    "invalid_key",
+                    "The upload key is missing, wrong or revoked",
+                ),
+                Err(seconds) => UploadError::rate_limited("Too many wrong upload keys", seconds),
+            },
             KeyError::Unavailable(detail) => UploadError::internal(detail),
         })?;
         state
             .limiter
             .admit(&info.id, Instant::now())
             .map_err(|seconds| {
-                UploadError::new(
-                    StatusCode::TOO_MANY_REQUESTS,
-                    "rate_limited",
-                    "Too many requests with this key",
-                )
-                .retry_after(seconds)
+                UploadError::rate_limited("Too many requests with this key", seconds)
             })?;
         Ok(Self(info))
     }

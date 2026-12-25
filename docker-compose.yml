@@ -1,7 +1,7 @@
 services:
   open-dronelog:
     # Built by GitHub for each release. update.sh and scripts/version.mjs keep the number up to date.
-    image: ghcr.io/cfd2474/open-dronelog:4.14.0
+    image: ghcr.io/cfd2474/open-dronelog:4.14.1
     # Used when the image cannot be downloaded, or with "docker compose up -d --build".
     build: .
 

@@ -211,6 +211,48 @@ async fn rejects_missing_wrong_and_revoked_keys() {
 }
 
 #[tokio::test]
+async fn wrong_keys_are_limited_per_sender_without_stopping_working_keys() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let url = format!("{}/upload/v1/status", f.url);
+    let send = |key: String, from: &'static str| {
+        let request = f.client.get(&url).bearer_auth(key);
+        request.header("X-Forwarded-For", from).send()
+    };
+    let wrong = |n: usize| format!("odl_up_{n:064}");
+    for n in 0..10 {
+        let refused = send(wrong(n), "203.0.113.5, 172.18.0.2").await.unwrap();
+        assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
+    }
+    let limited = send(wrong(10), "203.0.113.5, 172.18.0.2").await.unwrap();
+    assert_eq!(limited.status(), StatusCode::TOO_MANY_REQUESTS);
+    let wait: u64 = limited.headers()["retry-after"]
+        .to_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!((1..=60).contains(&wait));
+    assert_eq!(body(limited).await["error"], "rate_limited");
+
+    // Same address with a working key, then another address with a wrong one.
+    let works = send(key, "203.0.113.5, 172.18.0.2").await.unwrap();
+    assert_eq!(works.status(), StatusCode::OK);
+    let other = send(wrong(11), "203.0.113.6, 172.18.0.2").await.unwrap();
+    assert_eq!(other.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[test]
+fn the_rate_limiter_does_not_grow_without_end() {
+    let limiter = RateLimiter::new(1, Duration::from_secs(60));
+    let start = Instant::now();
+    let admitted = (0..10_050).filter(|id| limiter.admit(&id.to_string(), start).is_ok());
+    assert_eq!(admitted.count(), 10_000);
+    assert!(limiter
+        .admit("new", start + Duration::from_secs(61))
+        .is_ok());
+}
+
+#[tokio::test]
 async fn a_key_can_only_upload() {
     let f = Fixture::new().await;
     let key = f.key("default");

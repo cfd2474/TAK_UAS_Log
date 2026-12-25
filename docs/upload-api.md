@@ -41,7 +41,7 @@ Decide what to do from the status code. A reverse proxy can answer some errors w
 | `401` | Key missing, wrong or revoked | Stop, keep the log and alert the user |
 | `413` | Larger than 100 MB | Do not retry; keep the log and alert the user |
 | `422` | File type or contents cannot be imported | Do not retry; keep the log and alert the user |
-| `429` | More than 30 requests a minute with this key | Wait for `Retry-After` seconds |
+| `429` | More than 30 requests a minute with this key, or more than 10 wrong keys a minute from this address | Wait for `Retry-After` seconds |
 | `5xx`, timeout, no connection | Temporary problem | Keep the log and retry later, waiting longer each time |
 
 Errors have the form `{"error":"code","message":"..."}`.
@@ -99,6 +99,8 @@ See [custom parsers](custom_parsers.md#3-the-target-csv-format) for all supporte
 ## Reverse proxies
 
 If a login proxy such as Authentik protects the site, let `/upload/v1/*` through without that login, because a flight app cannot complete it. Open only that path. The server checks the upload key itself. Always serve it over HTTPS.
+
+Pass the client's address on in `X-Forwarded-For`, as Caddy does by default. The server uses it to limit wrong keys: after 10 in a minute, an address gets `429` instead of `401`, and the server log names it. A working key is always accepted, even from that address, so nobody can stop your devices from uploading by sending wrong keys.
 
 ## Storage
 
