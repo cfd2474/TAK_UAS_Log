@@ -1,7 +1,7 @@
 {
   "sourceFingerprint": "374c5b76a22c94901aec0f95bcf12115bfdb10c36ce77d04884e8bb1d07398b2",
   "packageName": "open-dronelog",
-  "projectVersion": "4.11.0",
+  "projectVersion": "4.12.0",
   "dependencies": [
     "@deck.gl/layers",
     "@deck.gl/maplibre",

@@ -7,7 +7,7 @@
 > [!NOTE]
 > **TAK UAS Log is a modified version of [Open DroneLog](https://github.com/arpanghosh8453/open-dronelog) by Arpan Ghosh**, changed since December 2026 and under the same [AGPL-3.0 license](LICENSE). It adds pilots and agencies, an equipment and maintenance page, reports, and automatic log uploads from a flight controller app. The source of this version is at [cfd2474/open-dronelog](https://github.com/cfd2474/open-dronelog).
 >
-> There are no ready-made downloads of this version yet. [Build the server from source](#setup-and-installation) with Docker. The desktop and mobile apps of the original project are not part of this version.
+> [Install the server](#docker-deployment-self-hosted-web) with Docker. The desktop and mobile apps of the original project are not part of this version.
 
 <p align="center">A high-performance application for analyzing drone flight logs (DJI and Litchi CSV formats). A web app you host yourself with Docker. Built with DuckDB and React.</p>
 
@@ -190,7 +190,7 @@ docker compose up -d
 
 Then open http://localhost:8080 in your browser. The `core.autocrlf` option is needed on Windows, where Git may otherwise change the line endings of the start script.
 
-> **Note:** The initial build takes ~10–15 minutes (Rust compilation). Subsequent rebuilds are much faster thanks to Docker layer caching.
+> **Note:** Docker downloads the finished image, for Intel/AMD and ARM computers. If you change the source code or `requirements.txt`, build your own with `docker compose up -d --build`. The first build takes 10–15 minutes.
 
 ### Updating
 
@@ -202,16 +202,19 @@ Run this in the folder of the project. On Windows, use Git Bash.
 
 The script looks up the newest [released version](docs/release-notes.md), shows what is new and asks before it changes anything. It then:
 
-1. Builds the new version while the site keeps running. This can take 15 minutes or more the first time.
+1. Downloads the new version while the site keeps running.
 2. Stops the site briefly and saves all data to the `backups` folder.
 3. Starts the new version and checks that it answers. If it does not, the script puts the previous version back.
 
 Your own changes to `docker-compose.yml` are kept. If they do not fit the new version, the script says so and changes nothing. Old backups are not deleted automatically.
 
+GitHub builds each version, which takes about 15 minutes after its release. Until then the script does not offer it. If you have changed files that are part of the app, such as `requirements.txt`, the script builds the new version on your computer instead.
+
 | Option | Meaning |
 |---|---|
-| `--check` | Only report whether there is an update. Prints `installed=`, `target=` and `update=yes` or `no`. The exit code is 0 when up to date, 10 when there is an update and 1 after an error. |
+| `--check` | Only report whether there is an update. Prints `installed=`, `target=` and `update=yes` or `no`, and `pending=` for a newer version that cannot be downloaded yet. The exit code is 0 when up to date, 10 when there is an update and 1 after an error. |
 | `--yes` | Do not ask, for automatic updates. |
+| `--build` | Build the new version on this computer instead of downloading it. |
 | `--version X.Y.Z` | Install this version instead of the newest. Going back to an older version is not possible. |
 
 The installed version is shown at the bottom of every page. Programs can read it from `/api/version`.

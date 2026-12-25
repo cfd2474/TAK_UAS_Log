@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.12.0 — 2026-12-24
+
+- GitHub builds each version. Installing and updating download the finished image, which takes a few minutes and no longer loads your server with a build.
+- `./update.sh --build` still builds the new version on your own computer.
+
 ## v4.11.0 — 2026-12-24
 
 - The version number is shown at the bottom of every page.
