@@ -282,14 +282,6 @@ impl Database {
         Ok(backup_path)
     }
 
-    /// Explicitly forces a WAL checkpoint. Useful for flushing the WAL before shutdown.
-    #[cfg(feature = "tauri-app")]
-    pub fn checkpoint(&self) -> Result<(), DatabaseError> {
-        let conn = self.conn.lock().unwrap();
-        conn.execute_batch("CHECKPOINT;")?;
-        Ok(())
-    }
-
     /// Configure DuckDB connection for optimal analytical performance
     fn configure_connection(conn: &Connection, app_data_dir: &PathBuf) -> DuckResult<()> {
         // Memory settings for better performance with large datasets

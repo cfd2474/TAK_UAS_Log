@@ -1,7 +1,7 @@
 //! Data models for the TAK UAS Log application.
 //!
 //! These structs are shared between Rust backend and TypeScript frontend
-//! via Tauri's IPC system with serde serialization.
+//! as JSON with serde serialization.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

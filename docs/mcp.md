@@ -2,12 +2,6 @@
 
 TAK UAS Log exposes its shared read-only analytics through MCP Streamable HTTP. It supports protocol revisions 2025-11-25, 2025-06-18 and 2025-03-26, with version negotiation. The endpoint is stateless: metadata requests use JSON responses; tool calls use request-scoped SSE responses. There is no legacy `/sse` endpoint or stdio subprocess that opens the database.
 
-## Desktop
-
-Open **Settings → External agents**, enable the local server, and generate a named token. The endpoint defaults to `http://127.0.0.1:48765/mcp`. Set `ODL_MCP_PORT` before launching the application to select a different port if necessary. The listener only binds to IPv4 loopback; remote network clients cannot connect directly.
-
-The application must remain running with the token's profile active and unlocked. Switching to another profile suspends access; it never redirects the token to the new profile. Disabling the local server cancels active MCP requests and closes the listener. Local enablement persists across restarts.
-
 ## Docker
 
 Set `ODL_MCP_ENABLED=true` and recreate the container. Compose uses `${ODL_MCP_ENABLED:-false}`; leaving it unset keeps the endpoint disabled. The existing frontend proxy forwards `/mcp` to the backend without response buffering. No additional port is required.

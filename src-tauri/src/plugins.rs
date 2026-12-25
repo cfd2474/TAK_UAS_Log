@@ -29,21 +29,11 @@ fn normalize_extension(ext: &str) -> Option<String> {
 
 /// Helper to load the plugins config (`parsers.json`)
 pub fn get_plugin_config(data_dir: &Path) -> Option<PluginConfig> {
-    let config_candidates: Vec<PathBuf> = {
-        #[cfg(all(feature = "web", not(feature = "tauri-app")))]
-        {
-            vec![
-                PathBuf::from("/app/plugins/parsers.json"),
-                // Backward-compatible fallback for older Docker setups.
-                data_dir.join("parsers.json"),
-            ]
-        }
-
-        #[cfg(not(all(feature = "web", not(feature = "tauri-app"))))]
-        {
-            vec![data_dir.join("parsers.json")]
-        }
-    };
+    let config_candidates = [
+        PathBuf::from("/app/plugins/parsers.json"),
+        // Backward-compatible fallback for older Docker setups.
+        data_dir.join("parsers.json"),
+    ];
 
     for config_path in config_candidates {
         log::debug!("Looking for custom parser config at {:?}", config_path);

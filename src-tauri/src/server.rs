@@ -1,7 +1,4 @@
 //! Axum REST API server for the web/Docker deployment.
-//!
-//! This module mirrors all 11 Tauri commands as HTTP endpoints,
-//! allowing the frontend to communicate via fetch() instead of invoke().
 
 use std::collections::HashMap;
 use std::path::{Path as FsPath, PathBuf};

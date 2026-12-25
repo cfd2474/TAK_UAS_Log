@@ -422,7 +422,6 @@ async fn desktop_listener_is_loopback_only_and_locking_or_switching_denies_acces
     assert!(!storage::inspect(dir.path()).unwrap().desktop_enabled);
 }
 
-#[cfg(feature = "web")]
 #[tokio::test]
 async fn docker_gate_and_application_api_do_not_accept_mcp_credentials() {
     let root = tempfile::tempdir().unwrap();

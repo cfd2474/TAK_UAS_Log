@@ -4,7 +4,7 @@
     "title": "TAK UAS Log Generated API Surface",
     "version": "generated",
     "description": "Generated from src-tauri/src/server.rs router declarations.",
-    "x-source-fingerprint": "d780b0cd0dce5826ea528ccb26b823cc3b5ff0d04bc71508062f24519b814ecb"
+    "x-source-fingerprint": "023b41f03e5df318eb02d146fb9225805adb837eef4d2af3653a75a7245a0fc1"
   },
   "paths": {
     "/api/server-instance": {

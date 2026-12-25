@@ -2451,8 +2451,7 @@ fn is_finite_f32(v: f32) -> bool {
 
 /// Run all post-import steps after a flight and its telemetry have been
 /// inserted into the database.  This is the single canonical location for
-/// the logic that was previously duplicated across `tauri_app::import_log`,
-/// `server::import_log`, `server::sync_single_file`, `server::sync_from_folder`,
+/// the logic that was previously duplicated across `server::import_log`, `server::sync_single_file`, `server::sync_from_folder`,
 /// and `server::run_scheduled_sync`.
 ///
 /// Steps performed:

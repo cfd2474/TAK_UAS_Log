@@ -1,5 +1,5 @@
 <p align="center">
-    <img src="src-tauri/icons/icon.png" alt="TAK UAS Log" width="160" />
+    <img src="src/assets/icon.png" alt="TAK UAS Log" width="160" />
 </p>
 
 <H1 align="center"> TAK UAS Log </H1>
@@ -7,9 +7,9 @@
 > [!NOTE]
 > **TAK UAS Log is a modified version of [Open DroneLog](https://github.com/arpanghosh8453/open-dronelog) by Arpan Ghosh**, changed since December 2026 and under the same [AGPL-3.0 license](LICENSE). It adds pilots and agencies, an equipment and maintenance page, and automatic log uploads from a flight controller app. The source of this version is at [cfd2474/open-dronelog](https://github.com/cfd2474/open-dronelog).
 >
-> The downloads, ready-made Docker images and hosted web app linked below belong to the original project and do not include these changes. To run this version, [build the Docker image from source](#docker-deployment-self-hosted-web).
+> There are no ready-made downloads of this version yet. [Build the server from source](#setup-and-installation) with Docker. The desktop and mobile apps of the original project are not part of this version.
 
-<p align="center">A high-performance application for analyzing drone flight logs (DJI and Litchi CSV formats). Available as a Tauri v2 desktop app or a Docker-deployable web app. Built with DuckDB and React.</p>
+<p align="center">A high-performance application for analyzing drone flight logs (DJI and Litchi CSV formats). A web app you host yourself with Docker. Built with DuckDB and React.</p>
 
 <video src="https://github.com/user-attachments/assets/50e9f58b-5e91-44c3-a053-2224a52dab76" width="100%" autoplay loop muted playsinline controls></video>
 
@@ -25,11 +25,8 @@
   - [Manual Log Collection](#manual-log-collection)
   - [DroneDeploy Flight Recorder Logs](#dronedeploy-flight-recorder-logs)
   - [Airdata Exports](#airdata-exports)
-- [Setup and installation (Windows/MacOS/Android)](#setup-and-installation-windowsmacos)
-  - [Try the Webapp First](#try-the-webapp-first-no-installation-required)
-  - [macOS Users: "Damaged File" Error Fix](#macos-users-damaged-file-error-fix)
+- [Setup and installation](#setup-and-installation)
 - [Usage](#usage)
-- [Building from source (Linux users)](#building-from-source-linux-users)
 - [Docker deployment (Self-hosted Web)](#docker-deployment-self-hosted-web)
 - [Profiles and Password Protection](#profiles-and-password-protection)
 - [Security Warning (Web/Docker)](#security-warning-webdocker)
@@ -70,7 +67,7 @@
 
 - **High-Performance Analytics**: DuckDB-powered queries with automatic downsampling for large datasets. Free, open source, no subscription required.
 - **AI-Assisted Flight Log Analysis**: Ask questions about your profile's logs in the [Chat tab](#flight-chat) using your own OpenAI-compatible API key. Find warning messages, compare flights and batteries, investigate anomalies, and explore summaries with tables and charts through read-only analysis tools.
-- **External AI Agents via MCP**: Connect Codex, Claude Code, or another MCP client to the same analysis tools using [profile-specific, revocable tokens](#external-agents-with-mcp). Available on desktop and Docker, with read-only access to flight data and guidance on application features.
+- **External AI Agents via MCP**: Connect Codex, Claude Code, or another MCP client to the same analysis tools using [profile-specific, revocable tokens](#external-agents-with-mcp).
 - **Multi-Format Support**: Import DJI logs (`.txt`), DroneDeploy Flight Recorder logs (`.log`/`.tsv`), Litchi CSV, Airdata CSV, and Open DroneLog CSV exports. Units are normalized automatically, and optional external parser plugins can be configured via `parsers.json`.
 - **Smart Deduplication**: Prevents duplicate imports based on drone serial, battery serial, and start time.
 - **Interactive Flight Maps**: 3D terrain, map-type selection (Satellite, Topographic, OpenStreetMap), flight replay with speed control (0.5x-16x), live telemetry overlay, and RC joystick visualization.
@@ -88,7 +85,7 @@
 - **Manual Flight Entry**: Record flights without log files with optional coordinates and metadata.
 - **Multi-Language Support**: Full internationalization with 11 language locales (English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Polish, Portuguese, Chinese) and locale-aware number and date formatting.
 - **Progressive Web App (PWA)**: Optionally install the application directly from the browser for a native-like experience on desktop and mobile.
-- **Backup & Restore**: Export/import full database across desktop and Docker instances.
+- **Backup & Restore**: Export/import the full database across instances.
 - **Pilots and Agencies**: Give each flight a pilot (name, pilot ID, agency), filter by pilot or agency, and see flights, hours and distance for each in the Overview. The summary follows the active filters and downloads as CSV.
 - **Profile System**: Create multiple profiles to separate flight data by pilot, drone fleet, or purpose. Each profile has its own database, config, uploads, and sync folder.Optionally lock any profile (including the default) with a password.
 
@@ -111,7 +108,7 @@ After installation, run it and check the tray menu (it usually gets minimizedto 
 <img width="915" height="396" alt="image" src="https://github.com/user-attachments/assets/3d080d15-8a87-4126-b85e-a4de09ff688f" />
 
 > [!TIP]
-> After you set up TAK UAS Log, you will have an option to pick a Sync folder from where the application (TAK UAS Log) syncs files on startup for new log files. If you select the same log folder for both application, you will not have to find or copy new logs manually anymore - it syncs automatically with your Oopen Drone Log application!
+> After you set up TAK UAS Log, you will have an option to pick a Sync folder from where the application (TAK UAS Log) syncs files on startup for new log files. If you select the same log folder for both application, you will not have to find or copy new logs manually anymore - it syncs automatically with your TAK UAS Log application!
 
 ### DJI Cloud logs sync
 
@@ -144,95 +141,15 @@ If you use Airdata to sync your flight logs, you can export the original DJI log
 ![Airdata Export Guide](screenshots/Airdata_Export_Guide.png)
 
 These exported log files can then be imported directly into TAK UAS Log.
-## Setup and installation (Windows/MacOS)
+## Setup and installation
 
-There is no installation step if you want to use the standalone binary builds, just visit the latest [release page](https://github.com/arpanghosh8453/open-dronelog/releases), and download the appropriate binary for Windows or MacOS and run them.
-
-> [!WARNING]
-> For macOS, there are [additional steps](#macos-users-damaged-file-error-fix) required before you can use the application.
+TAK UAS Log runs on a server, or on any computer with Docker, and is used from a web browser. See [Docker deployment](#docker-deployment-self-hosted-web).
 
 > [!IMPORTANT]
-> When you are copying from RC or mobile device, you can NOT directly drag and drop the files to the interface. This is because these external devices are mounted differently and only accessible to the file manager. Please copy the files to a local folder or the device sync folder before trying to upload or sync. 
+> When you are copying from RC or mobile device, you can NOT directly drag and drop the files to the interface. This is because these external devices are mounted differently and only accessible to the file manager. Please copy the files to a local folder or the device sync folder before trying to upload or sync.
 
 > [!TIP]
 > Explore the [full manual](/docs/manual.md) if you want to have a comprehensive overview of all the available options and features inside the app.
-
-###  Windows (64-bit)
-* **`Open.DroneLog_(version)_x64-setup.exe`**: Standard installer. **Best for most users.**
-* **`Open.DroneLog_(version)_x64_en-US.msi`**: Enterprise installer. For IT admins deploying to multiple PCs.
-
-###  macOS
-*(Files available for both `aarch64` / Apple Silicon and `x64` / Intel)*
-* **`...dmg`**: Standard disk image. **Best for most users** (drag and drop to Applications).
-* **`...app.tar.gz`**: Compressed app bundle. A quick, alternative way to download the app without mounting a drive.
-* **`open-dronelog_darwin_...`**: Command-line binary. For advanced terminal users only.
-
-###  Linux (64-bit)
-* **`Open.DroneLog_(version)_amd64.deb`**: Package for **Ubuntu, Mint, and Debian** systems.
-* **`Open.DroneLog-(version).x86_64.rpm`**: Package for **Fedora, CentOS, and Red Hat** systems.
-* **`Open.DroneLog_(version)_amd64.AppImage`**: Universal portable app. Runs on any Linux distro without installing.
-* **`open-dronelog_linux_x86_64`**: Command-line binary. For advanced terminal users only.
-
-### Android APK Releases
-
-Recommended for most users:
-* **`open-dronelog_(version)_android-universal.apk`**: Universal APK that works on most Android devices.
-
-Advanced / smaller download option:
-* **`open-dronelog_(version)_arm64-v8a_android.apk`**: Modern 64-bit ARM phones/tablets (most current Android devices).
-* **`open-dronelog_(version)_armeabi-v7a_android.apk`**: Older 32-bit ARM devices.
-* **`open-dronelog_(version)_x86_64_android.apk`**: 64-bit x86 devices/emulators.
-* **`open-dronelog_(version)_x86_android.apk`**: 32-bit x86 devices/emulators.
-
-If you are unsure which one to use, install the **universal APK**.
-
-###  General / Verification
-* **`checksums.txt`**: Security file. Use to verify your downloaded files aren't corrupted or tampered with.
-
-### Try the Webapp First (No Installation Required)
-
-Want to quickly test the tool before committing to a full installation? Try the hosted webapp. Please only use it for evaluation and temporary visit. 
-
-<a href="https://app.opendronelog.com">
-    <img src="https://img.shields.io/badge/Launch-Webapp-red?style=for-the-badge&logo=globe" alt="Launch Webapp" height="48"/>
-</a>
-<br><br>
-
-- **Zero setup** – just open the link in your browser
-- **Perfect for evaluation** – see if the tool fits your needs before installing
-- **Single flight visualization** – upload and analyze one flight log at a time
-- **All core features** – view telemetry charts, 3D flight path replay, and flight statistics
-- **No data persistence** – your data is processed locally in the browser and not stored on any server
-
-> **Note:** For the full experience with multi-flight management, database persistence, filtering, overview analytics, and backup/restore capabilities, use the desktop app or self-hosted Docker deployment. 
-
-### macOS Users: "Damaged File" Error Fix
-
-<img width="320" height="311" alt="image" src="https://github.com/user-attachments/assets/2787ffff-9961-433c-898a-b548c738f1a2" />
-
-> [!IMPORTANT]
-> If you see **"Open DroneLog is damaged and can't be opened"** on macOS, this is a Gatekeeper security warning for unsigned apps, **not a corrupted file**. Apple charges $99/year for developer signing, so we provide these free workarounds instead.
-
-#### Method 1: Right-Click to Open
-
-This is the simplest method and works for most users:
-
-1. **Locate the app** in your Applications folder (or wherever you placed it after downloading)
-2. **Right-click** (or Control+click) on "Open Dronelog.app"
-3. **Select "Open"** from the context menu
-4. **Click "Open"** in the dialog that appears
-
-#### Method 2: Terminal Command
-
-Open **Terminal** (search for "Terminal" in Spotlight) and run:
-
-Simply type `xattr -cr ` (with a space at the end), then **drag and drop** the app onto the Terminal window - it will auto-fill the file path:
-
-```bash
-xattr -cr <delete-this-part-after-cr-and-drag-and-drop-the-app-here>
-```
-
-Then press Enter and try opening the app again.
 
 ## Usage
 
@@ -246,30 +163,9 @@ Then press Enter and try opening the app again.
 7. **Configure Settings**: Set API key, theme, units, and view app data/log directories
 
 
-## Building from source (Linux users)
-
-### Prerequisites
-
-- [Rust](https://rustup.rs/) (1.70+)
-- [Node.js](https://nodejs.org/) (18+)
-- [pnpm](https://pnpm.io/) or npm
-
-
-```bash
-# Clone the repository
-git clone https://github.com/arpanghosh8453/open-dronelog
-cd open-dronelog
-
-# Install frontend dependencies
-npm install
-
-# Run in development mode
-npm run tauri
-```
-
 ## Docker deployment (Self-hosted Web)
 
-The app can also be deployed as a self-hosted web application using Docker. This uses an Axum REST backend instead of Tauri IPC, with Nginx serving the frontend and proxying API requests.
+The app is a self-hosted web application in one Docker container: an Axum REST backend, with Nginx serving the frontend and proxying API requests.
 
 > [!TIP]
 > For hosted/server deployments where you want a dedicated desktop/mobile uploader that watches a local folder and syncs logs to your hosted ODL server automatically, use the companion utility: [opendronelog-sync](https://github.com/arpanghosh8453/opendronelog-sync).
@@ -281,41 +177,31 @@ The app can also be deployed as a self-hosted web application using Docker. This
 > [!IMPORTANT]
 > This Web interface is primarily designed for Desktop or larger screen viewing. Basic mobile responsiveness is available but the full experience is best on larger screens.
 
-### Quick start (recommended)
+### Quick start
 
-Pull the pre-built image from GitHub Container Registry:
-
-```bash
-docker pull ghcr.io/arpanghosh8453/open-dronelog:latest
-
-docker run -d \
-  -p 8080:80 \
-  -v drone-data:/data/drone-logbook \
-  --name open-dronelog \
-  ghcr.io/arpanghosh8453/open-dronelog:latest
-```
-
-Or use docker-compose (uses the same pre-built image):
+You need [Docker](https://docs.docker.com/get-docker/) with Docker Compose, and Git.
 
 ```bash
-git clone https://github.com/arpanghosh8453/open-dronelog
-cd open-dronelog
-docker compose up -d
-```
-
-Then open http://localhost:8080 in your browser.
-
-### Building locally from source
-
-If you want to build the Docker image from source instead of pulling the pre-built one:
-
-```bash
-git clone https://github.com/cfd2474/open-dronelog
+git clone -c core.autocrlf=input https://github.com/cfd2474/open-dronelog
 cd open-dronelog
 docker compose -f docker-compose-build.yml up -d
 ```
 
+Then open http://localhost:8080 in your browser. The `core.autocrlf` option is needed on Windows, where Git may otherwise change the line endings of the start script.
+
 > **Note:** The initial build takes ~10–15 minutes (Rust compilation). Subsequent rebuilds are much faster thanks to Docker layer caching.
+
+> [!WARNING]
+> Always include `-f docker-compose-build.yml`. The default `docker-compose.yml` installs the original Open DroneLog, not this version.
+
+### Updating
+
+Back up your data first with **Settings > Backup Database**, then:
+
+```bash
+git pull
+docker compose -f docker-compose-build.yml up -d --build
+```
 
 ### Data persistence
 
@@ -340,14 +226,13 @@ When `KEEP_UPLOADED_FILES=true` is set, original log files are preserved in an `
 | `CHAT_ALLOW_PRIVATE_PROVIDERS` | `false` | Allow trusted private/loopback model providers from Docker. Cloud metadata addresses remain blocked. |
 | `ODL_MCP_ENABLED` | `false` | Enable the authenticated, read-only MCP endpoint in Docker. Tokens are created per profile in Settings. |
 | `ODL_MCP_PUBLIC_URL` | unset | Optional absolute external MCP URL, ending in `/mcp`, displayed in Settings. Set this when using a reverse proxy or URL prefix. |
-| `ODL_MCP_PORT` | `48765` | Desktop-only loopback MCP port. The desktop listener is enabled in Settings. |
 | `SESSION_TTL_HOURS` | `24`           | Session token lifetime in hours. After expiry the user must re-authenticate. |
 
 ### Automatic log sync (Docker)
 
 You can mount a folder containing your drone flight logs and have the app automatically import new files:
 
-1. Uncomment the volume mount in `docker-compose.yml` and set the path to your logs folder:
+1. Uncomment the volume mount in `docker-compose-build.yml` and set the path to your logs folder:
    ```yaml
    - /path/to/your/drone/logs:/sync-logs:ro
    ```
@@ -359,7 +244,7 @@ You can mount a folder containing your drone flight logs and have the app automa
    ```yaml
    - SYNC_INTERVAL=0 0 */8 * * *
    ```
-4. Restart the container.
+4. Apply the change with `docker compose -f docker-compose-build.yml up -d`.
 
 **Sync behavior:**
 - Without `SYNC_INTERVAL`: Manual sync only - use the "Sync" button in the web interface to import new files
@@ -374,7 +259,7 @@ You can mount a folder containing your drone flight logs and have the app automa
 | `0 30 6 * * *` | Daily at 6:30 AM |
 | `0 0 0 * * 0` | Weekly on Sunday at midnight |
 
-The sync status and a manual "Sync" button will appear in the Import section when configured. During sync, the app shows file-by-file progress (current filename, X of Y counter) matching the desktop app experience.
+The sync status and a manual "Sync" button will appear in the Import section when configured. During sync, the app shows file-by-file progress (current filename, X of Y counter).
 
 ### Keep uploaded files (Docker)
 
@@ -450,13 +335,13 @@ For production deployments, a reverse proxy with TLS is essential.
 
 ## Configuration
 
-- **DJI API Key**: Stored locally in `config.json`. You can also provide it via `.env` or via the `settings` menu inside the application. The standalone app ships with a default key, but users should enter their own to avoid rate limits for log file decryption key fetching.
-- **External Parsers**: Optional parser plugins can be configured in `parsers.json` (app-data directory on desktop, and fixed path `/app/plugins/parsers.json` in Docker/web).
-- **Sync folder**: Set and use the `sync folder` (application interface for Desktop and ENV variable for docker) for seamless log file import and re-import with de-duplication. The files uploaded through drag and drop or browse are also collected by default in the `Uploaded` folder of application storage (customizable via settings options for Desktop and ENV variable for docker). You can use a common folder (essentially unifying the raw log files storage location), but that is not generally recommended to prevent any mishaps or file overwrites.  
-- **Database Location**: Stored in the platform-specific app data directory (e.g., AppData on Windows, Application Support on macOS, and local share on Linux). In Docker mode, data is stored in `/data/drone-logbook` (persisted via a Docker volume).
+- **DJI API Key**: Stored locally in `config.json`. You can also provide it via `.env` or via the `settings` menu inside the application. The app ships with a default key, but users should enter their own to avoid rate limits for log file decryption key fetching.
+- **External Parsers**: Optional parser plugins can be configured in `parsers.json` (fixed path `/app/plugins/parsers.json` in the container).
+- **Sync folder**: Set the `sync folder` with an environment variable for seamless log file import and re-import with de-duplication. The files uploaded through drag and drop or browse are also collected by default in the `Uploaded` folder of application storage (customizable with an environment variable). You can use a common folder (essentially unifying the raw log files storage location), but that is not generally recommended to prevent any mishaps or file overwrites.  
+- **Database Location**: Stored in `/data/drone-logbook` in the container (persisted via a Docker volume).
 - **API Guide**: Available API request paths and response structure is provided in the [API documentation](/docs/api-guide.md) page. 
 - **Device uploads**: A flight controller app can push logs to a Docker server with an upload-only key. See the [Device Upload API](/docs/upload-api.md).
-- **Log Files**: App logs are written to the platform-specific log directory and surfaced in Settings. In Docker mode, logs are written to stdout.
+- **Log Files**: Logs are written to stdout (`docker logs`).
 
 ## Flight Chat
 
@@ -472,7 +357,7 @@ To test functionality, use an [OpenRouter API key](https://openrouter.ai/setting
 
 ## External agents with MCP
 
-Open **Settings → External agents** to connect Codex, Claude Code or another MCP client to the selected profile. On desktop, enable the local MCP server and keep the application running with that profile unlocked. Docker operators must first set `ODL_MCP_ENABLED=true` and recreate the container. The HTTP endpoint is `/mcp` on the existing application server; desktop binds only to `127.0.0.1` on port 48765 by default.
+Open **Settings → External agents** to connect Codex, Claude Code or another MCP client to the selected profile. First set `ODL_MCP_ENABLED=true` and recreate the container. The HTTP endpoint is `/mcp` on the same server.
 
 Generate a named token in Settings and copy it when shown. Tokens expire after 90 days, apply to exactly one profile, and can be revoked individually. Password changes invalidate existing tokens. Only token hashes are stored, separately from flight backups and chat provider keys. The Settings panel includes the endpoint and Codex/Claude Code configuration. See [MCP access](docs/mcp.md) for deployment and client setup.
 
@@ -496,8 +381,7 @@ npm run context:check
 ## Tech Stack
 
 ### Backend (Rust)
-- **Tauri v2**: Desktop application framework (feature-gated behind `tauri-app`)
-- **Axum 0.7**: Web REST API server for Docker/web deployment (feature-gated behind `web`)
+- **Axum 0.7**: Web REST API server
 - **DuckDB**: Embedded analytical database (bundled, no installation required)
 - **dji-log-parser**: DJI flight log parsing library
 - **reverse_geocoder**: Offline city/country/continent geocoding (bundled GeoNames dataset)
@@ -516,17 +400,16 @@ npm run context:check
 ```
 ├── src-tauri/               # RUST BACKEND
 │   ├── src/
-│   │   ├── main.rs          # Entry point (feature-gated: Tauri or Axum)
-│   │   ├── server.rs        # Axum REST API (web feature only)
+│   │   ├── main.rs          # Entry point
+│   │   ├── server.rs        # Axum REST API
 │   │   ├── database.rs      # DuckDB connection & schema
 │   │   ├── parser.rs        # Built-in parser dispatch and DJI log parser
 │   │   ├── dronedeploy_parser.rs # DroneDeploy .log/.tsv parser
 │   │   ├── models.rs        # Data structures
 │   │   ├── api.rs           # DJI API key fetching (if present)
 │   │   ├── profile_auth.rs  # Per-profile password hashing (argon2id)
-│   │   └── session_store.rs # Session token management (web only)
-│   ├── Cargo.toml           # Rust dependencies + feature flags
-│   └── tauri.conf.json      # App configuration
+│   │   └── session_store.rs # Session token management
+│   └── Cargo.toml           # Rust dependencies
 │
 ├── src/                     # REACT FRONTEND
 │   ├── components/
@@ -538,15 +421,15 @@ npm run context:check
 │   ├── types/               # TypeScript interfaces
 │   └── lib/
 │       ├── utils.ts         # Utilities
-│       └── api.ts           # Backend adapter (invoke/fetch)
+│       └── api.ts           # Backend API client
 │
 ├── docker/                  # DOCKER CONFIG
 │   ├── nginx.conf           # Nginx reverse proxy config
 │   └── entrypoint.sh        # Container startup script
 │
 ├── Dockerfile               # Multi-stage build
-├── docker-compose.yml       # Deploy with pre-built GHCR image
-├── docker-compose-build.yml # Build from source locally
+├── docker-compose.yml       # Installs the original Open DroneLog image
+├── docker-compose-build.yml # Builds and runs this version
 │
 └── [App Data Directory]     # RUNTIME DATA
     ├── flights.db           # DuckDB database (flights, telemetry, flight_tags, keychains)
@@ -598,7 +481,6 @@ AGPL-3.0 - see [LICENSE](LICENSE) for details.
 
 - [dji-log-parser](https://github.com/lvauvillier/dji-log-parser) - DJI log parsing
 - [DuckDB](https://duckdb.org/) - Analytical database
-- [Tauri](https://tauri.app/) - Desktop app framework
 - [Esri World Imagery](https://www.esri.com/en-us/arcgis/products/arcgis-online/basemaps) - Satellite map tiles
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) - Base map data and contributors
 - [OpenTopoMap](https://opentopomap.org/about) - Topographic map tiles and style (CC-BY-SA)

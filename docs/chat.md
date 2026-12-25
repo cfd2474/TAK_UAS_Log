@@ -22,7 +22,7 @@ You can create an API key at [OpenRouter](https://openrouter.ai/settings/keys) a
 
 The [free router](https://openrouter.ai/openrouter/free) selects an available free model; availability, tool-calling reliability and response quality can vary, and free requests have usage limits. One chat question may require several API requests as the model calls tools. Use this option to test functionality. For regular use and complex investigations, we recommend a funded API key with a paid model that supports native tool calls, for more reliable access and stronger reasoning. Paid access still depends on the selected provider's availability and limits.
 
-Requests run in the Rust backend in both desktop and Docker modes. Your messages, selected tool results, and relevant conversation history are sent to your chosen provider. API usage is billed by that provider. Providers may have their own retention policies; local storage does not mean model requests stay local.
+Requests run in the Rust backend. Your messages, selected tool results, and relevant conversation history are sent to your chosen provider. API usage is billed by that provider. Providers may have their own retention policies; local storage does not mean model requests stay local.
 
 ## Questions and results
 
@@ -63,7 +63,7 @@ Connection credentials and conversation history are encrypted using AES-256-GCM 
 <DATA_DIR>/chat/master.key
 ```
 
-Encrypted profile vaults are stored alongside it as hashed `.enc` files. These files are outside the DuckDB database and normal flight backup archives. No API key is returned by the settings API, placed in browser local storage, or sent to the model as context. On Unix, the chat directory has mode `0700`; files have mode `0600`. On desktop, this directory is under the app's existing application-data directory; access also depends on the current OS user's filesystem permissions.
+Encrypted profile vaults are stored alongside it as hashed `.enc` files. These files are outside the DuckDB database and normal flight backup archives. No API key is returned by the settings API, placed in browser local storage, or sent to the model as context. On Unix, the chat directory has mode `0700`; files have mode `0600`.
 
 The existing Docker data volume persists the key and encrypted vaults across container replacement. Preserve the **entire chat directory** in an administrator's server backup. Losing or replacing `master.key` makes existing vaults unreadable. A missing key is not silently regenerated over existing profile ciphertext. Normal flight backup/restore deliberately does not transfer chat credentials/history. Deleting a profile removes its encrypted vault. Protect server backups and filesystem access: encryption at rest does not protect against an administrator/process that can read both the key and ciphertext.
 
@@ -71,7 +71,7 @@ Connection settings and conversations are profile-scoped and shared with other u
 
 ### Local model providers
 
-Desktop permits trusted loopback/private provider endpoints. In Docker, provider requests originate inside the container: `localhost` refers to the container, not the user's browser or Docker host. Configure a reachable hostname/address for the host or another container.
+Provider requests originate inside the container: `localhost` refers to the container, not the user's browser or Docker host. Configure a reachable hostname/address for the host or another container.
 
 Private/loopback providers in Docker require an explicit server setting:
 
@@ -92,10 +92,9 @@ Nginx has a dedicated `/api/chat/` proxy location with buffering disabled and a 
 - `src-tauri/src/chat/storage.rs`: authenticated encryption and profile vault persistence.
 - `src-tauri/src/chat/mod.rs`: profile-bound conversation and tool runtime, cancellation and operations.
 - `src-tauri/src/chat/web.rs`: authenticated Axum streaming transport.
-- Tauri chat commands: the desktop adapter for the same operations and event stream.
 - `src/components/chat/`: chat, connection and result UI using the established theme and ECharts.
 
-The frontend normalizes HTTP SSE and Tauri channels to the same event schema. Chat and the [MCP server](mcp.md) share `tools::definitions()` and `tools::Session::execute()` with transport-specific authorization. MCP does not depend on the chat UI or model provider adapters.
+Chat and the [MCP server](mcp.md) share `tools::definitions()` and `tools::Session::execute()` with transport-specific authorization. MCP does not depend on the chat UI or model provider adapters.
 
 ## Investigation tools and richer output
 
@@ -116,7 +115,7 @@ For a selected flight, anomaly analysis also returns a baseline-deviation plot f
 
 Supported chart kinds are `bar`, `line`, `donut`, `scatter`, `boxplot`, `heatmap`, `timeline`, and `map`. Scatter preserves repeated numeric x values. Box plots take five computed bounds (minimum, q1, median, q3, maximum), optionally a sixth observed value; whiskers are actual extrema, not Tukey fences. Heatmaps use x/series category pairs with one numeric measurement. Timelines use numeric elapsed milliseconds and recorded-event markers. Line/timeline plots can shade validated lower/upper columns. Maps require approved longitude/latitude fields, omit invalid coordinates, and connect telemetry routes only within a verified flight. They use the existing public basemaps; external tile access is needed for geographic context. An unavailable map retains coordinate tables and CSV export. No `analyze_locations` tool or saved-analysis workflow is included.
 
-Multi-section results offer **Export report**, producing a standalone HTML document with escaped tables, regenerated chart images, a snapshot of a currently visible loaded map where available, methodology and query details. Use the browser's print action to create a PDF. Web exports include profile-scoped flight/replay links; open the originating deployment with that profile selected and authorized. Native desktop exports retain evidence, but do not create a desktop URI handler. Exported maps depend on a loaded map view; coordinate evidence always remains in the document. Reports contain no executable scripts or external embedded assets. CSV still exports only the selected result table, not all sections.
+Multi-section results offer **Export report**, producing a standalone HTML document with escaped tables, regenerated chart images, a snapshot of a currently visible loaded map where available, methodology and query details. Use the browser's print action to create a PDF. Web exports include profile-scoped flight/replay links; open the originating deployment with that profile selected and authorized. Exported maps depend on a loaded map view; coordinate evidence always remains in the document. Reports contain no executable scripts or external embedded assets. CSV still exports only the selected result table, not all sections.
 
 Tool arguments normalize JSON-encoded structural containers without changing literal predicate values or dropping constraints. A `select` array of field names expands to value selections with matching aliases; it never accepts SQL expressions. A typed predicate mistakenly supplied as root `filters` becomes `filter` only when no singular filter exists. Repairs of failed queries must retain their valid comparison/tag predicates; a broader query is rejected instead of returning an unrequested superset. Sorting accepts approved source fields for raw rows, and uniquely selected fields map to their aliases for aggregates; ambiguous aggregate sorts require an explicit alias. Filter schemas describe distinct recursive predicate shapes. Equivalent comparison symbols (=, !=, >, >=, <, <=) normalize to the named operators. An empty optional root filter is omitted; incomplete nested predicates still fail validation. Numeric comparisons reject nonnumeric date strings before execution and do not lock those invalid predicates during repairs. Calendar years use start_time ranges, never implicit year tags. Timeline/anomaly telemetry metric schemas enumerate the same supported fields as backend validation; an invalid anomaly plot metric is rejected before querying the baseline. Bucket values are explicitly enumerated; category grouping omits bucket and uses selected aliases in group_by. Invalid bucket and box-plot shapes return targeted repair instructions. describe_data includes a complete grouped quartile example.
 

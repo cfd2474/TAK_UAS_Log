@@ -9,7 +9,6 @@ pub(crate) mod scheduler;
 pub mod storage;
 pub mod tools;
 pub mod types;
-#[cfg(feature = "web")]
 pub mod web;
 use crate::database::Database;
 use serde_json::{json, Value};
@@ -575,7 +574,7 @@ pub async fn operation(
     }
 }
 
-#[cfg(all(test, feature = "web"))]
+#[cfg(test)]
 mod tests;
 
 #[cfg(test)]

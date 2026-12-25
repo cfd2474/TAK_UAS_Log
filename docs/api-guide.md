@@ -1,11 +1,6 @@
 # API Reference
 
-This document lists all API endpoints available in the TAK UAS Log application. The application supports two modes:
-
-- **Desktop (Tauri)**: Uses Tauri IPC commands via `@tauri-apps/api`
-- **Web/Docker (Axum)**: Uses REST API endpoints via HTTP
-
-The frontend automatically routes to the appropriate backend based on the deployment mode.
+This document lists all API endpoints available in the TAK UAS Log server.
 
 ---
 
@@ -39,21 +34,6 @@ The frontend automatically routes to the appropriate backend based on the deploy
 | PUT | `/api/flights/notes` | Update flight notes. Body: `{ flight_id, notes }` |
 | PUT | `/api/flights/color` | Update custom color for a flight. Body: `{ flight_id, color }` |
 
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `import_log` | `file_path: String` | Import a local flight log file |
-| `create_manual_flight` | `flight_title?, aircraft_name, drone_serial, battery_serial, start_time, duration_secs, total_distance?, max_altitude?, home_lat, home_lon, notes?, pilot?` | Create manual entry |
-| `get_flights` | - | Get all flights |
-| `delete_flight` | `flight_id: i64` | Delete single flight |
-| `delete_all_flights` | - | Delete all flights |
-| `deduplicate_flights` | - | Remove duplicates |
-| `update_flight_name` | `flight_id: i64, display_name: String` | Rename flight |
-| `update_flight_notes` | `flight_id: i64, notes: Option<String>` | Update notes |
-| `update_flight_color` | `flight_id: i64, color: String` | Update flight color |
-| `compute_file_hash` | `file_path: String` | Compute SHA256 hash of a file |
-
 ### Note on Exports
 File exports (CSV, JSON, GPX, KML, HTML Report) are generated entirely on the frontend (client-side) using `src/lib/exportUtils.ts` and `src/lib/htmlReportBuilder.ts`. There are no dedicated backend API endpoints for exports; the frontend requests data via `GET /api/flight_data` and packages the files locally.
 
@@ -66,14 +46,6 @@ File exports (CSV, JSON, GPX, KML, HTML Report) are generated entirely on the fr
 | GET | `/api/flight_data?flight_id={id}&max_points={n}` | Get flight details with telemetry data. Returns `FlightDataResponse` containing flight metadata, telemetry arrays, track coordinates, and messages. `max_points` limits downsampling (default ~5000). |
 | GET | `/api/overview` | Get aggregate statistics across all flights. Returns `OverviewStats` with totals for flights, distance, time, and max values. |
 | GET | `/api/battery_capacity_history?battery_serial={serial}` | Get full-charge capacity history for a specific battery. Returns array of `[flight_id, start_time, max_capacity]` tuples across all flights using that battery. |
-
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `get_flight_data` | `flight_id: i64, max_points: Option<usize>` | Get flight telemetry |
-| `get_overview_stats` | - | Get aggregate statistics |
-| `get_battery_full_capacity_history` | `battery_serial: String` | Get capacity history for a battery |
 
 ### Telemetry Data Structure
 
@@ -118,16 +90,6 @@ Each profile has its own pilot list. A pilot has a name, a pilot ID and an agenc
 | DELETE | `/api/pilots/{id}` | Delete a pilot. `409` while they have flights. |
 | PUT | `/api/flights/pilot` | Set the pilot of one or more flights. Body: `{ flight_ids, pilot }`, where `pilot` is a record `id` or `null` for nobody. Changes all the flights or none. |
 
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `list_pilots` | - | List pilots |
-| `create_pilot` | `details: PilotDetails` | Add a pilot |
-| `update_pilot` | `id: String, details: PilotDetails` | Correct a pilot |
-| `delete_pilot` | `id: String` | Delete a pilot without flights |
-| `assign_pilot` | `flight_ids: Vec<i64>, pilot: Option<String>` | Set or clear the pilot of flights |
-
 ---
 
 ## Tags
@@ -140,17 +102,6 @@ Each profile has its own pilot list. A pilot has a name, a pilot ID and an agenc
 | POST | `/api/tags/remove_auto` | Remove all auto-generated tags from all flights. Preserves manual tags. |
 | POST | `/api/regenerate_smart_tags` | Regenerate auto tags for all flights based on current settings. |
 | POST | `/api/regenerate_flight_smart_tags/{id}` | Regenerate auto tags for a single flight. |
-
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `add_flight_tag` | `flight_id: i64, tag: String` | Add manual tag |
-| `remove_flight_tag` | `flight_id: i64, tag: String` | Remove tag |
-| `get_all_tags` | - | Get all unique tags |
-| `remove_all_auto_tags` | - | Remove auto tags from all flights |
-| `regenerate_all_smart_tags` | - | Regenerate all auto tags |
-| `regenerate_flight_smart_tags` | `flight_id: i64, enabled_tag_types: Option<Vec<String>>` | Regenerate for one flight |
 
 ### Tag Types
 
@@ -179,30 +130,11 @@ Each profile has its own pilot list. A pilot has a name, a pilot ID and an agenc
 | POST | `/api/set_api_key` | Save DJI API key. Body: `{ api_key: string }` |
 | DELETE | `/api/remove_api_key` | Remove saved API key (reverts to default). |
 
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `get_smart_tags_enabled` | - | Check smart tags setting |
-| `set_smart_tags_enabled` | `enabled: bool` | Toggle smart tags |
-| `get_enabled_tag_types` | - | Get enabled tag types |
-| `set_enabled_tag_types` | `types: Vec<String>` | Set enabled tag types |
-| `get_setting_value` | `key: String` | Get profile-scoped setting value from DB |
-| `set_setting_value` | `key: String, value: String` | Set profile-scoped setting value in DB |
-| `has_api_key` | - | Check API key presence |
-| `get_api_key_type` | - | Get API key type |
-| `set_api_key` | `api_key: String` | Save API key |
-| `remove_api_key` | - | Remove API key |
-| `get_keep_upload_settings` | - | Get keep uploaded files settings |
-| `set_keep_upload_settings` | `enabled: bool, folder_path: Option<String>` | Set keep files settings |
-| `get_adsb_collection_settings` | - | Read the profile's ADS-B collection setting |
-| `set_adsb_collection_settings` | `enabled: bool` | Save the profile's ADS-B collection setting |
-
 ---
 
 ## Profiles and Authentication
 
-All data operations use the active profile. In web/Docker mode, the active profile is determined by the `X-Profile` and `X-Session` headers. In desktop mode, profiles are managed via Tauri IPC commands.
+All data operations use the active profile. The active profile is determined by the `X-Profile` and `X-Session` headers.
 
 ### Profile Management
 
@@ -231,20 +163,6 @@ All data operations use the active profile. In web/Docker mode, the active profi
 | `MANAGER_OVERVIEW` | Set to `true` to enable the read-only all-profiles overview, unlocked with the master password. Needs `PROFILE_CREATION_PASS`. |
 | `DEFAULT_PROFILE_PASSWORD` | Optional one-time initializer for the `default` profile password at startup. If `default` already has a password, initialization is skipped and the existing password is preserved. If unset or empty (and no existing password), `default` remains unprotected. |
 | `SESSION_TTL_HOURS` | Session lifetime after successful profile authentication. |
-
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `list_profiles` | - | List profiles with password status |
-| `switch_profile` | `name: String, create: Option<bool>, password: Option<String>, new_password: Option<String>` | Switch or create profile |
-| `delete_profile` | `name: String, password: Option<String>` | Delete profile |
-| `get_active_profile` | - | Get active profile name |
-| `set_profile_password` | `profile: String, new_password: String, current_password: Option<String>` | Set/change password |
-| `remove_profile_password` | `profile: String, current_password: String` | Remove password |
-| `lock_profile` | - | Lock the active profile (desktop auto-logout on close) |
-| `unlock_profile` | `password: String` | Unlock a locked profile with the correct password |
-| `is_app_locked` | - | Check if the current profile is locked (returns boolean) |
 
 ### Authentication Flow (Web/Docker)
 
@@ -284,13 +202,6 @@ interface SwitchProfileResponse {
 |--------|-------------------|-------------|
 | GET | `/api/backup` | Download database backup as `.backup` file (gzip-compressed tar of Parquet files). |
 | POST | `/api/backup/restore` | Upload and restore a backup file (multipart/form-data). Returns status message. |
-
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `export_backup` | `dest_path: String` | Export backup to file path |
-| `import_backup` | `src_path: String` | Import backup from file path |
 
 ### Backup Contents
 
@@ -365,15 +276,6 @@ Lists each profile's aircraft, batteries and payloads: those found in flights an
 
 `POST /api/maintenance_logs` accepts the same three types. Aircraft and payload entries have one serial, battery entries one or two.
 
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `list_equipment` | - | List all items |
-| `create_equipment` | `item: NewEquipment` | Add an item |
-| `update_equipment` | `key: { type, serial }, details: EquipmentDetails` | Replace what is recorded |
-| `delete_equipment` | `key: { type, serial }` | Remove an item without flights |
-
 ---
 
 ## Equipment Names
@@ -382,13 +284,6 @@ Lists each profile's aircraft, batteries and payloads: those found in flights an
 |--------|-------------------|-------------|
 | GET | `/api/equipment_names` | Get all custom drone and battery names. Returns tuple of `(batteries, drones)`. |
 | POST | `/api/equipment_names` | Set custom name for equipment. Body: `{ serial, equipment_type, display_name }` |
-
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `get_equipment_names` | - | Get all custom names |
-| `set_equipment_name` | `serial: String, equipment_type: String, display_name: String` | Set custom name |
 
 ---
 
@@ -399,14 +294,6 @@ Lists each profile's aircraft, batteries and payloads: those found in flights an
 | GET | `/api/app_data_dir` | Get the application data directory path. |
 | GET | `/api/battery_pairs` | Get normalized battery serial pair definitions from `battery-pair.json` (web mode). |
 | GET | `/api/app_log_dir` | Get the application log directory path. |
-
-### Tauri Commands (Desktop)
-
-| Command | Parameters | Description |
-|---------|------------|-------------|
-| `get_app_data_dir` | - | Get data directory |
-| `get_battery_pairs` | - | Get normalized battery serial pair definitions from `battery-pair.json` |
-| `get_app_log_dir` | - | Get log directory |
 
 ---
 
@@ -507,7 +394,7 @@ interface FlightMessage {
 
 ### FlightDataResponse
 
-Returned by `GET /api/flight_data` and the `get_flight_data` Tauri command.
+Returned by `GET /api/flight_data`.
 
 ```typescript
 interface FlightDataResponse {
@@ -524,10 +411,7 @@ interface FlightDataResponse {
 
 ## Error Handling
 
-All endpoints return errors in this format:
-
-- **Tauri**: Errors thrown as strings via `Result<T, String>`
-- **HTTP**: Status codes with JSON error body `{ "error": "message" }`
+All endpoints return errors as HTTP status codes with JSON error body `{ "error": "message" }`
 
 Common error scenarios:
 - `404` - Flight not found
@@ -547,8 +431,7 @@ Common error scenarios:
 
 The application supports optional per-profile password protection:
 
-- **Desktop**: Passwords are verified locally via Tauri IPC commands. No session tokens are used.
-- **Docker/Web**: Password-protected profiles require authentication via `POST /api/profiles/switch`. A session token is issued and must be sent as `X-Session` header. Unprotected profiles work without authentication.
+- Password-protected profiles require authentication via `POST /api/profiles/switch`. A session token is issued and must be sent as `X-Session` header. Unprotected profiles work without authentication.
 
 ### Headers (Web/Docker)
 
@@ -559,9 +442,8 @@ The application supports optional per-profile password protection:
 
 ### Data Storage
 
-All data is stored locally:
-- **Desktop**: `~/.local/share/com.drone-logbook.app/`
-- **Docker**: `/data/drone-logbook/` (persistent volume)
+All data is stored on the server:
+- **Data**: `/data/drone-logbook/` (persistent volume)
 - **Password hashes**: Stored in `profile_auth.json` (argon2id)
 - **Sessions**: In-memory only (lost on server restart)
 
@@ -583,7 +465,7 @@ The DJI API key (for log decryption) is stored in `config.json` and never sent a
 
 ## Flight Chat
 
-Chat routes use the existing `X-Session` / `X-Profile` authorization boundary. Requests are restricted to the resolved profile; tools cannot select another profile. Streaming execution rechecks authorization before provider/tool rounds. Desktop commands also reject stale profile/database state.
+Chat routes use the existing `X-Session` / `X-Profile` authorization boundary. Requests are restricted to the resolved profile; tools cannot select another profile. Streaming execution rechecks authorization before provider/tool rounds.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -597,8 +479,6 @@ Connection input: `{ provider: "openai" | "custom", base_url, api_format: "respo
 `models` and `test` accept a connection input as payload to test unsaved settings; use `null` for the saved connection. `test` sends a synthetic billable request with no flight data. `conversation` and `delete` use payload `{ id }`.
 
 SSE events have a `type`: `conversation`, `text_delta`, `tool_started`, `result`, `usage`, `completed`, or `error`. Errors after stream startup arrive as an `error` event. Client disconnection cancels the active work.
-
-Tauri commands: `chat_operation(profile, operation, payload)`, `chat_stream(profile, request, on_event)` with a Tauri channel, and `chat_cancel(profile, request_id)`.
 
 See [chat.md](chat.md) for tool schemas, encrypted storage and deployment details.
 
@@ -619,6 +499,6 @@ Keys are managed with the app's own authorization, for the caller's profile:
 
 `POST /mcp` provides authenticated, read-only MCP Streamable HTTP when `ODL_MCP_ENABLED=true`. Each bearer grant is fixed to one profile; `X-Profile` cannot override it. MCP bearer tokens cannot authenticate any `/api/` operation. Unsupported GET/DELETE streams return 405 after authentication; sessions and standalone SSE streams are not used.
 
-`POST /api/mcp/operation` is the app-authenticated management endpoint. Body: `{ "profile": "default", "operation": "status", "payload": null }`. Operations are `status`, `generate` (payload `{name, timezone}`), and `revoke` (payload `{id}`). Docker enablement is controlled only by the environment. These operations are not MCP tools. Desktop uses the `mcp_operation` Tauri command and additionally permits `enable` with a boolean payload.
+`POST /api/mcp/operation` is the app-authenticated management endpoint. Body: `{ "profile": "default", "operation": "status", "payload": null }`. Operations are `status`, `generate` (payload `{name, timezone}`), and `revoke` (payload `{id}`). Docker enablement is controlled only by the environment. These operations are not MCP tools.
 
 See [MCP access](mcp.md) for pairing, supported protocol versions, client configurations, read-only restrictions and limits.

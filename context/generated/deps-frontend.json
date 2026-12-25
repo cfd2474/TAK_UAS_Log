@@ -1,5 +1,5 @@
 {
-  "sourceFingerprint": "f85685df2ceb52e0a7eee3db5db1a2b77ff65374a26f7dfbb2d870be13019d44",
+  "sourceFingerprint": "ca852153e81ada5fad5ba1812d4f08881d20368e203dec2934b4db0da811431e",
   "packageName": "open-dronelog",
   "projectVersion": "4.0.0",
   "dependencies": [
@@ -32,7 +32,6 @@
   ],
   "devDependencies": [
     "@tailwindcss/postcss",
-    "@tauri-apps/cli",
     "@types/react",
     "@types/react-dom",
     "@vitejs/plugin-react",

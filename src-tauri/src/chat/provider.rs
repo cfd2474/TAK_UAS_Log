@@ -49,7 +49,6 @@ pub fn normalize(mut c: ConnectionSettings) -> Result<ConnectionSettings, String
 }
 fn private_allowed() -> bool {
     cfg!(test)
-        || cfg!(not(feature = "web"))
         || std::env::var("CHAT_ALLOW_PRIVATE_PROVIDERS").is_ok_and(|s| s == "true" || s == "1")
 }
 fn prohibited(ip: IpAddr, allow_private: bool) -> bool {

@@ -4,10 +4,6 @@ TAK UAS Log supports plugins for parsing custom and proprietary drone log format
 
 TAK UAS Log will execute your scripts automatically during the import process when it detects a matching file extension.
 
-The same custom parser engine is used by:
-- Desktop (Tauri)
-- Web/Docker API mode
-
 ---
 
 ## 1. How the Plugin System Works
@@ -28,15 +24,9 @@ The same custom parser engine is used by:
 
 ## 2. Configuration (`parsers.json`)
 
-Create a `parsers.json` file in the location used by your runtime mode.
+Create a `parsers.json` file:
 
-**For the Desktop App:**
-- **Linux**: `~/.local/share/com.drone-logbook/parsers.json`
-- **Windows**: `C:\Users\<User>\AppData\Roaming\com.drone-logbook\parsers.json`
-- **macOS**: `~/Library/Application Support/com.drone-logbook/parsers.json`
-
-**For the Web/Docker App:**
-- **Linux/Docker**: place it at the fixed path `/app/plugins/parsers.json` inside the container.
+- Place it at the fixed path `/app/plugins/parsers.json` inside the container.
 - Example single-file bind mount: `./plugins/parsers.json:/app/plugins/parsers.json:ro`
 
 ### Example `parsers.json`
@@ -132,10 +122,6 @@ Similar to metadata, you can provide warnings or tips (like "Wind Warning") by a
    - **Python 3 and Node.js are bundled natively** in the Docker image. You can invoke them directly in your `parsers.json` `command` and mount your scripts via volumes.
    - For other languages, write a self-contained compiled binary (like Go or Rust) statically linked for Linux, or build a custom image extending the base Dockerfile.
 
-### Command portability tip
-- On Windows desktop, prefer `python` (or an absolute path to `python.exe`) if `python3` is not available on `PATH`.
-- On Linux/Docker, `python3` is typically available.
-
 ### Example Python Parser (`my_parser.py`)
 
 ```python
@@ -183,12 +169,12 @@ if __name__ == "__main__":
 
 ## 5. Docker Deployment
 
-When deploying TAK UAS Log in Docker, map a plugins folder in your `docker-compose.yml`:
+When deploying TAK UAS Log in Docker, map a plugins folder in your `docker-compose-build.yml`:
 
 ```yaml
 services:
   open-dronelog:
-    image: arpanghosh8453/open-dronelog:latest
+    build: .
     volumes:
       - ./data:/data/drone-logbook
       - ./plugins:/app/plugins  # Mount your custom scripts here
@@ -234,10 +220,6 @@ For Docker/web builds, prefer using the explicit venv interpreter path in `parse
 Important:
 - Use `/opt/parser-venv/bin/python` as the interpreter (not `/opt/parser-venv/<script>.py`).
 - Keep your parser script path pointing to where it is mounted or copied (for example `/app/plugins/my_parser.py`). This is docker's internal path, so make sure to bind-mount this properly to your external location on host. 
-
-Notes:
-- This applies to images you build from source (`docker-compose-build.yml`).
-- If you use the prebuilt image (`docker-compose.yml`), you must build your own derived image to add extra Python packages.
 
 ---
 

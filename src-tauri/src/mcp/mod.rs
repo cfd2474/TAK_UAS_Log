@@ -37,11 +37,9 @@ pub struct Server {
     rates: Mutex<HashMap<String, (Instant, u32)>>,
     jobs: Mutex<HashMap<String, watch::Sender<bool>>>,
 }
-#[cfg(feature = "web")]
 pub fn web_enabled() -> bool {
     std::env::var("ODL_MCP_ENABLED").is_ok_and(|s| s == "true" || s == "1")
 }
-#[cfg(feature = "web")]
 pub fn public_endpoint() -> Result<Option<String>, String> {
     let Some(value) = std::env::var("ODL_MCP_PUBLIC_URL")
         .ok()

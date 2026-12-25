@@ -1,5 +1,5 @@
 # =============================================================================
-# Open Drone Log — Docker multi-stage build
+# TAK UAS Log — Docker multi-stage build
 #
 # Stage 1: Build Rust backend (Axum web server)
 # Stage 2: Build React frontend (Vite)
@@ -22,7 +22,6 @@ WORKDIR /build
 
 # Copy only Cargo manifests first for layer caching
 COPY src-tauri/Cargo.toml src-tauri/Cargo.lock* ./src-tauri/
-COPY src-tauri/build.rs ./src-tauri/
 
 # Create dummy source files to cache dependency builds
 RUN mkdir -p src-tauri/src && \
@@ -38,15 +37,14 @@ RUN mkdir -p src-tauri/src && \
 
 # Build dependencies only (cached layer)
 WORKDIR /build/src-tauri
-RUN cargo build --release --features web --no-default-features 2>/dev/null || true
+RUN cargo build --release 2>/dev/null || true
 
 # Copy actual source code
 COPY src-tauri/src/ ./src/
-COPY src-tauri/icons/ ./icons/
 
 # Rebuild with real source
 RUN touch src/main.rs src/lib.rs && \
-    cargo build --release --features web --no-default-features
+    cargo build --release
 
 # ---------------------------------------------------------------------------
 # Stage 2: Frontend build

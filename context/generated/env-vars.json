@@ -1,6 +1,6 @@
 {
   "sourceFingerprints": {
-    "readmeEnvVars": "99f6b9866792c6678b00367dacea6dcf028ae6e31a7406dde0e1a7dfd16366e2",
+    "readmeEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25",
     "composeEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25",
     "composeBuildEnvVars": "b61d21bcf96c236ff5b4954bd201092cdabcc73f97c0eae307cc7918de151d25"
   },
@@ -18,7 +18,6 @@
     "KEEP_UPLOADED_FILES",
     "MANAGER_OVERVIEW",
     "ODL_MCP_ENABLED",
-    "ODL_MCP_PORT",
     "ODL_MCP_PUBLIC_URL",
     "PROFILE_CREATION_PASS",
     "RUST_LOG",

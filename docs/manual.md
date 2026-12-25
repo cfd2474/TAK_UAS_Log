@@ -48,7 +48,6 @@ TAK UAS Log is a high-performance application for analyzing drone flight logs. I
 | **Multiple Exports** | Export to CSV, JSON, GPX, and KML formats |
 | **Full Backup** | Complete database backup and restore |
 | **Profiles** | Multiple isolated profiles with optional password protection |
-| **Single Instance** | Only one app window runs at a time (desktop) |
 
 ---
 
@@ -269,7 +268,6 @@ Password details:
 - Passwords are hashed with **argon2id** (industry-standard)
 - In web/Docker mode, a successful login issues a **session token** (valid for 24 hours by default, configurable via `SESSION_TTL_HOURS` env var)
 - When a session expires or becomes invalid, the app automatically clears the token and shows the login overlay
-- **Desktop auto-lock**: On the desktop app, profiles automatically lock when the app closes and prompt for re-authentication on the next launch
 - **Lockout**: 5 consecutive failed password attempts lock the profile for 60 seconds
 - Protected profiles show an amber **lock icon** in the profile selector dropdown
 
@@ -1002,7 +1000,7 @@ Required for decrypting V13+ DJI flight logs.
 - The app ships with a default key
 - You can add your own personal key for better rate limits
 - See the README for instructions on obtaining a key
-- **Docker users**: Set the `DJI_API_KEY` environment variable instead of using the settings UI (e.g., `- DJI_API_KEY=your_key_here` in `docker-compose.yml`)
+- **Docker users**: Set the `DJI_API_KEY` environment variable instead of using the settings UI (e.g., `- DJI_API_KEY=your_key_here` in `docker-compose-build.yml`)
 
 #### Status Indicators
 
@@ -1023,7 +1021,7 @@ Required for decrypting V13+ DJI flight logs.
 | **Manage blacklisted logs (count)** | Open the blacklist manager for sync-imported files, review entries, and clear selected items from the sync blacklist |
 
 > [!IMPORTANT]
-> Backup files are portable and can be restored on any instance, whether desktop or Docker.
+> Backup files are portable and can be restored on any instance.
 
 ### App Information
 
@@ -1129,12 +1127,6 @@ When a dropdown is open:
 - No telemetry or tracking
 - Use "Hide Serial Numbers" for screenshots
 
-### Single Instance (Desktop)
-
-- The desktop app ensures only one instance runs at a time
-- Opening a second instance will focus the existing window instead of launching a new one
-- This prevents database conflicts and accidental duplicate windows
-
 ---
 
 ## Troubleshooting
@@ -1162,17 +1154,6 @@ When a dropdown is open:
 | **Telemetry data** | Verify the flight has telemetry data |
 | **Flight duration** | Very short flights may have limited data |
 | **Zoom level** | Try resetting zoom level |
-
-### macOS "Damaged File" Error
-
-> [!WARNING]
-> This is a Gatekeeper warning for unsigned apps, not an actual corrupted file.
-
-Run this command in Terminal:
-
-```bash
-xattr -d com.apple.quarantine /path/to/Drone\ Logbook.app
-```
 
 ---
 

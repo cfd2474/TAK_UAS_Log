@@ -8,11 +8,8 @@ use std::borrow::Cow;
 const COLLECT_ADSB_SETTING: &str = "collect_adsb_data";
 
 fn adsb_environment_override() -> Option<bool> {
-    if cfg!(all(feature = "web", not(feature = "tauri-app"))) {
-        let value = std::env::var("COLLECT_ADB_B_DATA").ok()?;
-        return value.trim().to_ascii_lowercase().parse().ok();
-    }
-    None
+    let value = std::env::var("COLLECT_ADB_B_DATA").ok()?;
+    value.trim().to_ascii_lowercase().parse().ok()
 }
 
 impl Database {

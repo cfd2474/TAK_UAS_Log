@@ -16,33 +16,17 @@ pub mod profile_auth;
 mod profile_lockout;
 pub mod pilots;
 
-#[cfg(feature = "web")]
 pub mod equipment_api;
 
-#[cfg(feature = "web")]
 pub mod pilot_api;
 
-#[cfg(feature = "web")]
 pub mod server;
 
-#[cfg(feature = "web")]
 pub mod session_store;
 
-#[cfg(feature = "web")]
 pub mod upload;
 
-#[cfg(feature = "web")]
 pub mod web_import;
-
-#[cfg(feature = "tauri-app")]
-mod tauri_app;
-
-#[cfg(feature = "tauri-app")]
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    // Reuse the existing Tauri bootstrap so desktop and mobile share one startup path.
-    tauri_app::run();
-}
 
 pub use airdata_parser::AirdataParser;
 pub use database::Database;

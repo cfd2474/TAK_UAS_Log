@@ -43,20 +43,10 @@ npm-debug.log*
 # Testing
 coverage/
 
-# Tauri
-src-tauri/target/
-src-tauri/WixTools/
-src-tauri/gen/
-
-# Generated types
-src-tauri/bindings/
-
-# Android signing artifacts
+# Signing keys
 *.jks
 *.keystore
 *.jks.b64
-opendronelog-upload.jks
-opendronelog-upload.jks.b64
 
 # Miscellaneous
 .github/agents

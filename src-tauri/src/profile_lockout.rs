@@ -35,7 +35,6 @@ pub struct ProfileLockout {
 }
 
 impl ProfileLockout {
-    #[cfg(any(feature = "web", test))]
     pub fn clear(&self, profile: &str) {
         let record = self.failures.lock().unwrap().get(profile).cloned();
         if let Some(record) = record {
@@ -43,28 +42,15 @@ impl ProfileLockout {
         }
     }
 
-    #[cfg(any(feature = "web", test))]
     pub fn record_failure(&self, profile: &str) -> bool {
         let record = self.record(profile);
         let mut failure = record.lock().unwrap();
         record_failure(&mut failure)
     }
 
-    #[cfg(any(feature = "web", test))]
     pub fn is_locked_out(&self, profile: &str) -> bool {
         let record = self.failures.lock().unwrap().get(profile).cloned();
         record.is_some_and(|record| is_locked_out(&record.lock().unwrap()))
-    }
-
-    /// Native commands report the same lockout as a readable IPC error.
-    #[cfg(feature = "tauri-app")]
-    pub fn attempt<T>(
-        &self,
-        profile: &str,
-        verify: impl FnOnce() -> Result<T, String>,
-    ) -> Result<T, String> {
-        self.verify(profile, verify)
-            .map_err(|error| error.to_string())
     }
 
     /// Keep admission, verification and accounting atomic for each profile.
@@ -161,114 +147,5 @@ mod tests {
             release.send(()).unwrap();
             worker.join().unwrap().unwrap();
         });
-    }
-
-    #[cfg(feature = "tauri-app")]
-    #[test]
-    fn native_success_resets_failures_and_lockout_skips_verification() {
-        let lockout = ProfileLockout::default();
-        for _ in 0..MAX_FAILURES - 1 {
-            assert!(lockout
-                .attempt::<()>("pilot", || Err("wrong".into()))
-                .is_err());
-        }
-        lockout.attempt("pilot", || Ok(())).unwrap();
-        for _ in 0..MAX_FAILURES {
-            assert!(lockout
-                .attempt::<()>("pilot", || Err("wrong".into()))
-                .is_err());
-        }
-        assert_eq!(
-            lockout.attempt::<()>("pilot", || panic!("must not verify while locked")),
-            Err(LOCKOUT_MESSAGE.into())
-        );
-        lockout.attempt("other", || Ok(())).unwrap();
-        lockout.record("pilot").lock().unwrap().last_attempt =
-            Instant::now() - LOCKOUT_DURATION - Duration::from_secs(1);
-        lockout.attempt("pilot", || Ok(())).unwrap();
-    }
-
-    #[cfg(feature = "tauri-app")]
-    #[test]
-    fn concurrent_native_guesses_cannot_exceed_the_failure_budget() {
-        use std::sync::atomic::{AtomicU32, Ordering};
-        let lockout = ProfileLockout::default();
-        let verified = AtomicU32::new(0);
-        let start = std::sync::Barrier::new(12);
-        std::thread::scope(|scope| {
-            for _ in 0..12 {
-                scope.spawn(|| {
-                    start.wait();
-                    let _ = lockout.attempt::<()>("pilot", || {
-                        // Model password hashing long enough for competing
-                        // requests to reach the admission check.
-                        std::thread::sleep(Duration::from_millis(10));
-                        verified.fetch_add(1, Ordering::SeqCst);
-                        Err("wrong".into())
-                    });
-                });
-            }
-        });
-        assert_eq!(verified.load(Ordering::SeqCst), MAX_FAILURES);
-    }
-
-    #[cfg(feature = "tauri-app")]
-    #[test]
-    fn password_verification_change_and_removal_share_the_native_budget() {
-        use crate::profile_auth;
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path();
-        profile_auth::set_password(root, "pilot", "correct", None).unwrap();
-        let lockout = ProfileLockout::default();
-        // Unlock, switch and deletion all use the same password verification.
-        for _ in 0..3 {
-            assert!(lockout
-                .attempt("pilot", || {
-                    profile_auth::verify_profile_password(root, "pilot", "wrong")
-                })
-                .is_err());
-        }
-        assert!(lockout
-            .attempt("pilot", || {
-                profile_auth::set_password(root, "pilot", "replacement", Some("wrong"))
-            })
-            .is_err());
-        assert!(lockout
-            .attempt("pilot", || {
-                profile_auth::remove_password(root, "pilot", "wrong")
-            })
-            .is_err());
-        assert_eq!(
-            lockout.attempt("pilot", || {
-                profile_auth::set_password(root, "pilot", "replacement", Some("correct"))
-            }),
-            Err(LOCKOUT_MESSAGE.into())
-        );
-        assert_eq!(
-            lockout.attempt("pilot", || {
-                profile_auth::remove_password(root, "pilot", "correct")
-            }),
-            Err(LOCKOUT_MESSAGE.into())
-        );
-        assert_eq!(
-            lockout.attempt("pilot", || {
-                profile_auth::verify_profile_password(root, "pilot", "correct")
-            }),
-            Err(LOCKOUT_MESSAGE.into())
-        );
-        // Blocked password changes/removals have not modified the stored password.
-        profile_auth::verify_profile_password(root, "pilot", "correct").unwrap();
-        lockout.clear("pilot");
-        lockout
-            .attempt("pilot", || {
-                profile_auth::set_password(root, "pilot", "replacement", Some("correct"))
-            })
-            .unwrap();
-        lockout
-            .attempt("pilot", || {
-                profile_auth::remove_password(root, "pilot", "replacement")
-            })
-            .unwrap();
-        assert!(!profile_auth::has_password(root, "pilot"));
     }
 }
