@@ -634,6 +634,8 @@
     "satellite": "Satelliet",
     "telemetry": "Telemetrie",
     "aircraft": "Luchtvaartuig",
+    "nearbyAircraft": "Vliegtuigen in de buurt",
+    "zoomToAircraft": "Zoomen naar vliegtuigen in de buurt",
     "media": "Media",
     "messages": "Berichten",
     "colorBy": "Kleur op",

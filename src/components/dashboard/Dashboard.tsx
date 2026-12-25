@@ -779,6 +779,7 @@ export function Dashboard() {
                         environmentSamples={environmentSamples}
                         themeMode={themeMode}
                         messages={currentFlightData!.messages}
+                        hasNearbyAircraft={currentFlightData!.details?.capabilities.includes('adsb')}
                       />
                     </div>
                   </div>

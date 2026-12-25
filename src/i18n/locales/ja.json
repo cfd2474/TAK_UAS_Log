@@ -634,6 +634,8 @@
     "satellite": "衛星",
     "telemetry": "テレメトリー",
     "aircraft": "機体",
+    "nearbyAircraft": "周辺の航空機",
+    "zoomToAircraft": "周辺の航空機に合わせて表示",
     "media": "メディア",
     "messages": "メッセージ",
     "colorBy": "色分け基準",

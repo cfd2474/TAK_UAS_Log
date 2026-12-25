@@ -634,6 +634,8 @@
     "satellite": "Satélite",
     "telemetry": "Telemetría",
     "aircraft": "Aeronave",
+    "nearbyAircraft": "Aeronaves cercanas",
+    "zoomToAircraft": "Ajustar a las aeronaves cercanas",
     "media": "Medios",
     "messages": "Mensajes",
     "colorBy": "Colorear por",

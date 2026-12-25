@@ -634,6 +634,8 @@
     "satellite": "卫星",
     "telemetry": "遥测",
     "aircraft": "飞行器",
+    "nearbyAircraft": "附近航空器",
+    "zoomToAircraft": "缩放至附近航空器",
     "media": "媒体",
     "messages": "消息",
     "colorBy": "按颜色区分",

@@ -632,6 +632,8 @@
     "satellite": "Satelita",
     "telemetry": "Telemetria",
     "aircraft": "Statek Powietrzny",
+    "nearbyAircraft": "Pobliskie statki powietrzne",
+    "zoomToAircraft": "Pokaż pobliskie statki powietrzne",
     "media": "Media",
     "messages": "Wiadomości",
     "colorBy": "Koloruj według",

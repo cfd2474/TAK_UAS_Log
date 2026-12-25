@@ -637,6 +637,8 @@
     "satellite": "Спутник",
     "telemetry": "Телеметрия",
     "aircraft": "Дрон",
+    "nearbyAircraft": "Воздушные суда поблизости",
+    "zoomToAircraft": "Показать воздушные суда поблизости",
     "media": "Медиа",
     "messages": "Сообщения",
     "colorBy": "Цвет по",

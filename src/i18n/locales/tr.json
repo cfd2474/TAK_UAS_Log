@@ -637,6 +637,8 @@
     "satellite": "Uydu",
     "telemetry": "Telemetri",
     "aircraft": "Uçak",
+    "nearbyAircraft": "Yakındaki hava araçları",
+    "zoomToAircraft": "Yakındaki hava araçlarına yakınlaştır",
     "media": "Medya",
     "messages": "Mesajlar",
     "colorBy": "Renk seç",

@@ -634,6 +634,8 @@
     "satellite": "위성",
     "telemetry": "텔레메트리",
     "aircraft": "기체",
+    "nearbyAircraft": "주변 항공기",
+    "zoomToAircraft": "주변 항공기에 맞춰 보기",
     "media": "미디어",
     "messages": "메시지",
     "colorBy": "색상 기준",

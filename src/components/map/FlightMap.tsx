@@ -21,6 +21,9 @@ import type { DetailSample, TelemetryData, FlightMessage } from '@/types';
 import { useTranslation } from 'react-i18next';
 import { flightEventText } from '@/lib/flightEventText';
 import { type MapType, MAP_TYPE_OPTIONS, getMapStyle } from '@/lib/mapStyles';
+import { aircraftPositionAt, aircraftTrail, closestPosition, type AircraftPosition } from '@/lib/nearbyAircraft';
+import { nearbyAircraftLayers } from './nearbyAircraftLayers';
+import { useNearbyAircraft } from './useNearbyAircraft';
 
 interface FlightMapProps {
   flightId: number;
@@ -32,6 +35,8 @@ interface FlightMapProps {
   environmentSamples?: DetailSample[] | null;
   themeMode: 'system' | 'dark' | 'light';
   messages?: FlightMessage[];
+  /** The log contains ADS-B readings of other aircraft. */
+  hasNearbyAircraft?: boolean;
 }
 
 type ColorByMode =
@@ -43,6 +48,9 @@ type ColorByMode =
   | 'batteryPercent'
   | 'rcSignal'
   | 'satelliteCount';
+
+/** Aircraft listed next to the replay; the others are only counted. */
+const MAX_LISTED_AIRCRAFT = 4;
 
 const TERRAIN_SOURCE_ID = 'terrain-dem';
 const TERRAIN_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
@@ -370,7 +378,7 @@ function RCStickPad({ x, y, label, labelPosition, dotColor, dotGlow }: RCStickPa
   );
 }
 
-export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, telemetry, environmentSamples, themeMode, messages }: FlightMapProps) {
+export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, telemetry, environmentSamples, themeMode, messages, hasNearbyAircraft = false }: FlightMapProps) {
   const { t } = useTranslation();
   const [viewState, setViewState] = useState({
     longitude: 0,
@@ -434,6 +442,8 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     return () => { cancelled = true; };
   }, [flightId, showMedia, mediaTelemetry?.flightId]);
   const [showMessages, setShowMessages] = useState(() => getSessionBool('map:showMessages', true));
+  const [showNearby, setShowNearby] = useState(() => getSessionBool('map:showNearby', true));
+  const { aircraft: nearbyAircraft, failed: nearbyFailed } = useNearbyAircraft(flightId, hasNearbyAircraft && showNearby, telemetry);
   const [tracePath, setTracePath] = useState(() => getSessionBool('map:tracePath', true));
   const [simplified, setSimplified] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -853,6 +863,53 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
   const windValue = replayTelemetry?.windSpeed != null
     ? `${fmtNum(replayTelemetry.windSpeed * windUnit.factor, 1, locale)}${windDirection ? ` (${windDirection})` : ''}`
     : null;
+
+  // Elapsed time of the replay on the clock of the ADS-B readings
+  const replayElapsedMs = useMemo(() => {
+    const time = telemetry?.time;
+    if (!time?.length) return replayProgress * effectiveDuration * 1000;
+    const idx = replayProgress * (time.length - 1);
+    const lo = Math.floor(idx);
+    const hi = Math.min(lo + 1, time.length - 1);
+    return (time[lo] + (time[hi] - time[lo]) * (idx - lo)) * 1000 + (telemetry?.timeOffsetMs ?? 0);
+  }, [telemetry, replayProgress, effectiveDuration]);
+
+  // Aircraft received at the current replay position, nearest first
+  const replayAircraft = useMemo(() => {
+    if (!replayActive) return [];
+    return nearbyAircraft
+      .flatMap(({ icao, positions }) => {
+        const position = aircraftPositionAt({ icao, positions }, replayElapsedMs);
+        return position ? [{ icao, position }] : [];
+      })
+      .sort((a, b) => (a.position.distance ?? Infinity) - (b.position.distance ?? Infinity));
+  }, [nearbyAircraft, replayActive, replayElapsedMs]);
+
+  // Other aircraft: the whole flight with a marker at the closest point, or the current moment of the replay
+  const nearbyLayers = useMemo(() => {
+    if (nearbyAircraft.length === 0) return [];
+    const shown = replayActive
+      ? replayAircraft
+      : nearbyAircraft.map(aircraft => ({ icao: aircraft.icao, position: closestPosition(aircraft) }));
+    return nearbyAircraftLayers({
+      trails: nearbyAircraft.flatMap(aircraft => aircraftTrail(aircraft, tracePathActive ? replayElapsedMs : undefined)),
+      markers: shown.map(({ icao, position }) => ({
+        icao,
+        position,
+        label: position.distance === null ? icao : `${icao} · ${formatDistance(position.distance, unitPrefs.distance, locale)}`,
+      })),
+      // Relative to the drone where possible, so that both use the same reference on the map.
+      altitudeOf: ({ height, altitude }: AircraftPosition) =>
+        height !== null ? renderAltitude(height) : is3D && altitude !== null ? altitude : renderAltitude(0),
+    });
+  }, [nearbyAircraft, replayAircraft, replayActive, tracePathActive, replayElapsedMs, unitPrefs.distance, locale, renderAltitude, is3D]);
+
+  const relativeAltitudeText = (metres: number | null) => {
+    if (metres === null) return '';
+    const { factor, unit } = flightDetailUnit('relativeAltitude', unitPrefs);
+    const value = Math.round(metres * factor);
+    return ` · ${value > 0 ? '+' : value < 0 ? '−' : ''}${fmtNum(Math.abs(value), 0, locale)} ${unit}`;
+  };
 
   // Compute active message at current replay position
   const activeMessage = useMemo(() => {
@@ -1555,6 +1612,28 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     }));
   }, [track, is3D]);
 
+  // Zoom out until the flight and the other aircraft are visible
+  const fitNearbyAircraft = useCallback(() => {
+    const points = [
+      ...track,
+      ...nearbyAircraft.flatMap(({ positions }) => positions.map(({ lng, lat }): [number, number] => [lng, lat])),
+    ];
+    if (points.length === 0) return;
+    let [west, south] = points[0];
+    let [east, north] = points[0];
+    for (const [lng, lat] of points) {
+      west = Math.min(west, lng); east = Math.max(east, lng);
+      south = Math.min(south, lat); north = Math.max(north, lat);
+    }
+    // Keep the aircraft clear of the settings, the replay panel and the playbar where there is room.
+    const wide = (mapContainerRef.current?.clientWidth ?? 0) >= 700;
+    const padding = wide
+      ? { top: 60, bottom: 90, left: mapSettingsCollapsed ? 60 : 220, right: 250 }
+      : { top: 60, bottom: 90, left: 50, right: 50 };
+    // Seen from above: a tilted view would push distant aircraft behind the horizon.
+    mapRef.current?.fitBounds([[west, south], [east, north]], { padding, maxZoom: 16, pitch: 0, bearing: 0, duration: 800 });
+  }, [track, nearbyAircraft, mapSettingsCollapsed]);
+
   const enableTerrain = useCallback(() => {
     const map = mapRef.current?.getMap();
     if (!map) return;
@@ -1647,6 +1726,10 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
       window.sessionStorage.setItem('map:tracePath', String(tracePath));
     }
   }, [tracePath]);
+
+  useEffect(() => {
+    window.sessionStorage.setItem('map:showNearby', String(showNearby));
+  }, [showNearby]);
 
   useEffect(() => {
     const map = mapRef.current?.getMap();
@@ -1791,6 +1874,25 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
                 checked={showAircraft}
                 onChange={setShowAircraft}
               />
+              {hasNearbyAircraft && (
+                <div className="space-y-1.5">
+                  <ToggleRow
+                    label={t('map.nearbyAircraft')}
+                    checked={showNearby}
+                    onChange={setShowNearby}
+                  />
+                  {nearbyAircraft.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={fitNearbyAircraft}
+                      className="w-full px-2.5 py-1 bg-drone-dark/80 hover:bg-drone-dark border border-gray-700 hover:border-gray-500 rounded-lg text-xs text-gray-300 hover:text-white transition-colors"
+                    >
+                      {t('map.zoomToAircraft')}
+                    </button>
+                  )}
+                  {nearbyFailed && <p role="alert" className="text-xs text-red-400">{t('flightDetails.loadError')}</p>}
+                </div>
+              )}
               <ToggleRow
                 label={t('map.media')}
                 checked={showMedia}
@@ -1953,7 +2055,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
         )}
 
         <DeckGLOverlay
-          layers={[...deckLayers, ...mediaLayers, ...replayDeckLayers]}
+          layers={[...deckLayers, ...nearbyLayers, ...mediaLayers, ...replayDeckLayers]}
           pickingRadius={12}
           overlayRef={overlayRef}
         />
@@ -2073,6 +2175,23 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
                 )}
                 {replayTelemetry.yaw != null && (
                   <ReplayStatRow label={t('map.yaw')} value={`${replayTelemetry.yaw!.toFixed(1)}°`} />
+                )}
+              </div>
+            )}
+
+            {/* Other aircraft, also when they are outside the visible part of the map */}
+            {replayAircraft.length > 0 && (
+              <div className="mt-2 pt-2 border-t border-gray-700/50 space-y-1">
+                <div className="text-gray-500">{t('map.nearbyAircraft')}</div>
+                {replayAircraft.slice(0, MAX_LISTED_AIRCRAFT).map(({ icao, position }) => (
+                  <ReplayStatRow
+                    key={icao}
+                    label={icao}
+                    value={`${formatDistance(position.distance, unitPrefs.distance, locale)}${relativeAltitudeText(position.relativeAltitude)}`}
+                  />
+                ))}
+                {replayAircraft.length > MAX_LISTED_AIRCRAFT && (
+                  <div className="text-right text-gray-500">+{replayAircraft.length - MAX_LISTED_AIRCRAFT}</div>
                 )}
               </div>
             )}

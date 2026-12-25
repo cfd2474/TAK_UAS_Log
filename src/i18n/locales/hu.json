@@ -637,6 +637,8 @@
     "satellite": "Műhold",
     "telemetry": "Telemetria",
     "aircraft": "Repülőgép",
+    "nearbyAircraft": "Közeli légi járművek",
+    "zoomToAircraft": "Nagyítás a közeli légi járművekre",
     "media": "Média",
     "messages": "Üzenetek",
     "colorBy": "Szín Szerint",
