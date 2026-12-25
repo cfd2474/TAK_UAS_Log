@@ -16,7 +16,17 @@ For the maintainer. Updaters only accept a release whose tag is signed with a tr
 
    On Windows, Git's own `ssh-keygen` cannot reach the Windows SSH agent. Add `-c gpg.ssh.program=C:/Windows/System32/OpenSSH/ssh-keygen.exe` before `tag`, and load the key first with `ssh-add`. Otherwise the command waits for a passphrase without saying so.
 
-GitHub then checks the numbers and the signature, builds the image for Intel/AMD and ARM, checks that anyone can download it, and publishes the GitHub Release last. This takes about 20 minutes.
+GitHub then checks the numbers and the signature, builds the image for Intel/AMD and ARM, signs a statement of where it was built, checks that anyone can download and verify it, and publishes the GitHub Release last. This takes about 20 minutes.
+
+To verify an image yourself (needs the GitHub CLI):
+
+```bash
+gh attestation verify oci://ghcr.io/cfd2474/open-dronelog:1.2.3 --bundle-from-oci \
+  --repo cfd2474/TAK_UAS_Log --signer-workflow cfd2474/TAK_UAS_Log/.github/workflows/release.yml \
+  --source-ref refs/tags/v1.2.3
+```
+
+Updaters check the name of the repository and of `release.yml`. Tell their maintainers before changing either.
 
 - **Nothing starts after the push:** open the **Actions** tab of the repository and enable workflows. GitHub turns them off in new forks. Then choose **Release > Run workflow** and select the tag.
 - **The run fails halfway:** run it again the same way. A version that was published once is not changed: fix the problem in a new version.

@@ -103,7 +103,13 @@ jobs:
     needs: [check, build]
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       packages: write
+      # To sign the attestation as this workflow, and to store it.
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
     steps:
       - uses: actions/download-artifact@v7
         with:
@@ -117,10 +123,26 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish the version
+        id: publish
         working-directory: /tmp/digests
         env:
           VERSION: ${{ needs.check.outputs.version }}
-        run: docker buildx imagetools create --tag "$IMAGE:$VERSION" $(printf "$IMAGE@sha256:%s " *)
+        run: |
+          # shellcheck disable=SC2046 # one argument per platform
+          docker buildx imagetools create --tag "$IMAGE:$VERSION" $(printf "$IMAGE@sha256:%s " *)
+          # The digest of the version itself, not of one platform.
+          digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      # Proves which workflow, tag and commit built the image. Updaters check the
+      # name of this file and repository, so renaming either breaks them.
+      - name: Attest where the image comes from
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
 
   # Last, because updaters offer a version as soon as its Release exists.
   release:
@@ -145,6 +167,22 @@ jobs:
               exit 1
             fi
           done
+      - name: Check that anyone can verify where the image comes from
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          published=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}')
+          if [ "$published" != "$DIGEST" ]; then
+            echo "::error::Version $VERSION is now $published, not $DIGEST"
+            exit 1
+          fi
+          gh attestation verify "oci://$IMAGE@$DIGEST" --bundle-from-oci \
+            --repo "$GITHUB_REPOSITORY" \
+            --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
+            --source-digest "$COMMIT" \
+            --deny-self-hosted-runners
+          echo "Image: \`$IMAGE@$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish the Release
         env:
           GH_TOKEN: ${{ github.token }}
