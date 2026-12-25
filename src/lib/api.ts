@@ -963,7 +963,11 @@ export interface McpConnection {
   id: string; name: string; profile: string; timezone: string; created_at: string; expires_at: string;
 }
 export interface McpStatus {
-  enabled: boolean; profile: string; endpoint: string | null;
+  /** Whether agents may connect to this profile. */
+  enabled: boolean;
+  /** False when the server's MCP address is set up wrongly; then it cannot be turned on. */
+  available: boolean;
+  profile: string; endpoint: string | null;
   read_only: boolean; tokens: McpConnection[]; protocol_versions: string[];
 }
 export async function mcpOperation<T>(profile: string, operation: string, payload: unknown = null): Promise<T> {

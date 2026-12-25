@@ -497,8 +497,8 @@ Keys are managed with the app's own authorization, for the caller's profile:
 
 ## MCP external agents
 
-`POST /mcp` provides authenticated, read-only MCP Streamable HTTP when `ODL_MCP_ENABLED=true`. Each bearer grant is fixed to one profile; `X-Profile` cannot override it. MCP bearer tokens cannot authenticate any `/api/` operation. Unsupported GET/DELETE streams return 405 after authentication; sessions and standalone SSE streams are not used.
+`POST /mcp` provides authenticated, read-only MCP Streamable HTTP for profiles that allow external agents in Settings. Each bearer grant is fixed to one profile; `X-Profile` cannot override it. MCP bearer tokens cannot authenticate any `/api/` operation. Unsupported GET/DELETE streams return 405 after authentication; sessions and standalone SSE streams are not used.
 
-`POST /api/mcp/operation` is the app-authenticated management endpoint. Body: `{ "profile": "default", "operation": "status", "payload": null }`. Operations are `status`, `generate` (payload `{name, timezone}`), and `revoke` (payload `{id}`). Docker enablement is controlled only by the environment. These operations are not MCP tools.
+`POST /api/mcp/operation` is the app-authenticated management endpoint. Body: `{ "profile": "default", "operation": "status", "payload": null }`. Operations are `status`, `set_enabled` (payload `{enabled}`), `generate` (payload `{name, timezone}`), and `revoke` (payload `{id}`). `ODL_MCP_ENABLED` only sets where profiles start. These operations are not MCP tools.
 
 See [MCP access](mcp.md) for pairing, supported protocol versions, client configurations, read-only restrictions and limits.

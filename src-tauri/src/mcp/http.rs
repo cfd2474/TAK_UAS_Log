@@ -88,7 +88,7 @@ fn authenticate(
     server: &Server,
     headers: &HeaderMap,
 ) -> Result<(String, storage::Grant, Arc<Database>), Response> {
-    if !server.enabled() {
+    if !server.reachable() {
         return Err(failure(StatusCode::NOT_FOUND, "MCP is disabled"));
     }
     check_origin(server, headers).map_err(|message| failure(StatusCode::FORBIDDEN, message))?;
@@ -105,7 +105,7 @@ fn authenticate(
     let grant = server.authorize(token).map_err(|_| {
         failure(
             StatusCode::UNAUTHORIZED,
-            "MCP token is invalid, expired, revoked, or profile authorization changed",
+            "MCP token is invalid, expired or revoked, external agents are turned off, or profile authorization changed",
         )
     })?;
     if headers.contains_key("x-session")

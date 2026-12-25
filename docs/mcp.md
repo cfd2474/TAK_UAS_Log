@@ -4,9 +4,11 @@ TAK UAS Log exposes its shared read-only analytics through MCP Streamable HTTP. 
 
 ## Docker
 
-Set `ODL_MCP_ENABLED=true` and recreate the container. Compose uses `${ODL_MCP_ENABLED:-false}`; leaving it unset keeps the endpoint disabled. The existing frontend proxy forwards `/mcp` to the backend without response buffering. No additional port is required.
+Turn on **Settings → External agents → Allow external agents** in each profile that agents may read. It is off by default and takes effect immediately, without a restart. Turning it off blocks paired agents but keeps their tokens, so they work again when it is turned back on. The switch is not part of a backup, so restoring one never turns access on.
 
-Optionally set `ODL_MCP_PUBLIC_URL=https://logs.example.com/mcp`. This must be an absolute HTTP(S) URL ending in `/mcp`, without credentials, query parameters or fragments. It controls the endpoint displayed in Settings and permitted browser Origin. An invalid value disables MCP. Configure HTTPS at the reverse proxy for access beyond localhost. Preserve Authorization, Origin, Accept, Content-Type and MCP headers and allow responses for at least 75 seconds. A URL prefix must be rewritten to backend `/mcp` by the external proxy.
+`ODL_MCP_ENABLED=true` turns it on for every profile whose switch was never used; Settings overrides it either way. While no profile allows agents, `/mcp` answers 404. The existing frontend proxy forwards `/mcp` to the backend without response buffering. No additional port is required.
+
+Optionally set `ODL_MCP_PUBLIC_URL=https://logs.example.com/mcp`. This must be an absolute HTTP(S) URL ending in `/mcp`, without credentials, query parameters or fragments. It controls the endpoint displayed in Settings and permitted browser Origin. An invalid value disables MCP. Configure HTTPS at the reverse proxy for access beyond localhost. If a login page protects the application, exempt `/mcp` from it: agents cannot sign in there, and the token protects this path. Preserve Authorization, Origin, Accept, Content-Type and MCP headers and allow responses for at least 75 seconds. A URL prefix must be rewritten to backend `/mcp` by the external proxy.
 
 Previously paired, unexpired profiles are opened during ordinary server startup. MCP tool requests only borrow cached database handles; they never create a database or trigger migrations. If a profile could not be opened at startup, open it through the application before connecting an agent.
 

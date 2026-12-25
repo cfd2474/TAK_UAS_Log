@@ -20,13 +20,17 @@ pub const VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26"];
 pub struct Server {
     pub root: PathBuf,
     pub resolver: Resolver,
-    enabled: bool,
+    /// False when the configured public address is invalid; nothing can connect then.
+    available: bool,
+    /// For profiles whose switch in Settings was never used.
+    enabled_by_default: bool,
     endpoint: Option<String>,
     analyses: Mutex<HashMap<(String, String), (Instant, Arc<tokio::sync::Mutex<tools::Session>>)>>,
     rates: Mutex<HashMap<String, (Instant, u32)>>,
     jobs: Mutex<HashMap<String, watch::Sender<bool>>>,
 }
-pub fn web_enabled() -> bool {
+/// ODL_MCP_ENABLED is where profiles start; Settings turns each one on or off.
+pub fn enabled_by_default() -> bool {
     std::env::var("ODL_MCP_ENABLED").is_ok_and(|s| s == "true" || s == "1")
 }
 pub fn public_endpoint() -> Result<Option<String>, String> {
@@ -53,31 +57,38 @@ pub fn public_endpoint() -> Result<Option<String>, String> {
 impl Server {
     pub fn new(
         root: PathBuf,
-        enabled: bool,
+        available: bool,
+        enabled_by_default: bool,
         endpoint: Option<String>,
         resolver: Resolver,
     ) -> Arc<Self> {
         Arc::new(Self {
             root,
             resolver,
-            enabled,
+            available,
+            enabled_by_default,
             endpoint,
             analyses: Mutex::new(HashMap::new()),
             rates: Mutex::new(HashMap::new()),
             jobs: Mutex::new(HashMap::new()),
         })
     }
-    pub fn enabled(&self) -> bool {
-        self.enabled
+    pub fn enabled(&self, profile: &str) -> bool {
+        self.available && storage::is_enabled(&self.root, profile, self.enabled_by_default)
+    }
+    /// Whether any profile lets agents in. Otherwise the endpoint answers as if it did not exist.
+    pub fn reachable(&self) -> bool {
+        self.available && storage::any_enabled(&self.root, self.enabled_by_default)
     }
     pub fn router(self: &Arc<Self>) -> Router {
         http::router(self.clone())
     }
     pub fn authorize(&self, token: &str) -> Result<storage::Grant, String> {
-        if !self.enabled() {
-            return Err("MCP is disabled".into());
+        let grant = storage::validate(&self.root, token)?;
+        if !self.enabled(&grant.profile) {
+            return Err("MCP is turned off for this profile".into());
         }
-        storage::validate(&self.root, token)
+        Ok(grant)
     }
     pub fn status(&self, profile: &str) -> Result<Value, String> {
         let store = storage::inspect(&self.root)?;
@@ -87,8 +98,10 @@ impl Server {
             .filter(|g| g.profile == profile && storage::is_current(&self.root, g).unwrap_or(false))
             .map(storage::Grant::public)
             .collect();
-        Ok(json!({"enabled":self.enabled(),"profile":profile,
-            "endpoint":self.endpoint,"read_only":true,"tokens":tokens,"protocol_versions":VERSIONS}))
+        Ok(
+            json!({"enabled":self.enabled(profile),"available":self.available,"profile":profile,
+            "endpoint":self.endpoint,"read_only":true,"tokens":tokens,"protocol_versions":VERSIONS}),
+        )
     }
     /// Called only by authenticated app administration, never by /mcp.
     pub async fn operation(
@@ -100,14 +113,25 @@ impl Server {
         match operation {
             "status" => self.status(profile),
             "generate" => {
-                if !self.enabled() {
-                    return Err("Set ODL_MCP_ENABLED before creating a connection".into());
+                if !self.enabled(profile) {
+                    return Err("Turn on external agents before creating a connection".into());
                 }
                 let input: Generate = serde_json::from_value(payload)
                     .map_err(|_| "Provide name and timezone only")?;
                 let (token, grant) =
                     storage::generate(&self.root, profile, &input.name, &input.timezone)?;
                 Ok(json!({"token":token,"connection":grant.public()}))
+            }
+            "set_enabled" => {
+                let enabled = payload
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .ok_or("Provide enabled as true or false")?;
+                if enabled && !self.available {
+                    return Err("ODL_MCP_PUBLIC_URL is not a valid address".into());
+                }
+                storage::set_enabled(&self.root, profile, enabled)?;
+                self.status(profile)
             }
             "revoke" => {
                 let id = payload

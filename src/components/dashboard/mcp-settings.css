@@ -15,6 +15,8 @@
 .mcp-settings button { flex: none; display: inline-flex; justify-content: center; align-items: center; gap: 5px; padding: 6px 9px; border: 1px solid var(--ui-border); border-radius: 6px; font: inherit; cursor: pointer; background: transparent; color: var(--ui-text); transition: background-color 120ms; }
 .mcp-settings button:hover { background: var(--ui-hover); }
 .mcp-settings button:disabled { cursor: default; opacity: .5; }
+.mcp-settings button[role='switch'] { flex: auto; justify-content: space-between; gap: 12px; padding: 0; border: 0; text-align: left; }
+.mcp-settings button[role='switch']:hover { background: transparent; }
 .mcp-settings .mcp-primary { border-color: transparent; background: var(--ui-button); color: white; }
 .mcp-settings .mcp-primary:not(:disabled):hover { background: var(--ui-button-hover); }
 .mcp-settings :is(button, input, textarea, summary, pre):focus-visible { outline: 2px solid rgb(var(--drone-primary)); outline-offset: 2px; }

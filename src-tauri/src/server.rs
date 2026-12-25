@@ -2952,14 +2952,14 @@ async fn reject_mcp_credentials_on_api(
 pub fn build_router(state: WebAppState) -> Router {
     build_router_with_mcp(
         state,
-        crate::mcp::web_enabled(),
+        crate::mcp::enabled_by_default(),
         crate::mcp::public_endpoint(),
     )
 }
 
 pub(crate) fn build_router_with_mcp(
     state: WebAppState,
-    enabled: bool,
+    enabled_by_default: bool,
     endpoint: Result<Option<String>, String>,
 ) -> Router {
     let cors = CorsLayer::new()
@@ -2975,7 +2975,8 @@ pub(crate) fn build_router_with_mcp(
     }
     let mcp = crate::mcp::Server::new(
         state.data_dir.clone(),
-        enabled && endpoint.is_ok(),
+        endpoint.is_ok(),
+        enabled_by_default,
         endpoint.ok().flatten().or(Some("/mcp".into())),
         Arc::new(move |profile| lookup.db_for_mcp_profile(profile)),
     );
@@ -3109,14 +3110,10 @@ pub(crate) fn build_router_with_mcp(
         .layer(cors)
         .layer(DefaultBodyLimit::max(250 * 1024 * 1024)) // 250 MB
         .with_state(state);
-    let routes = routes
+    routes
         .layer(axum::middleware::from_fn(reject_mcp_credentials_on_api))
-        .merge(device_uploads);
-    if enabled {
-        routes.merge(mcp.router())
-    } else {
-        routes
-    }
+        .merge(device_uploads)
+        .merge(mcp.router())
 }
 
 /// Start the Axum web server
@@ -3204,18 +3201,18 @@ pub async fn start_server(data_dir: PathBuf) -> Result<(), Box<dyn std::error::E
 
     // Warm previously paired profiles during ordinary application startup. MCP
     // requests themselves only borrow cached databases and never run migrations.
-    if crate::mcp::web_enabled() {
-        if let Ok(access) = crate::mcp::storage::inspect(&state.data_dir) {
-            let profiles: std::collections::HashSet<_> = access
-                .grants
-                .iter()
-                .filter(|g| crate::mcp::storage::is_current(&state.data_dir, g).unwrap_or(false))
-                .map(|g| g.profile.clone())
-                .collect();
-            for profile in profiles {
-                if state.db_for_profile(&profile).is_err() {
-                    log::warn!("A paired MCP profile could not be opened during startup");
-                }
+    if let Ok(access) = crate::mcp::storage::inspect(&state.data_dir) {
+        let default = crate::mcp::enabled_by_default();
+        let profiles: std::collections::HashSet<_> = access
+            .grants
+            .iter()
+            .filter(|g| crate::mcp::storage::is_enabled(&state.data_dir, &g.profile, default))
+            .filter(|g| crate::mcp::storage::is_current(&state.data_dir, g).unwrap_or(false))
+            .map(|g| g.profile.clone())
+            .collect();
+        for profile in profiles {
+            if state.db_for_profile(&profile).is_err() {
+                log::warn!("A paired MCP profile could not be opened during startup");
             }
         }
     }

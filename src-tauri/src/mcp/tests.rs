@@ -34,6 +34,7 @@ impl Fixture {
         let server = Server::new(
             root.path().into(),
             true,
+            true,
             None,
             Arc::new(move |p| lookup.get(p).cloned().ok_or("Profile unavailable".into())),
         );
@@ -152,7 +153,7 @@ fn password_changes_and_deletion_invalidate_grants() {
 async fn protocol_discovery_and_every_tool_remain_read_only() {
     let f = Fixture::new().await;
     let token = f.token("default");
-    assert!(f.server.enabled());
+    assert!(f.server.enabled("default"));
     let access_before = std::fs::read(f.root.path().join("mcp/access.json")).unwrap();
     let (status,init) = f.request(&token,"initialize",json!({"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"synthetic-client","version":"1"}})).await;
     assert_eq!(status, StatusCode::OK);
@@ -376,6 +377,7 @@ async fn a_locked_or_unavailable_profile_denies_access_until_it_is_open_again() 
     let gate = allowed.clone();
     let server = Server::new(
         dir.path().into(),
+        true,
         true,
         None,
         Arc::new(move |profile| {
@@ -707,4 +709,85 @@ async fn chat_and_mcp_wait_for_imports_and_disconnect_cancels_queued_work() {
         )
         .await;
     assert_eq!(result["result"]["isError"], false);
+}
+
+#[tokio::test]
+async fn each_profile_can_turn_external_agents_on_and_off() {
+    let f = Fixture::new().await;
+    let (token, other) = (f.token("default"), f.token("other"));
+    let list = |token: String| {
+        let url = f.url.clone();
+        async move { rpc(&url, &token, "tools/list", json!({})).await.0 }
+    };
+    let switch = |enabled: Value| {
+        f.server
+            .operation("default", "set_enabled", json!({ "enabled": enabled }))
+    };
+
+    let status = switch(json!(false)).await.unwrap();
+    assert_eq!(status["enabled"], false);
+    assert_eq!(status["tokens"].as_array().unwrap().len(), 1);
+    assert_eq!(list(token.clone()).await, StatusCode::UNAUTHORIZED);
+    assert_eq!(list(other.clone()).await, StatusCode::OK);
+    let generate = json!({"name":"Late","timezone":"UTC"});
+    assert!(f
+        .server
+        .operation("default", "generate", generate)
+        .await
+        .is_err());
+    assert!(switch(json!("yes")).await.is_err());
+
+    // The connection works again without pairing it anew.
+    assert_eq!(switch(json!(true)).await.unwrap()["enabled"], true);
+    assert_eq!(list(token.clone()).await, StatusCode::OK);
+
+    // A damaged file shuts everyone out instead of falling back to the default.
+    std::fs::write(f.root.path().join("mcp/profiles.json"), "{").unwrap();
+    assert_eq!(list(token).await, StatusCode::NOT_FOUND);
+    assert_eq!(list(other).await, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn external_agents_start_off_and_stay_off_with_an_invalid_address() {
+    let dir = tempfile::tempdir().unwrap();
+    let _db = Database::new(dir.path().into(), "default").unwrap();
+    let server = |available| {
+        Server::new(
+            dir.path().into(),
+            available,
+            false,
+            None,
+            Arc::new(|_| Err("unused".into())),
+        )
+    };
+    let on = json!({"enabled":true});
+    assert!(!server(true).reachable());
+    assert!(server(false)
+        .operation("default", "set_enabled", on.clone())
+        .await
+        .is_err());
+    server(true)
+        .operation("default", "set_enabled", on)
+        .await
+        .unwrap();
+    // Kept across a restart.
+    assert!(server(true).enabled("default") && server(true).reachable());
+    assert!(!server(true).enabled("other"));
+    let status = server(false).status("default").unwrap();
+    assert_eq!(
+        (&status["enabled"], &status["available"]),
+        (&json!(false), &json!(false))
+    );
+}
+
+#[test]
+fn a_new_profile_does_not_inherit_the_switch_of_a_deleted_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let _default = Database::new(dir.path().into(), "default").unwrap();
+    drop(Database::new(dir.path().into(), "work").unwrap());
+    storage::set_enabled(dir.path(), "work", true).unwrap();
+    storage::set_enabled(dir.path(), "default", true).unwrap();
+    crate::database::delete_profile(dir.path(), "work").unwrap();
+    assert!(!storage::is_enabled(dir.path(), "work", false));
+    assert!(storage::is_enabled(dir.path(), "default", false));
 }

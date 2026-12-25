@@ -222,7 +222,7 @@ When `KEEP_UPLOADED_FILES=true` is set, original log files are preserved in an `
 | `MANAGER_OVERVIEW` | (not set) | Set to `true` to offer a read-only overview of every profile's flight totals, unlocked with the master password. Needs `PROFILE_CREATION_PASS`. |
 | `DEFAULT_PROFILE_PASSWORD` | (not set) | Optional one-time initializer for the `default` profile password at startup. If a default password already exists, it is not overwritten and startup logs that initialization was skipped. If unset or empty (and no existing password), the default profile remains unprotected. |
 | `CHAT_ALLOW_PRIVATE_PROVIDERS` | `false` | Allow trusted private/loopback model providers from Docker. Cloud metadata addresses remain blocked. |
-| `ODL_MCP_ENABLED` | `false` | Enable the authenticated, read-only MCP endpoint in Docker. Tokens are created per profile in Settings. |
+| `ODL_MCP_ENABLED` | `false` | Starting value of **Allow external agents** for profiles that have not used the switch in Settings. |
 | `ODL_MCP_PUBLIC_URL` | unset | Optional absolute external MCP URL, ending in `/mcp`, displayed in Settings. Set this when using a reverse proxy or URL prefix. |
 | `SESSION_TTL_HOURS` | `24`           | Session token lifetime in hours. After expiry the user must re-authenticate. |
 
@@ -355,7 +355,7 @@ To test functionality, use an [OpenRouter API key](https://openrouter.ai/setting
 
 ## External agents with MCP
 
-Open **Settings → External agents** to connect Codex, Claude Code or another MCP client to the selected profile. First set `ODL_MCP_ENABLED=true` and recreate the container. The HTTP endpoint is `/mcp` on the same server.
+Open **Settings → External agents** to connect Codex, Claude Code or another MCP client to the selected profile. First turn on **Allow external agents** there. The HTTP endpoint is `/mcp` on the same server.
 
 Generate a named token in Settings and copy it when shown. Tokens expire after 90 days, apply to exactly one profile, and can be revoked individually. Password changes invalidate existing tokens. Only token hashes are stored, separately from flight backups and chat provider keys. The Settings panel includes the endpoint and Codex/Claude Code configuration. See [MCP access](docs/mcp.md) for deployment and client setup.
 

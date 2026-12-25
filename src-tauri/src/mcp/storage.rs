@@ -37,6 +37,51 @@ impl Grant {
             "timezone":self.timezone,"created_at":self.created_at,"expires_at":self.expires_at})
     }
 }
+
+/// Profiles whose switch was used, and how it is set. A file of its own, because
+/// older versions reject an access.json with fields they do not know.
+type Switches = std::collections::BTreeMap<String, bool>;
+const SWITCHES: &str = "profiles.json";
+
+fn read_switches(root: &Path) -> Result<Switches, String> {
+    let path = root.join("mcp").join(SWITCHES);
+    if !path.exists() {
+        return Ok(Switches::default());
+    }
+    fs::read(path)
+        .ok()
+        .and_then(|data| serde_json::from_slice(&data).ok())
+        .ok_or_else(|| "Invalid MCP profile settings; access is disabled".into())
+}
+/// `default` applies until the profile's switch is used. Unreadable settings mean off.
+pub fn is_enabled(root: &Path, profile: &str, default: bool) -> bool {
+    read_switches(root).is_ok_and(|switches| *switches.get(profile).unwrap_or(&default))
+}
+pub fn any_enabled(root: &Path, default: bool) -> bool {
+    read_switches(root).is_ok_and(|switches| default || switches.values().any(|on| *on))
+}
+pub fn set_enabled(root: &Path, profile: &str, enabled: bool) -> Result<(), String> {
+    let _guard = LOCK
+        .get_or_init(|| Mutex::new(()))
+        .lock()
+        .map_err(|_| "MCP access unavailable")?;
+    let mut switches = read_switches(root)?;
+    switches.insert(profile.into(), enabled);
+    write_file(root, SWITCHES, &switches)
+}
+/// Forget a deleted profile, so a new one with the same name starts from the default.
+pub fn remove_profile(root: &Path, profile: &str) -> Result<(), String> {
+    revoke(root, profile, None)?;
+    let _guard = LOCK
+        .get_or_init(|| Mutex::new(()))
+        .lock()
+        .map_err(|_| "MCP access unavailable")?;
+    let mut switches = read_switches(root)?;
+    if switches.remove(profile).is_some() {
+        write_file(root, SWITCHES, &switches)?;
+    }
+    Ok(())
+}
 fn digest(bytes: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(bytes.as_ref()))
 }
@@ -53,6 +98,10 @@ fn read(root: &Path) -> Result<Store, String> {
         .map_err(|_| "Invalid MCP access settings; access is disabled".into())
 }
 fn write(root: &Path, store: &Store) -> Result<(), String> {
+    write_file(root, "access.json", store)
+}
+/// Replaces the file in one step, readable by the application only.
+fn write_file(root: &Path, name: &str, content: &impl Serialize) -> Result<(), String> {
     let dir = root.join("mcp");
     fs::create_dir_all(&dir).map_err(|_| "Cannot create MCP access directory")?;
     #[cfg(unix)]
@@ -74,11 +123,11 @@ fn write(root: &Path, store: &Store) -> Result<(), String> {
             .open(&path)
             .map_err(|_| "Cannot create MCP access settings")?;
         file.write_all(
-            &serde_json::to_vec(store).map_err(|_| "Cannot encode MCP access settings")?,
+            &serde_json::to_vec(content).map_err(|_| "Cannot encode MCP access settings")?,
         )
         .and_then(|_| file.sync_all())
         .map_err(|_| "Cannot persist MCP access settings")?;
-        fs::rename(&path, dir.join("access.json")).map_err(|_| "Cannot replace MCP access settings")
+        fs::rename(&path, dir.join(name)).map_err(|_| "Cannot replace MCP access settings")
     })();
     if result.is_err() {
         let _ = fs::remove_file(path);

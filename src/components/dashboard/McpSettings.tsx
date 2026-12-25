@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FiCheck, FiCopy, FiLink, FiLoader } from 'react-icons/fi';
+import { SettingsSwitch } from '@/components/ui/SettingsSwitch';
 import * as api from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
 import './mcp-settings.css';
@@ -23,7 +24,7 @@ export function McpSettings({ profile }: { profile: string }) {
     }).catch(() => { if (mounted.current) setError(t('mcp.loadFailed')); });
     return () => { mounted.current = false; clearTimeout(timer.current); };
   }, [profile, t]);
-  const endpoint = api.absoluteMcpEndpoint(status?.endpoint ?? null);
+  const endpoint = api.absoluteMcpEndpoint(status?.enabled ? status.endpoint : null);
   const configuration = client === 'codex'
     ? `[mcp_servers.open_dronelog]\nurl = ${JSON.stringify(endpoint)}\nbearer_token_env_var = "ODL_MCP_TOKEN"`
     : JSON.stringify({ mcpServers: { open_dronelog: { type: 'http', url: endpoint, headers: { Authorization: 'Bearer ${ODL_MCP_TOKEN}' } } } }, null, 2);
@@ -51,6 +52,7 @@ export function McpSettings({ profile }: { profile: string }) {
         if (!mounted.current) return;
         if (value.profile !== profile) throw new Error(t('mcp.loadFailed'));
         setStatus(value);
+        if (operation === 'set_enabled') setFresh(null);
         if (operation === 'revoke' && fresh?.connection.id === (payload as { id: string }).id) setFresh(null);
       }
     } catch (reason) { if (mounted.current) setError(reason instanceof Error ? reason.message : String(reason)); }
@@ -67,7 +69,18 @@ export function McpSettings({ profile }: { profile: string }) {
     </div>
     <p>{t('mcp.description', { profile })}</p>
     {!status && !error && <p role="status" className="mcp-progress"><FiLoader className="animate-spin" aria-hidden="true" />{t('chat.loading')}</p>}
-    {status && !status.enabled && <p className="mcp-notice">{t('mcp.dockerDisabled')}</p>}
+    {status && !status.available && <p className="mcp-notice">{t('mcp.unavailable')}</p>}
+    {status?.available && <div className="mcp-field">
+      <SettingsSwitch
+        label={t('mcp.allow')}
+        checked={status.enabled}
+        disabled={busy}
+        descriptionId="mcp-allow-note"
+        switchAtEnd
+        onClick={() => void action('set_enabled', { enabled: !status.enabled })}
+      />
+      <p id="mcp-allow-note" className="mcp-help">{t('mcp.allowNote')}</p>
+    </div>}
     {endpoint && <div className="mcp-field">
       <label htmlFor="mcp-endpoint">{t('mcp.endpoint')}</label>
       <div className="mcp-copy-row"><input id="mcp-endpoint" value={endpoint} readOnly onFocus={event => event.target.select()} />{copyButton('endpoint', endpoint)}</div>
