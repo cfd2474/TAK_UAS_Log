@@ -297,51 +297,6 @@ export function formatFileSize(bytes: number, locale?: string): string {
   return `${fmtNum(bytes / (1024 * 1024), 2, locale)} MB`;
 }
 
-/** Calculate bounds for a GPS track */
-export function calculateBounds(
-  track: [number, number, number][]
-): [[number, number], [number, number]] | null {
-  if (track.length === 0) return null;
-
-  let minLng = Infinity;
-  let maxLng = -Infinity;
-  let minLat = Infinity;
-  let maxLat = -Infinity;
-
-  for (const [lng, lat] of track) {
-    if (lng < minLng) minLng = lng;
-    if (lng > maxLng) maxLng = lng;
-    if (lat < minLat) minLat = lat;
-    if (lat > maxLat) maxLat = lat;
-  }
-
-  // Add padding
-  const lngPad = (maxLng - minLng) * 0.1 || 0.001;
-  const latPad = (maxLat - minLat) * 0.1 || 0.001;
-
-  return [
-    [minLng - lngPad, minLat - latPad],
-    [maxLng + lngPad, maxLat + latPad],
-  ];
-}
-
-/** Get center of a GPS track */
-export function getTrackCenter(
-  track: [number, number, number][]
-): [number, number] {
-  if (track.length === 0) return [0, 0];
-
-  let sumLng = 0;
-  let sumLat = 0;
-
-  for (const [lng, lat] of track) {
-    sumLng += lng;
-    sumLat += lat;
-  }
-
-  return [sumLng / track.length, sumLat / track.length];
-}
-
 /** Clamp a number between min and max */
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);

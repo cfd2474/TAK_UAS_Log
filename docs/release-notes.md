@@ -4,6 +4,13 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.15.0 — 2026-12-28
+
+- **Hills are easier to see:** the 3D flight map shades the slopes. The Topographic map keeps its own shading.
+- **3D stays on:** changing the map type no longer removes the terrain and the flight path. Every flight opens in 3D, and zooming out to nearby aircraft keeps the tilted view.
+- **The whole flight is in view** when you open it, and **Reset** returns to that view.
+- The exact ground height at takeoff is no longer blocked. Ground heights come from `s3.amazonaws.com`; if your network blocks that address, the ground stays flat. See the [manual](../docs/manual.md#map-controls).
+
 ## v4.14.1 — 2026-12-25
 
 - **Limit for wrong upload keys:** after 10 wrong keys in a minute, an address has to wait, and the server log names it. Devices with a working key are never held up. See [Reverse proxies](../docs/upload-api.md#reverse-proxies).

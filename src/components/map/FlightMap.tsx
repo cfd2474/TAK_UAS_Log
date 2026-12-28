@@ -10,10 +10,11 @@ import { MercatorCoordinate, type RasterDEMSourceSpecification } from 'maplibre-
 import { PathLayer, ScatterplotLayer, TextLayer, IconLayer } from '@deck.gl/layers';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { getTrackCenter, calculateBounds, fmtNum, formatAltitude, formatSpeed, formatDistance } from '@/lib/utils';
+import { fmtNum, formatAltitude, formatSpeed, formatDistance } from '@/lib/utils';
 import { getFlightData } from '@/lib/api';
 import { latestSampleAt, windDirectionText } from '@/lib/flightDetailSamples';
 import { flightDetailUnit } from '@/lib/flightDetailUnits';
+import { fitCamera, type FitPoint } from '@/lib/cameraFit';
 import { getMediaPoints, type MediaPoint } from '@/lib/mediaMarkers';
 import { useFlightStore } from '@/stores/flightStore';
 import { Select } from '@/components/ui/Select';
@@ -64,6 +65,20 @@ const TERRAIN_SOURCE: RasterDEMSourceSpecification = {
   encoding: 'terrarium',
   attribution: '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles</a>',
 };
+
+/** Shading of slopes; its own source, because terrain and shading need tiles of different detail. */
+const HILLSHADE_SOURCE_ID = 'hillshade-dem';
+const HILLSHADE_PAINT = {
+  'hillshade-exaggeration': 0.6,
+  'hillshade-shadow-color': 'rgba(0, 0, 0, 0.75)',
+  'hillshade-highlight-color': 'rgba(255, 255, 255, 0.45)',
+  'hillshade-accent-color': 'rgba(0, 0, 0, 0.35)',
+};
+
+const PITCH_3D = 60;
+const MIN_ZOOM = 10;
+/** The ground loads in steps, so the first view is corrected a few times at most. */
+const MAX_VIEW_CORRECTIONS = 6;
 
 /** Read the takeoff elevation at a fixed DEM resolution, even offscreen. */
 async function readTakeoffElevation(lng: number, lat: number): Promise<number> {
@@ -384,10 +399,12 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     longitude: 0,
     latitude: 0,
     zoom: 14,
-    pitch: 45,
+    pitch: PITCH_3D,
     bearing: 0,
   });
-  const [is3D, setIs3D] = useState(() => getSessionBool('map:is3d', true));
+  const [is3D, setIs3D] = useState(true);
+  // The map library loads after the first render, so effects that need the map wait for this.
+  const [mapReady, setMapReady] = useState(false);
   const [mapType, setMapType] = useState<MapType>(() => {
     if (typeof window === 'undefined') return 'satellite'; // Change default to satellite for flight path map
     const validMapTypes = new Set(MAP_TYPE_OPTIONS.map((option) => option.value));
@@ -515,6 +532,10 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
   const renderAltitude = useCallback((relativeAltitude: number) => (
     is3D ? takeoffElevation + relativeAltitude : 0
   ), [is3D, takeoffElevation]);
+  /** Drawing height of another aircraft: above takeoff if known, else above sea level. */
+  const nearbyElevation = useCallback((height: number | null, altitude: number | null) => (
+    height === null && altitude !== null && is3D ? altitude : renderAltitude(height ?? 0)
+  ), [is3D, renderAltitude]);
 
   // Capture map snapshot when requested (for FlyCard export)
   // MapLibreOverlay with interleaved: false renders deck.gl layers on a
@@ -608,7 +629,6 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
       } catch {
         // Ignore persistence failures (map still functions with in-memory state).
       }
-      window.sessionStorage.setItem('map:is3d', String(is3D));
       window.sessionStorage.setItem('map:colorBy', colorBy);
       window.sessionStorage.setItem('map:showTooltip', String(showTooltip));
       window.sessionStorage.setItem('map:showAircraft', String(showAircraft));
@@ -620,7 +640,6 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     }
   }, [
     mapType,
-    is3D,
     colorBy,
     showTooltip,
     showAircraft,
@@ -900,9 +919,9 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
       })),
       // Relative to the drone where possible, so that both use the same reference on the map.
       altitudeOf: ({ height, altitude }: AircraftPosition) =>
-        height !== null ? renderAltitude(height) : is3D && altitude !== null ? altitude : renderAltitude(0),
+        nearbyElevation(height, altitude),
     });
-  }, [nearbyAircraft, replayAircraft, replayActive, tracePathActive, replayElapsedMs, unitPrefs.distance, locale, renderAltitude, is3D]);
+  }, [nearbyAircraft, replayAircraft, replayActive, tracePathActive, replayElapsedMs, unitPrefs.distance, locale, nearbyElevation]);
 
   const relativeAltitudeText = (metres: number | null) => {
     if (metres === null) return '';
@@ -959,38 +978,6 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     },
     [effectiveDuration]
   );
-
-  // Calculate center and bounds when track changes
-  useEffect(() => {
-    if (track.length > 0) {
-      const [lng, lat] = getTrackCenter(track);
-      const bounds = calculateBounds(track);
-
-      // Estimate zoom from bounds
-      let zoom = 14;
-      if (bounds) {
-        const lngDiff = bounds[1][0] - bounds[0][0];
-        const latDiff = bounds[1][1] - bounds[0][1];
-        const maxDiff = Math.max(lngDiff, latDiff);
-        zoom = Math.max(10, Math.min(18, 16 - Math.log2(maxDiff * 111)));
-      }
-
-      setViewState((prev) => ({
-        ...prev,
-        longitude: lng,
-        latitude: lat,
-        zoom,
-      }));
-    } else if (hasHomeLocation) {
-      // Manual entry with no track - center on home location
-      setViewState((prev) => ({
-        ...prev,
-        longitude: homeLon,
-        latitude: homeLat,
-        zoom: 15,
-      }));
-    }
-  }, [track, hasHomeLocation, homeLat, homeLon]);
 
   // Smooth the complete GPS track so telemetry-to-path indices and gradient
   // domains remain stable while replay clips the visible portion of the path.
@@ -1581,58 +1568,68 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
   const endPoint = displayedTrack.length > 0 ? displayedTrack[displayedTrack.length - 1] : undefined;
 
   const handleMapMove = useCallback(
-    ({ viewState: nextViewState }: { viewState: typeof viewState }) => {
+    ({ viewState: nextViewState, originalEvent }: { viewState: typeof viewState; originalEvent?: unknown }) => {
+      if (originalEvent) userMovedMap.current = true;
       setViewState(nextViewState);
     },
     []
   );
 
-  // Reset view to fit the track (same as initial load)
+  const userMovedMap = useRef(false);
+  const viewCorrections = useRef(0);
+
+  // Camera that shows all given points, clear of the settings, the replay panel and the playbar where there is room.
+  const cameraFor = useCallback((points: FitPoint[], maxZoom: number, replayPanel: boolean) => {
+    const container = mapContainerRef.current;
+    const map = mapRef.current?.getMap();
+    if (!container) return null;
+    const edge = 50;
+    const settingsFit = !mapSettingsCollapsed && container.clientWidth >= 480;
+    const replayPanelFits = replayPanel && container.clientWidth >= 700;
+    const camera = fitCamera(points, {
+      width: container.clientWidth,
+      height: container.clientHeight,
+      padding: { top: 60, bottom: 90, left: settingsFit ? 210 : edge, right: replayPanelFits ? 250 : edge },
+      pitch: is3D ? PITCH_3D : 0,
+      fov: map?.getVerticalFieldOfView() ?? 36.87,
+      minZoom: MIN_ZOOM,
+      maxZoom,
+      groundElevation: (lng, lat) => (
+        is3D ? (map?.getTerrain() && map.queryTerrainElevation([lng, lat])) || takeoffElevation : 0
+      ),
+    });
+    return camera && { ...camera, pitch: is3D ? PITCH_3D : 0, bearing: 0 };
+  }, [is3D, takeoffElevation, mapSettingsCollapsed]);
+
+  const flightPoints = useMemo<FitPoint[]>(() => {
+    const points = downsample(track, 1000).map(([lng, lat, height]): FitPoint => [lng, lat, renderAltitude(height)]);
+    return points.length === 0 && hasHomeLocation ? [[homeLon, homeLat, renderAltitude(0)]] : points;
+  }, [track, hasHomeLocation, homeLat, homeLon, renderAltitude]);
+
+  const showWholeFlight = useCallback(() => {
+    const camera = cameraFor(flightPoints, track.length > 0 ? 18 : 15, replayActive);
+    if (camera) setViewState((prev) => ({ ...prev, ...camera }));
+  }, [cameraFor, flightPoints, track.length, replayActive]);
+
   const resetView = useCallback(() => {
-    if (track.length === 0) return;
-
-    const [lng, lat] = getTrackCenter(track);
-    const bounds = calculateBounds(track);
-
-    let zoom = 14;
-    if (bounds) {
-      const lngDiff = bounds[1][0] - bounds[0][0];
-      const latDiff = bounds[1][1] - bounds[0][1];
-      const maxDiff = Math.max(lngDiff, latDiff);
-      zoom = Math.max(10, Math.min(18, 16 - Math.log2(maxDiff * 111)));
-    }
-
-    setViewState((prev) => ({
-      ...prev,
-      longitude: lng,
-      latitude: lat,
-      zoom,
-      pitch: is3D ? 60 : 0,
-      bearing: 0,
-    }));
-  }, [track, is3D]);
+    userMovedMap.current = false;
+    viewCorrections.current = 0;
+    showWholeFlight();
+  }, [showWholeFlight]);
 
   // Zoom out until the flight and the other aircraft are visible
   const fitNearbyAircraft = useCallback(() => {
-    const points = [
-      ...track,
-      ...nearbyAircraft.flatMap(({ positions }) => positions.map(({ lng, lat }): [number, number] => [lng, lat])),
-    ];
-    if (points.length === 0) return;
-    let [west, south] = points[0];
-    let [east, north] = points[0];
-    for (const [lng, lat] of points) {
-      west = Math.min(west, lng); east = Math.max(east, lng);
-      south = Math.min(south, lat); north = Math.max(north, lat);
-    }
-    // Keep the aircraft clear of the settings, the replay panel and the playbar where there is room.
-    const wide = (mapContainerRef.current?.clientWidth ?? 0) >= 700;
-    const padding = wide
-      ? { top: 60, bottom: 90, left: mapSettingsCollapsed ? 60 : 220, right: 250 }
-      : { top: 60, bottom: 90, left: 50, right: 50 };
-    // Seen from above: a tilted view would push distant aircraft behind the horizon.
-    mapRef.current?.fitBounds([[west, south], [east, north]], { padding, maxZoom: 16, pitch: 0, bearing: 0, duration: 800 });
-  }, [track, nearbyAircraft, mapSettingsCollapsed]);
+    const camera = cameraFor([
+      ...flightPoints,
+      ...nearbyAircraft.flatMap(({ positions }) => positions.map(({ lng, lat, height, altitude }): FitPoint => (
+        [lng, lat, nearbyElevation(height, altitude)]
+      ))),
+    ], 16, true);
+    if (!camera) return;
+    userMovedMap.current = true;
+    const { longitude, latitude, ...rest } = camera;
+    mapRef.current?.easeTo({ center: [longitude, latitude], ...rest, duration: 800 });
+  }, [cameraFor, flightPoints, nearbyAircraft, nearbyElevation]);
 
   const enableTerrain = useCallback(() => {
     const map = mapRef.current?.getMap();
@@ -1664,18 +1661,34 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
   useEffect(() => {
     if (is3D) {
       enableTerrain();
-      setViewState((prev) => ({ ...prev, pitch: 60 }));
+      setViewState((prev) => ({ ...prev, pitch: PITCH_3D }));
     } else {
       disableTerrain();
       setViewState((prev) => ({ ...prev, pitch: 0 }));
     }
   }, [disableTerrain, enableTerrain, is3D]);
 
+  // Every flight opens in 3D with its whole path in view.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem('map:is3d', String(is3D));
-    }
-  }, [is3D]);
+    setIs3D(true);
+    userMovedMap.current = false;
+    viewCorrections.current = 0;
+  }, [flightId]);
+
+  // Follows the takeoff height and the size of the panels until the user moves the map.
+  const showWholeFlightRef = useRef(showWholeFlight);
+  showWholeFlightRef.current = showWholeFlight;
+  useEffect(() => {
+    if (!userMovedMap.current) showWholeFlightRef.current();
+  }, [flightPoints, is3D]);
+
+  const handleMapIdle = useCallback(() => {
+    updateTakeoffElevation();
+    if (userMovedMap.current || viewCorrections.current >= MAX_VIEW_CORRECTIONS) return;
+    // The ground is loaded now, so its height in the middle of the view is known.
+    viewCorrections.current += 1;
+    showWholeFlight();
+  }, [updateTakeoffElevation, showWholeFlight]);
 
   // isSatellite has been replaced by the centralized mapType effect above
 
@@ -1746,7 +1759,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     return () => {
       map.off('style.load', handleStyleLoad);
     };
-  }, [enableTerrain, is3D]);
+  }, [enableTerrain, is3D, mapReady]);
 
   useEffect(() => {
     const container = mapContainerRef.current;
@@ -1807,7 +1820,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     >
       <Map
         {...viewState}
-        minZoom={10}
+        minZoom={MIN_ZOOM}
         maxZoom={22}
         maxPitch={is3D ? 85 : 0}
         cooperativeGestures={true}
@@ -1820,8 +1833,9 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
         onSourceData={(event) => {
           if (event.sourceId === TERRAIN_SOURCE_ID) updateTakeoffElevation();
         }}
-        onIdle={updateTakeoffElevation}
+        onIdle={handleMapIdle}
         onLoad={() => {
+          setMapReady(true);
           if (is3D) {
             enableTerrain();
           }
@@ -1980,6 +1994,17 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
             </div>
           </div>
         </div>
+
+        {/* Shading makes gentle slopes visible; the topographic map brings its own. */}
+        {is3D && mapType !== 'topo' && (
+          <Source {...TERRAIN_SOURCE} id={HILLSHADE_SOURCE_ID}>
+            <Layer
+              id="hillshade"
+              type="hillshade"
+              paint={HILLSHADE_PAINT}
+            />
+          </Source>
+        )}
 
         {/* Start Marker — pulsing yellow */}
         {startPoint && (

@@ -635,9 +635,12 @@ Below the telemetry and map, choose a category and measurement to scroll through
 
 | Control | Function |
 |---------|----------|
-| **3D Toggle** | Switch between 3D terrain and flat map view |
+| **3D Terrain** | Switch between 3D terrain and a flat map. Every flight opens in 3D |
 | **Map Type** | Switch between Satellite, Topographic, and OpenStreetMap views |
 | **Navigation Controls** | Zoom, rotation, and tilt buttons |
+| **Reset** | Show the whole flight again |
+
+In 3D, slopes are shaded so that gentle hills are easier to see. Ground heights come from `s3.amazonaws.com`; if your network blocks that address, the ground stays flat.
 
 #### Display Options
 
