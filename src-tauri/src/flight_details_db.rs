@@ -21,7 +21,7 @@ impl Database {
             });
         }
         Ok(AdsbCollectionSettings {
-            enabled: self.get_setting(COLLECT_ADSB_SETTING)?.as_deref() == Some("true"),
+            enabled: self.get_setting(COLLECT_ADSB_SETTING)?.as_deref() != Some("false"),
             managed_by_environment: false,
         })
     }
@@ -316,6 +316,16 @@ impl Database {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn adsb_collection_is_on_until_the_profile_turns_it_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf(), "default").unwrap();
+        assert!(db.adsb_collection_settings().unwrap().enabled);
+        assert!(!db.set_adsb_collection_settings(false).unwrap().enabled);
+        assert!(!db.adsb_collection_settings().unwrap().enabled);
+        assert!(db.set_adsb_collection_settings(true).unwrap().enabled);
+    }
 
     #[test]
     fn adsb_summary_groups_filtered_observations_before_pagination() {

@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.15.1 — 2026-12-28
+
+- **Nearby aircraft are recorded by default.** Updating also turns this on for every profile that never used the switch **Collect ADS-B data from logs** in Settings. A profile where it was turned off stays off. Flights imported while it was off have to be deleted and imported again to get their aircraft. See [Settings](../docs/manual.md#settings).
+- Flights, Overview, Equipment and Reports open at the top of the page when you switch between them.
+
 ## v4.15.0 — 2026-12-28
 
 - **Hills are easier to see:** the 3D flight map shades the slopes. The Topographic map keeps its own shading.

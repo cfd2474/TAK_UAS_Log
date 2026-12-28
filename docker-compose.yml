@@ -1,7 +1,7 @@
 services:
   open-dronelog:
     # Built by GitHub for each release. update.sh and scripts/version.mjs keep the number up to date.
-    image: ghcr.io/cfd2474/open-dronelog:4.15.0
+    image: ghcr.io/cfd2474/open-dronelog:4.15.1
     # Used when the image cannot be downloaded, or with "docker compose up -d --build".
     build: .
 
@@ -28,7 +28,7 @@ services:
       # - CHAT_ALLOW_PRIVATE_PROVIDERS=true
       - RUST_LOG=DEBUG
       - KEEP_UPLOADED_FILES=true
-      # Set to true to collect ADS-B observations from new imports.
+      # ADS-B observations are collected from new imports by default. Set to false to turn this off for every profile.
       # - COLLECT_ADB_B_DATA=false
       # Obtain a key at https://developer.dji.com/user (see README for details).
       # - DJI_API_KEY=your_api_key_here

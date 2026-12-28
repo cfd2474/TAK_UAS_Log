@@ -582,6 +582,7 @@ export function Dashboard() {
           }
         }}
       >
+        {/* The keys give each page its own scroll area, so every page opens at the top. */}
         {activeView === 'chat' ? (
           <Suspense fallback={<div className="p-6 text-sm text-gray-400">{t('chat.loading')}</div>}>
             <ChatPanel key={useFlightStore.getState().activeProfile} onOpenSidebar={() => setIsSidebarHidden(false)} onOpenFlight={(id, elapsedMs) => {
@@ -602,15 +603,15 @@ export function Dashboard() {
             </div>
           </div>
         ) : activeView === 'equipment' ? (
-          <div className="w-full h-full overflow-auto">
+          <div key="equipment" className="w-full h-full overflow-auto">
             <EquipmentPage flights={flights} unitPrefs={unitPrefs} onOpenFlight={openFlight} />
           </div>
         ) : activeView === 'reports' ? (
-          <div className="w-full h-full overflow-auto">
+          <div key="reports" className="w-full h-full overflow-auto">
             <ReportsPage flights={flights} unitPrefs={unitPrefs} />
           </div>
         ) : activeView === 'overview' ? (
-          <div className="w-full h-full overflow-auto">
+          <div key="overview" className="w-full h-full overflow-auto">
             {overviewStats ? (
               <Overview
                 stats={overviewStats}
@@ -626,7 +627,7 @@ export function Dashboard() {
           </div>
         ) : currentFlightData ? (
           <>
-              <div ref={flightScrollRef} className="w-full h-full min-h-0 overflow-y-auto overflow-x-hidden pb-24 md:pb-0">
+              <div key="flights" ref={flightScrollRef} className="w-full h-full min-h-0 overflow-y-auto overflow-x-hidden pb-24 md:pb-0">
                 <div className="w-full min-h-full md:min-h-[780px] flex flex-col">
                 {/* Stats Bar */}
                 <FlightStats data={currentFlightData} />

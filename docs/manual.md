@@ -983,7 +983,7 @@ Since manual entries have no telemetry data, exports are handled specially:
 
 Access settings via the **gear icon** in the header.
 
-**Collect ADS-B data from logs** is off by default and saved per profile. Turn it on to record nearby aircraft in new imports, including CSV and folder sync. Previously imported observations remain available. Docker's `COLLECT_ADB_B_DATA` setting takes precedence when set.
+**Collect ADS-B data from logs** is on by default and saved per profile. It records nearby aircraft in new imports, including device uploads, CSV and folder sync. Turn it off to leave them out; previously imported observations remain available. Docker's `COLLECT_ADB_B_DATA` setting takes precedence when set.
 
 ### Preferences
 
