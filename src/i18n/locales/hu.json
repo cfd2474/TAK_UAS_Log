@@ -509,6 +509,8 @@
   },
   "weather": {
     "title": "Repülési Időjárás",
+    "historic": "Múltbeli időjárás a repülés kezdésének órájában",
+    "noData": "Nincs adat",
     "fetching": "Időjárási adatok lekérése...",
     "location": "Otthon Pont Helyzete",
     "locationFetching": "Hely feloldása...",

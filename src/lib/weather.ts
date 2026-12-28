@@ -5,17 +5,20 @@
  * A single request fetches all needed hourly variables for the flight hour.
  */
 
+/** Weather for one past hour. A value the archive does not have is null, never 0. */
 export interface WeatherData {
-  temperature: number;
-  apparentTemperature: number;
-  humidity: number;
-  windSpeed: number;
-  windGusts: number;
-  windDirection: number;
-  cloudCover: number;
-  precipitation: number;
-  pressure: number;
-  conditionLabel: string;
+  /** Start of the hour the values are for, ISO 8601 in UTC */
+  time: string;
+  temperature: number | null;
+  apparentTemperature: number | null;
+  humidity: number | null;
+  windSpeed: number | null;
+  windGusts: number | null;
+  windDirection: number | null;
+  cloudCover: number | null;
+  precipitation: number | null;
+  pressure: number | null;
+  conditionLabel: string | null;
 }
 
 interface ReverseGeocodeResponse {
@@ -95,7 +98,7 @@ export async function fetchFlightWeather(
   }
 
   const date = dt.toISOString().slice(0, 10); // yyyy-mm-dd
-  const hour = dt.getUTCHours();
+  const hour = `${dt.toISOString().slice(0, 13)}:00`; // yyyy-mm-ddThh:00, as in the response
 
   const params = new URLSearchParams({
     latitude: lat.toFixed(4),
@@ -141,30 +144,29 @@ export async function fetchFlightWeather(
   const json = await res.json();
   const h = json.hourly;
 
-  if (!h || !h.time || !Array.isArray(h.time) || h.time.length === 0) {
+  const index: number = Array.isArray(h?.time) ? h.time.indexOf(hour) : -1;
+  const value = (name: string, decimals = 0): number | null => {
+    const raw: unknown = h?.[name]?.[index];
+    return typeof raw === 'number' ? Number(raw.toFixed(decimals)) : null;
+  };
+  const code = value('weather_code');
+
+  const values = {
+    temperature: value('temperature_2m', 1),
+    apparentTemperature: value('apparent_temperature', 1),
+    humidity: value('relative_humidity_2m'),
+    windSpeed: value('wind_speed_10m', 1),
+    windGusts: value('wind_gusts_10m', 1),
+    windDirection: value('wind_direction_10m'),
+    cloudCover: value('cloud_cover'),
+    precipitation: value('precipitation', 1),
+    pressure: value('surface_pressure'),
+    conditionLabel: code === null ? null : wmoCodeToLabel(code),
+  };
+  if (Object.values(values).every((item) => item === null)) {
     throw new Error('No weather data available for this flight date');
   }
-
-  // Find the index for the matching hour
-  const idx = Math.min(hour, h.time.length - 1);
-
-  const val = (arr: number[] | null | undefined, fallback = 0): number => {
-    if (!arr || idx >= arr.length) return fallback;
-    return arr[idx] ?? fallback;
-  };
-
-  return {
-    temperature: Math.round(val(h.temperature_2m) * 10) / 10,
-    apparentTemperature: Math.round(val(h.apparent_temperature) * 10) / 10,
-    humidity: Math.round(val(h.relative_humidity_2m)),
-    windSpeed: Math.round(val(h.wind_speed_10m) * 10) / 10,
-    windGusts: Math.round(val(h.wind_gusts_10m) * 10) / 10,
-    windDirection: Math.round(val(h.wind_direction_10m)),
-    cloudCover: Math.round(val(h.cloud_cover)),
-    precipitation: Math.round(val(h.precipitation) * 10) / 10,
-    pressure: Math.round(val(h.surface_pressure)),
-    conditionLabel: wmoCodeToLabel(val(h.weather_code)),
-  };
+  return { time: `${hour}Z`, ...values };
 }
 
 /**

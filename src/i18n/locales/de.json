@@ -506,6 +506,8 @@
   },
   "weather": {
     "title": "Flugwetter",
+    "historic": "Historisches Wetter für die Stunde des Flugbeginns",
+    "noData": "Keine Daten",
     "fetching": "Wetterdaten werden abgerufen...",
     "location": "Homepoint-Standort",
     "locationFetching": "Standort wird ermittelt...",

@@ -504,6 +504,8 @@
   },
   "weather": {
     "title": "Pogoda Lotu",
+    "historic": "Historyczna pogoda dla godziny rozpoczęcia lotu",
+    "noData": "Brak danych",
     "fetching": "Pobieranie danych pogodowych...",
     "location": "Lokalizacja punktu startu",
     "locationFetching": "Ustalanie lokalizacji...",

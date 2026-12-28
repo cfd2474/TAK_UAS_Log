@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import { fetchFlightWeather, fetchReverseGeocodeLocation } from '@/lib/weather';
 import type { WeatherData } from '@/lib/weather';
+import { formatFlightDateTime } from '@/lib/flightTime';
 import type { SpeedUnit, UnitSystem } from '@/lib/utils';
 import { fmtNum, isImperialSpeedUnit, speedMultiplierFromMs, speedUnitLabel } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
@@ -127,11 +128,14 @@ export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperature
           {weather && !loading && !error && (() => {
             const isTempImperial = temperatureUnit === 'imperial';
             const isSpeedImperial = isImperialSpeedUnit(speedUnit);
-            const locale = useFlightStore.getState().locale;
+            const { locale, dateLocale, appLanguage, timeFormat } = useFlightStore.getState();
+            const show = (value: number | null, format: (value: number) => string) =>
+              value === null ? t('weather.noData') : format(value);
             const fmtTemp = (c: number) =>
               isTempImperial ? `${fmtNum((c * 9) / 5 + 32, 1, locale)}\u00B0F` : `${fmtNum(c, 1, locale)}\u00B0C`;
             const fmtSpeed = (kmh: number) =>
               `${fmtNum((kmh / 3.6) * speedMultiplierFromMs(speedUnit), 1, locale)} ${speedUnitLabel(speedUnit)}`;
+            const fmtPercent = (value: number) => `${value}%`;
             const fmtPrecip = (mm: number) =>
               isSpeedImperial ? `${fmtNum(mm * 0.03937, 2, locale)} in` : `${fmtNum(mm, 1, locale)} mm`;
             const fmtPressure = (hPa: number) =>
@@ -139,10 +143,25 @@ export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperature
 
             return (
               <>
+                {/* Which past hour the values are for, in local time at takeoff like the flight itself */}
+                <div className="mb-5 rounded-lg bg-drone-primary/10 border border-drone-primary/40 px-3 py-2.5">
+                  <div className="flex items-start gap-2.5">
+                    <HistoryIcon className="w-5 h-5 text-drone-primary mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs text-gray-400">{t('weather.historic')}</p>
+                      <p className="text-base font-semibold text-white">
+                        <time dateTime={weather.time}>
+                          {formatFlightDateTime({ startTime: weather.time, homeLat: lat, homeLon: lon }, dateLocale, appLanguage, timeFormat !== '24h')}
+                        </time>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Condition summary */}
                 <div className="text-center mb-5">
-                  <p className="text-3xl font-bold text-white">{fmtTemp(weather.temperature)}</p>
-                  <p className="text-sm text-gray-400 mt-1">{weather.conditionLabel}</p>
+                  <p className="text-3xl font-bold text-white">{show(weather.temperature, fmtTemp)}</p>
+                  <p className="text-sm text-gray-400 mt-1">{weather.conditionLabel ?? t('weather.noData')}</p>
                 </div>
 
                 {/* Reverse-geocoded home-point location */}
@@ -165,32 +184,32 @@ export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperature
                   <WeatherStat
                     icon={<ThermometerIcon className="w-5 h-5 text-orange-400" />}
                     label={t('weather.feelsLike')}
-                    value={fmtTemp(weather.apparentTemperature)}
+                    value={show(weather.apparentTemperature, fmtTemp)}
                   />
                   <WeatherStat
                     icon={<WindIcon className="w-5 h-5 text-drone-primary" />}
                     label={t('weather.windSpeed')}
-                    value={fmtSpeed(weather.windSpeed)}
+                    value={show(weather.windSpeed, fmtSpeed)}
                   />
                   <WeatherStat
                     icon={<WindSockIcon className="w-5 h-5 text-teal-400" />}
                     label={t('weather.windGusts')}
-                    value={fmtSpeed(weather.windGusts)}
+                    value={show(weather.windGusts, fmtSpeed)}
                   />
                   <WeatherStat
                     icon={<DropletIcon className="w-5 h-5 text-blue-400" />}
                     label={t('weather.humidity')}
-                    value={`${weather.humidity}%`}
+                    value={show(weather.humidity, fmtPercent)}
                   />
                   <WeatherStat
                     icon={<CloudIcon className="w-5 h-5 text-gray-400" />}
                     label={t('weather.cloudCover')}
-                    value={`${weather.cloudCover}%`}
+                    value={show(weather.cloudCover, fmtPercent)}
                   />
                   <WeatherStat
                     icon={<RainIcon className="w-5 h-5 text-indigo-400" />}
                     label={t('weather.precipitation')}
-                    value={fmtPrecip(weather.precipitation)}
+                    value={show(weather.precipitation, fmtPrecip)}
                   />
                 </div>
 
@@ -199,12 +218,12 @@ export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperature
                   <WeatherStat
                     icon={<CompassIcon className="w-5 h-5 text-emerald-400" />}
                     label={t('weather.windDirection')}
-                    value={`${weather.windDirection}\u00B0 ${degToCardinal(weather.windDirection)}`}
+                    value={show(weather.windDirection, (deg) => `${deg}\u00B0 ${degToCardinal(deg)}`)}
                   />
                   <WeatherStat
                     icon={<GaugeIcon className="w-5 h-5 text-purple-400" />}
                     label={t('weather.pressure')}
-                    value={fmtPressure(weather.pressure)}
+                    value={show(weather.pressure, fmtPressure)}
                   />
                 </div>
 
@@ -254,6 +273,14 @@ function ErrorIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+    </svg>
+  );
+}
+
+function HistoryIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 12a9 9 0 109-9 9 9 0 00-7.5 4M4 3v4.5h4.5M12 7.5V12l3 2" />
     </svg>
   );
 }

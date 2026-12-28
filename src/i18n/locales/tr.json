@@ -509,6 +509,8 @@
   },
   "weather": {
     "title": "Uçuş Hava Durumu",
+    "historic": "Uçuşun başladığı saate ait geçmiş hava durumu",
+    "noData": "Veri yok",
     "fetching": "Hava durumu verileri alınıyor...",
     "location": "Ana Nokta Konumu",
     "locationFetching": "Konum belirleniyor...",

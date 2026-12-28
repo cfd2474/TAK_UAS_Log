@@ -506,6 +506,8 @@
   },
   "weather": {
     "title": "비행 날씨",
+    "historic": "비행 시작 시간대의 과거 날씨",
+    "noData": "데이터 없음",
     "fetching": "날씨 데이터 가져오는 중...",
     "location": "홈 포인트 위치",
     "locationFetching": "위치 확인 중...",

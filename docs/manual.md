@@ -539,7 +539,9 @@ Click the **Weather** button to fetch historical weather data for the flight:
 - Weather conditions
 
 > [!NOTE]
-> Weather data requires an external API request. You need to be online, and the data is fetched based on the flight's location and time.
+> This is the weather at the time of the flight, not the current weather. The date and time at the top of the window show the hour the values are for, in local time at the takeoff location. They are model estimates for the area with wind at 10 m above ground, not measurements from the site. **No data** means the archive has no value.
+>
+> The values are fetched from the Open-Meteo archive each time, so you need to be online.
 
 ---
 

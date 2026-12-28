@@ -509,6 +509,8 @@
   },
   "weather": {
     "title": "Flight Weather",
+    "historic": "Historic weather for the hour the flight started",
+    "noData": "No data",
     "fetching": "Fetching weather data...",
     "location": "Home Point Location",
     "locationFetching": "Resolving location...",

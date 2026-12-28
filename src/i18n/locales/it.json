@@ -506,6 +506,8 @@
   },
   "weather": {
     "title": "Meteo del Volo",
+    "historic": "Meteo storico per l'ora di inizio del volo",
+    "noData": "Nessun dato",
     "fetching": "Recupero dati meteo...",
     "location": "Posizione del Punto di Partenza",
     "locationFetching": "Risoluzione posizione...",

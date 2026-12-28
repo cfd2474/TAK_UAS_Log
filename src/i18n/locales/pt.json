@@ -499,6 +499,8 @@
   },
   "weather": {
     "title": "Clima do Voo",
+    "historic": "Clima histórico da hora em que o voo começou",
+    "noData": "Sem dados",
     "fetching": "Obtendo dados meteorológicos...",
     "location": "Localização do Ponto Inicial",
     "locationFetching": "Resolvendo localização...",

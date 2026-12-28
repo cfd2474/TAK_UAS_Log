@@ -506,6 +506,8 @@
   },
   "weather": {
     "title": "フライト天気",
+    "historic": "フライト開始時間帯の過去の天気",
+    "noData": "データなし",
     "fetching": "天気データを取得中...",
     "location": "ホームポイントの場所",
     "locationFetching": "場所を特定中...",

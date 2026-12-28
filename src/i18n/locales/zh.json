@@ -506,6 +506,8 @@
   },
   "weather": {
     "title": "飞行天气",
+    "historic": "飞行开始时段的历史天气",
+    "noData": "无数据",
     "fetching": "正在获取天气数据...",
     "location": "返航点位置",
     "locationFetching": "正在解析位置...",

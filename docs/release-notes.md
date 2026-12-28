@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.15.2 — 2026-12-28
+
+- **Flight weather is clearly historic:** the weather window shows the date and hour its values are for, in local time at the takeoff location. See the [manual](../docs/manual.md#weather-data).
+- **No data instead of 0:** weather values missing from the archive are shown as "No data" in the weather window and the HTML report. Before, a missing wind speed looked like calm air.
+
 ## v4.15.1 — 2026-12-28
 
 - **Nearby aircraft are recorded by default.** Updating also turns this on for every profile that never used the switch **Collect ADS-B data from logs** in Settings. A profile where it was turned off stays off. Flights imported while it was off have to be deleted and imported again to get their aircraft. See [Settings](../docs/manual.md#settings).

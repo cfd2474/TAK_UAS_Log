@@ -506,6 +506,8 @@
   },
   "weather": {
     "title": "Vluchtweer",
+    "historic": "Historisch weer voor het uur waarin de vlucht begon",
+    "noData": "Geen gegevens",
     "fetching": "Weergegevens ophalen...",
     "location": "Homepointlocatie",
     "locationFetching": "Locatie bepalen...",
