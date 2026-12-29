@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.18.0 — 2026-12-29
+
+- **Defects:** report what is wrong with an aircraft, battery, payload or controller, on the Equipment page or on the page of a flight. Each defect has a severity, a stage from reported to closed, and a dated history of what was done. See the [manual](../docs/manual.md#defects).
+- Equipment with open defects is marked in the equipment list, with **Do not fly** in red. This is a reminder; the app cannot stop a flight.
+
 ## v4.17.0 — 2026-12-28
 
 - **Notes on every flight page:** type notes about a flight in the new field near the top of its page. Notes you already wrote from the flight list appear there too. See the [manual](../docs/manual.md#flight-notes).

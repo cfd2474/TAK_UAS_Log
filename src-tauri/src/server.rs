@@ -23,6 +23,9 @@ use crate::models::{
 use crate::parser::LogParser;
 use crate::profile_auth;
 use crate::session_store::SessionStore;
+use crate::defect_api::{
+    correct_defect, create_defect, delete_defect, list_defects, update_defect,
+};
 use crate::equipment_api::{
     create_equipment, delete_equipment, list_equipment, update_equipment,
 };
@@ -3081,6 +3084,12 @@ pub(crate) fn build_router_with_mcp(
             "/api/equipment/:type/:serial",
             put(update_equipment).delete(delete_equipment),
         )
+        .route("/api/defects", get(list_defects).post(create_defect))
+        .route(
+            "/api/defects/:id",
+            put(correct_defect).delete(delete_defect),
+        )
+        .route("/api/defects/:id/events", post(update_defect))
         .route("/api/equipment_names", get(get_equipment_names))
         .route("/api/equipment_names", post(set_equipment_name))
         .route("/api/profiles", get(list_profiles))

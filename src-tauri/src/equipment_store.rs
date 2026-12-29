@@ -184,7 +184,8 @@ fn add_names(conn: &Connection, items: &mut Items) -> Result<(), DatabaseError> 
     Ok(())
 }
 
-fn all(conn: &Connection) -> Result<Items, DatabaseError> {
+/// Every listed item.
+pub(super) fn all(conn: &Connection) -> Result<Items, DatabaseError> {
     let mut items = Items::new();
     add_used(conn, &mut items)?;
     add_recorded(conn, &mut items)?;

@@ -18,6 +18,7 @@ import { TelemetryCharts } from '@/components/charts/TelemetryCharts';
 import { FlightMap } from '@/components/map/FlightMap';
 import { FlightMessagesModal } from './FlightMessagesModal';
 import { Overview } from './Overview';
+import { FlightDefects } from './FlightDefects';
 import { EquipmentPage } from './EquipmentPage';
 import { PilotsPage } from './PilotsPage';
 import { ReportsPage } from './ReportsPage';
@@ -793,6 +794,7 @@ export function Dashboard() {
                   </div>
                 </div>
                 <FlightHealthPanel key={`health-${currentFlightData.flight.id}`} data={currentFlightData} />
+                <FlightDefects key={`defects-${currentFlightData.flight.id}`} flight={currentFlightData.flight} flights={flights} />
                 <FlightDetailsPanel
                   key={currentFlightData.flight.id}
                   data={currentFlightData}

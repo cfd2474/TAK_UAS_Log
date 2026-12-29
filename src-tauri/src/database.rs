@@ -8,6 +8,8 @@
 
 #[path = "flight_details_db.rs"]
 mod details_store;
+#[path = "defect_store.rs"]
+mod defect_store;
 #[path = "equipment_store.rs"]
 mod equipment_store;
 #[path = "health_store.rs"]
@@ -68,6 +70,12 @@ pub enum DatabaseError {
 
     #[error("This equipment still has {0} flights")]
     EquipmentHasFlights(usize),
+
+    #[error("Invalid defect: {0}")]
+    InvalidDefect(&'static str),
+
+    #[error("Defect not found")]
+    DefectNotFound,
 }
 
 /// The pilot linked to a flight. `pilot_ref` is column 23 in both flight queries.
@@ -521,6 +529,7 @@ impl Database {
         Self::migrate_keychains_table(&conn)?;
         conn.execute_batch(pilot_store::CREATE_TABLE)?;
         equipment_store::prepare_tables(&conn)?;
+        conn.execute_batch(defect_store::CREATE_TABLES)?;
 
         // Run type optimization migration (DOUBLE -> FLOAT for non-critical metrics)
         // Must run before column order check since it recreates the table
@@ -3391,6 +3400,8 @@ impl Database {
             "maintenance_logs",
             "pilots",
             "equipment",
+            "defects",
+            "defect_events",
         ] {
             conn.execute_batch(&format!(
                 "COPY {table} TO '{}' (FORMAT PARQUET, COMPRESSION ZSTD)",
@@ -3464,6 +3475,8 @@ impl Database {
             "maintenance_logs.parquet",
             "pilots.parquet",
             "equipment.parquet",
+            "defects.parquet",
+            "defect_events.parquet",
             "flights.parquet",
             "telemetry.parquet",
             "keychains.parquet",
@@ -3733,6 +3746,13 @@ impl Database {
         let equipment_path = temp_dir.join("equipment.parquet");
         if equipment_path.exists() {
             equipment_store::restore(&conn, &equipment_path)?;
+        }
+
+        // --- Restore defects (backward compatible — may not exist in old backups) ---
+        let defects_path = temp_dir.join("defects.parquet");
+        if defects_path.exists() {
+            let events_path = temp_dir.join("defect_events.parquet");
+            defect_store::restore(&conn, &defects_path, &events_path)?;
         }
 
         // --- Restore settings (backward compatible — may not exist in old backups) ---

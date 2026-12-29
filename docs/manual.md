@@ -850,6 +850,18 @@ View per-minute charge usage over time:
 - Select **History** to see every flight of the item. Select a flight to open it.
 - A warning that does not say which battery it means counts for all batteries of that flight.
 
+### Defects
+
+Record what is wrong with an aircraft, battery, payload or controller, and what was done about it. **Defects** is on the Equipment page and, below Health, on the page of each flight.
+
+- Select **Report a defect** and enter what is wrong, when it was noticed and how serious it is. Choosing a flight fills in its date. On a flight's page, the flight is already chosen.
+- Select a defect to see its history and to add an update. The stages are **Reported**, **In repair**, **Needs a test flight** and **Closed**.
+- **Written by** is typed in, because people who share a profile are not told apart.
+- Equipment with open defects is marked in the list. **Do not fly** is shown in red. It is a reminder: the app cannot stop a flight.
+- Closed defects are hidden on the Equipment page until you select **Show closed**.
+- **Correct** changes the title, date or flight. Entries in the history cannot be changed.
+- Defects stay when their flight is deleted, and are linked to it again when the same log is imported again. Backups include them.
+
 ### Pilots page
 
 **Pilots** lists the profile's pilots with their agency, pilot type, license number, notes, flights, flight time, distance and last flight. The page counts all flights, whatever the sidebar filters.

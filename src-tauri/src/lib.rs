@@ -5,6 +5,7 @@ pub mod chat;
 pub mod database;
 pub mod dronedeploy_parser;
 pub mod dronelogbook_parser;
+pub mod defects;
 pub mod equipment;
 pub mod flight_details;
 pub mod health;
@@ -17,6 +18,7 @@ pub mod profile_auth;
 mod profile_lockout;
 pub mod pilots;
 
+pub mod defect_api;
 pub mod equipment_api;
 
 pub mod health_api;

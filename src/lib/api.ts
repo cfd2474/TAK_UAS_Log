@@ -3,7 +3,7 @@
  */
 
 import type {
-  AdsbSummaryPage, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, ImportResult, MaintenanceLog, NewEquipment, NewMaintenanceLog, OverviewStats,
+  AdsbSummaryPage, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, ImportResult, MaintenanceLog, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
   PilotEdit,
@@ -410,6 +410,30 @@ export async function getEquipmentHealth(): Promise<FlightHealth[]> {
 /** Remove an item that has no flights. */
 export async function deleteEquipment(type: EquipmentType, serial: string): Promise<void> {
   await fetchJson(equipmentPath(type, serial), { method: 'DELETE' });
+}
+
+/** Every defect in the profile with its history, latest occurrence first. */
+export async function listDefects(): Promise<Defect[]> {
+  return fetchJson<Defect[]>('/defects');
+}
+
+export async function createDefect(defect: NewDefect): Promise<Defect> {
+  return fetchJson<Defect>('/defects', { method: 'POST', body: JSON.stringify(defect) });
+}
+
+/** Correct the title, date or flight. */
+export async function correctDefect(id: string, details: DefectDetails): Promise<Defect> {
+  return fetchJson<Defect>(`/defects/${id}`, { method: 'PUT', body: JSON.stringify(details) });
+}
+
+/** Add to the history. */
+export async function updateDefect(id: string, update: DefectUpdate): Promise<Defect> {
+  return fetchJson<Defect>(`/defects/${id}/events`, { method: 'POST', body: JSON.stringify(update) });
+}
+
+/** Delete a defect and its history. */
+export async function deleteDefect(id: string): Promise<void> {
+  await fetchJson(`/defects/${id}`, { method: 'DELETE' });
 }
 
 // ============================================================================

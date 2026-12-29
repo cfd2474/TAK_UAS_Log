@@ -88,6 +88,42 @@ export interface Equipment extends NewEquipment {
   flightIds: number[];
 }
 
+export type DefectStage = 'reported' | 'inRepair' | 'testFlight' | 'closed';
+/** `grounded`: the item must not fly until the defect is closed. */
+export type DefectSeverity = 'minor' | 'major' | 'grounded';
+
+/** What can be corrected afterwards. */
+export interface DefectDetails {
+  title: string;
+  /** "YYYY-MM-DD" */
+  occurredOn: string;
+  /** The flight it was noticed in. */
+  flightId: number | null;
+}
+
+/** An entry for a defect's history: how things stand from then on. */
+export interface DefectUpdate {
+  stage: DefectStage;
+  severity: DefectSeverity;
+  note: string;
+  /** Who wrote it, as typed. */
+  author: string;
+}
+
+export interface NewDefect extends DefectDetails, DefectUpdate {
+  type: EquipmentType;
+  serial: string;
+}
+
+/** Something wrong with an item of equipment. */
+export interface Defect extends DefectDetails {
+  id: string;
+  type: EquipmentType;
+  serial: string;
+  /** Oldest first, never empty. */
+  events: (DefectUpdate & { recordedAt: number })[];
+}
+
 /** Flight metadata for list display */
 export interface Flight {
   batteries?: BatteryInfo[];

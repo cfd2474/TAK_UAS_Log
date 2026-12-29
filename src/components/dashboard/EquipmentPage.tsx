@@ -4,15 +4,19 @@ import { Dialog } from '@/components/ui/Dialog';
 import { SortableTable, type TableColumn, type TableSort } from '@/components/ui/SortableTable';
 import * as api from '@/lib/api';
 import { latestApp, latestFirmware } from '@/lib/equipmentHealth';
+import { openDefects } from '@/lib/defects';
 import { equipmentAgencies, type EquipmentRow, type NamedEquipmentRow } from '@/lib/equipment';
 import type { MaintenanceState } from '@/lib/maintenance';
 import { formatDateDisplay, formatDistance, formatDuration, resolveThemeMode, type UnitPreferences } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
 import type { EquipmentType, Flight, NewEquipment } from '@/types';
+import { OpenDefectsBadge } from './DefectBadge';
+import { DefectSection } from './DefectSection';
 import { EquipmentForm, TYPE_LABEL } from './EquipmentForm';
 import { EquipmentHealthSection } from './EquipmentHealthSection';
 import type { MaintainedRow } from './MaintenancePanel';
 import { MaintenanceSection } from './MaintenanceSection';
+import { useDefects } from './useDefects';
 import { useEquipmentHealth } from './useEquipmentHealth';
 import { useEquipmentRows } from './useEquipmentRows';
 
@@ -48,6 +52,8 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight }: EquipmentPag
   const isLight = resolveThemeMode(useFlightStore((state) => state.themeMode)) === 'light';
   const { rows, items, failed, reload, pairs, componentLabel } = useEquipmentRows(flights);
   const { health, failed: healthFailed, reload: reloadHealth } = useEquipmentHealth(flights);
+  const { defects, failed: defectsFailed, reload: reloadDefects } = useDefects(flights);
+  const open = useMemo(() => openDefects(defects ?? []), [defects]);
   const [tab, setTab] = useState<EquipmentType>('aircraft');
   const [sort, setSort] = useState<TableSort>(MOST_FLOWN);
   const [editing, setEditing] = useState<NamedEquipmentRow | 'new' | null>(null);
@@ -76,6 +82,7 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight }: EquipmentPag
     render: (row) => (
       <span className="inline-flex items-center gap-2" title={row.item?.notes || undefined}>
         {row.name}
+        {open.has(row.key) && <OpenDefectsBadge open={open.get(row.key)!} />}
         {row.item && (
           <button type="button" className="text-drone-primary hover:underline" onClick={() => setEditing(row)}>
             {t('pilots.editAction')}
@@ -185,6 +192,10 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight }: EquipmentPag
           <SortableTable label={t(TYPE_LABEL[tab])} columns={columns} rows={shown} rowKey={(row) => row.key} sort={sort} onSort={setSort} isInactive={isRetired} />
         ) : items && <p className="text-sm text-gray-400">{t(EMPTY_TEXT[tab])}</p>}
       </div>
+      <DefectSection
+        defects={defects} failed={defectsFailed} onReload={reloadDefects}
+        rows={rows} flights={flights} onOpenFlight={onOpenFlight}
+      />
       <EquipmentHealthSection
         rows={rows} health={health} failed={healthFailed} onRetry={() => void reloadHealth()}
         flights={flights} onOpenFlight={onOpenFlight}

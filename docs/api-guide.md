@@ -216,6 +216,7 @@ The backup archive includes:
 - `pilots.parquet` - Pilot list
 - `equipment.parquet` - Model, agency and notes recorded for equipment
 - `maintenance_logs.parquet` - Maintenance history
+- `defects.parquet`, `defect_events.parquet` - Equipment defects and their history
 - `flight_customizations.parquet` - Persistent renamed titles, notes, colors, and manual tags keyed by file hash
 - `settings.parquet` - Profile-scoped key-value settings (includes saved filter profiles and app flags)
 
@@ -243,6 +244,38 @@ These endpoints are only available in Docker/web deployment mode.
 | `SYNC_LOGS_PATH` | Path to folder containing flight logs to sync |
 | `SYNC_INTERVAL` | Cron expression for automatic sync (e.g., `0 0 */8 * * *`) |
 | `DEFAULT_PROFILE_PASSWORD` | Optional one-time initializer for the `default` profile password in web/Docker startup; does not overwrite an existing password |
+
+---
+
+## Defects
+
+Problems with equipment and what was done about them.
+
+| Method | Endpoint / Command | Description |
+|--------|-------------------|-------------|
+| GET | `/api/defects` | List all defects, in the format below. |
+| POST | `/api/defects` | Report a defect. Body: `{ type, serial, title, occurredOn, flightId, stage, severity, note, author }`; `flightId`, `note` and `author` are optional. `404` if the equipment or flight is not listed. |
+| PUT | `/api/defects/{id}` | Correct a defect. Body: `{ title, occurredOn, flightId }`. |
+| POST | `/api/defects/{id}/events` | Add to the history. Body: `{ stage, severity, note, author }`. `400` if nothing changes and there is no note. |
+| DELETE | `/api/defects/{id}` | Delete a defect and its history. |
+
+```typescript
+{
+  id: string;
+  type: 'aircraft' | 'battery' | 'payload' | 'controller';
+  serial: string;
+  title: string;
+  occurredOn: string;       // YYYY-MM-DD
+  flightId: number | null;  // null without a flight, or while it is deleted
+  events: {                 // oldest first; the last one is the current state
+    recordedAt: number;     // UTC milliseconds
+    stage: 'reported' | 'inRepair' | 'testFlight' | 'closed';
+    severity: 'minor' | 'major' | 'grounded';
+    note: string;
+    author: string;
+  }[];
+}
+```
 
 ---
 
