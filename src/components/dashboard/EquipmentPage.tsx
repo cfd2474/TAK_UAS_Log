@@ -38,10 +38,11 @@ interface EquipmentPageProps {
   flights: Flight[];
   unitPrefs: UnitPreferences;
   onOpenFlight: (flightId: number) => void;
+  initialTab: EquipmentType;
 }
 
 /** The profile's equipment, its health and its maintenance. Uses all flights, whatever the sidebar filters. */
-export function EquipmentPage({ flights, unitPrefs, onOpenFlight }: EquipmentPageProps) {
+export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: EquipmentPageProps) {
   const { t } = useTranslation();
   const locale = useFlightStore((state) => state.locale);
   const dateLocale = useFlightStore((state) => state.dateLocale);
@@ -54,7 +55,7 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight }: EquipmentPag
   const { health, failed: healthFailed, reload: reloadHealth } = useEquipmentHealth(flights);
   const { defects, failed: defectsFailed, reload: reloadDefects } = useDefects(flights);
   const open = useMemo(() => openDefects(defects ?? []), [defects]);
-  const [tab, setTab] = useState<EquipmentType>('aircraft');
+  const [tab, setTab] = useState(initialTab);
   const [sort, setSort] = useState<TableSort>(MOST_FLOWN);
   const [editing, setEditing] = useState<NamedEquipmentRow | 'new' | null>(null);
 

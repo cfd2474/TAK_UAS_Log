@@ -988,6 +988,16 @@
     "controllers": "Controllers",
     "noControllers": "No controllers yet. They appear here when a flight log names them, or you can add them."
   },
+  "alerts": {
+    "title": "Alerts",
+    "about": "About",
+    "reason": "Reason",
+    "defect": "Defect",
+    "license": "License",
+    "note": "An alert disappears once its cause is resolved, for example when a defect is closed or maintenance is recorded.",
+    "none": "Nothing needs attention.",
+    "loadFailed": "Some alerts could not be loaded."
+  },
   "defects": {
     "title": "Defects",
     "report": "Report a defect",
@@ -1061,7 +1071,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Other",
     "licenseNumber": "License number",
-    "privacyNote": "Pilot type, license details and notes are only shown on this page. Flights, exports and reports do not contain them.",
+    "privacyNote": "Pilot type, license details and notes are only shown on this page; Alerts also shows when a license expires. Flights, exports and reports do not contain them.",
     "issuedOn": "Issued",
     "expiresOn": "Expires",
     "expired": "Expired",

@@ -986,6 +986,16 @@
     "controllers": "Radiocomandi",
     "noControllers": "Ancora nessun radiocomando. Appaiono qui quando un registro di volo li nomina, oppure puoi aggiungerli."
   },
+  "alerts": {
+    "title": "Avvisi",
+    "about": "Riguarda",
+    "reason": "Motivo",
+    "defect": "Difetto",
+    "license": "Licenza",
+    "note": "Un avviso scompare quando la causa è risolta, ad esempio quando un difetto viene chiuso o una manutenzione registrata.",
+    "none": "Nulla richiede attenzione.",
+    "loadFailed": "Impossibile caricare alcuni avvisi."
+  },
   "defects": {
     "title": "Difetti",
     "report": "Segnala un difetto",
@@ -1059,7 +1069,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Altro",
     "licenseNumber": "Numero di licenza",
-    "privacyNote": "Tipo di pilota, dati della licenza e note sono visibili solo in questa pagina. Voli, esportazioni e report non li contengono.",
+    "privacyNote": "Tipo di pilota, dati della licenza e note sono visibili solo in questa pagina; Avvisi mostra anche quando scade una licenza. Voli, esportazioni e report non li contengono.",
     "issuedOn": "Rilasciata",
     "expiresOn": "Scade",
     "expired": "Scaduta",

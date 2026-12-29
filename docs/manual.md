@@ -77,7 +77,7 @@ The application is divided into three main areas:
 
 | Component | Function |
 |-----------|----------|
-| **View Toggle** | Switch between "Flights" and "Overview" modes |
+| **Page buttons** | Switch between Flights, Overview, Alerts, Equipment, Pilots and Reports |
 | **Import Section** | Drag-drop area and browse button (collapsible) |
 | **Filters Section** | Date range, drone, battery, tags, and range filters (collapsible) |
 | **Flight List** | All imported flights with selection, sorting, and search |
@@ -832,6 +832,23 @@ View per-minute charge usage over time:
 - Zoomable timeline
 - Helps identify battery degradation
 
+### Alerts page
+
+**Alerts** lists everything in the profile that needs attention, most serious first. The button shows how many there are, in red when at least one is a warning. The page counts all flights, whatever the sidebar filters.
+
+| Reason | Warning (red) | Caution (amber) |
+|--------|---------------|-----------------|
+| **Defect** | Open and marked **Do not fly** | Any other open defect |
+| **Maintenance** | Due | Due soon: 75% of a limit is reached |
+| **Health** | A battery or aircraft with the status Warning | Status Caution |
+| **License** | Expired | Expires within 60 days |
+
+- Select a name to go to the Equipment or Pilots page, where you can take care of it.
+- Alerts cannot be dismissed. An alert disappears once its cause is resolved, such as when a defect is closed, maintenance is recorded or a new expiry date is entered.
+- Health is based on the latest 5 flights with health data, so its alert goes away after 5 flights without a finding, or when the item is marked as retired.
+- Retired equipment gives no alerts. Both batteries of a pair share one maintenance alert.
+- Alerts are only shown in the app. No e-mail or other message is sent.
+
 ### Equipment page
 
 **Equipment**, next to Overview, lists the profile's aircraft, batteries, payloads and controllers with their agency, flights, flight time, distance, last flight and maintenance status. Aircraft, batteries and controllers also show the latest firmware, and controllers the app they last flew with. The page counts all flights, whatever the sidebar filters.
@@ -869,7 +886,7 @@ Record what is wrong with an aircraft, battery, payload or controller, and what 
 - Pilots appear by themselves when a flight log names them. Select **Add pilot** to add one yourself.
 - Select **Edit** to set the agency, name, pilot ID, pilot type (**Part 107**, **COA/COW** or **Other**), license number, issue and expiry date, and notes. A changed name, pilot ID or agency shows on all the pilot's flights.
 - Only pilots without flights can be deleted. First give their flights to another pilot.
-- Pilot type, license details and notes are only shown on this page. Flights, exports and reports do not contain them. Backups do, so keep those safe.
+- Pilot type, license details and notes are only shown on this page. [Alerts](#alerts-page) also shows a pilot's name and expiry date when a license is about to expire or has expired. Flights, exports and reports do not contain them. Backups do, so keep those safe.
 
 **License expiry:** enter the date to renew by. For Part 107, whose certificate itself does not expire, that is the date the next recurrent training is due. Dates within 60 days are shown in amber and past ones in red, and the top of the page counts both. A license is still valid on its expiry date.
 

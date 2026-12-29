@@ -19,13 +19,15 @@ import { FlightMap } from '@/components/map/FlightMap';
 import { FlightMessagesModal } from './FlightMessagesModal';
 import { Overview } from './Overview';
 import { FlightDefects } from './FlightDefects';
+import { AlertsButton } from './AlertsButton';
+import { AlertsPage } from './AlertsPage';
 import { EquipmentPage } from './EquipmentPage';
 import { PilotsPage } from './PilotsPage';
 import { ReportsPage } from './ReportsPage';
 import { ProfileSelector } from './ProfileSelector';
 import { PageFooter } from '@/components/ui/PageFooter';
 import { getDetailSamples } from '@/lib/flightDetailSamples';
-import type { DetailSample } from '@/types';
+import type { DetailSample, EquipmentType } from '@/types';
 
 const ChatPanel = lazy(() => import('@/components/chat/ChatPanel').then(module => ({ default: module.ChatPanel })));
 
@@ -48,8 +50,9 @@ export function Dashboard() {
   const [showMessagesModal, setShowMessagesModal] = useState(false);
   const flightScrollRef = useRef<HTMLDivElement>(null);
   const chatEnabled = useFlightStore((state) => state.chatEnabled);
-  const [selectedView, setActiveView] = useState<'flights' | 'overview' | 'equipment' | 'pilots' | 'reports' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
+  const [selectedView, setActiveView] = useState<'flights' | 'overview' | 'alerts' | 'equipment' | 'pilots' | 'reports' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
   const activeView = selectedView === 'chat' && !chatEnabled ? 'overview' : selectedView;
+  const [equipmentTab, setEquipmentTab] = useState<EquipmentType>('aircraft');
   const activeChatProfile = useFlightStore(state => state.activeProfile);
   const [environment, setEnvironment] = useState<{ flightId: number; profile: string; rows: DetailSample[] | null }>();
   const environmentFlightId = currentFlightData?.details?.capabilities.includes('environment') && activeView === 'flights'
@@ -385,8 +388,12 @@ export function Dashboard() {
               >
                 {t('dashboard.overview')}
               </button>
+              <AlertsButton
+                flights={flights} active={activeView === 'alerts'}
+                onClick={() => { setActiveView('alerts'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
+              />
               <button
-                onClick={() => { setActiveView('equipment'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
+                onClick={() => { setEquipmentTab('aircraft'); setActiveView('equipment'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
                 className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'equipment' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
                 aria-pressed={activeView === 'equipment'}
               >
@@ -611,9 +618,17 @@ export function Dashboard() {
               <p className="text-sm" style={{ color: 'var(--ui-muted)' }}>{t('dashboard.loadingFlightData')}</p>
             </div>
           </div>
+        ) : activeView === 'alerts' ? (
+          <div key="alerts" className="w-full h-full overflow-auto">
+            <AlertsPage
+              flights={flights}
+              onOpenEquipment={(type) => { setEquipmentTab(type); setActiveView('equipment'); }}
+              onOpenPilots={() => setActiveView('pilots')}
+            />
+          </div>
         ) : activeView === 'equipment' ? (
           <div key="equipment" className="w-full h-full overflow-auto">
-            <EquipmentPage flights={flights} unitPrefs={unitPrefs} onOpenFlight={openFlight} />
+            <EquipmentPage flights={flights} unitPrefs={unitPrefs} onOpenFlight={openFlight} initialTab={equipmentTab} />
           </div>
         ) : activeView === 'pilots' ? (
           <div key="pilots" className="w-full h-full overflow-auto">

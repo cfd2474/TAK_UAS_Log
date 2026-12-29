@@ -1,0 +1,125 @@
+import type { TFunction } from 'i18next';
+import { currentState, equipmentKey, isClosed } from '@/lib/defects';
+import type { NamedEquipmentRow } from '@/lib/equipment';
+import { aircraftSummary, alertText, batteryFindings, batterySummary, type HealthBySerial } from '@/lib/equipmentHealth';
+import { daysSince, type MaintenanceLimits } from '@/lib/maintenance';
+import { licenseState } from '@/lib/pilotCurrency';
+import { pilotLabel } from '@/lib/pilots';
+import type { Defect, EquipmentType, PilotListEntry } from '@/types';
+
+export type AlertKind = 'defect' | 'maintenance' | 'health' | 'license';
+export type AlertLevel = 'caution' | 'warning';
+
+/** Something about an item or a pilot that needs attention. */
+export interface Alert {
+  key: string;
+  kind: AlertKind;
+  level: AlertLevel;
+  /** The item or pilot. */
+  name: string;
+  /** Null for a pilot. */
+  equipment: EquipmentType | null;
+  /** What is the matter, in words. */
+  text: string;
+}
+
+/** Turns data into words the way the user has set them up. */
+export interface AlertWording {
+  t: TFunction;
+  locale: string;
+  formatDay: (isoDay: string) => string;
+  displaySerial: (serial: string) => string;
+}
+
+/** `rows` is all equipment, so that defects of retired items can be left out. */
+export function defectAlerts(defects: Defect[], rows: NamedEquipmentRow[], { t, displaySerial }: AlertWording): Alert[] {
+  const rowByKey = new Map(rows.map((row) => [row.key, row]));
+  return defects.flatMap((defect) => {
+    const row = rowByKey.get(equipmentKey(defect));
+    if (isClosed(defect) || row?.retired) return [];
+    const { severity, stage } = currentState(defect);
+    return [{
+      key: `defect:${defect.id}`,
+      kind: 'defect',
+      level: severity === 'grounded' ? 'warning' : 'caution',
+      // Equipment that was deleted since is not listed any more.
+      name: row?.name ?? displaySerial(defect.serial),
+      equipment: defect.type,
+      text: [defect.title, t(`defects.${severity}`), t(`defects.${stage}`)].join(' · '),
+    } satisfies Alert];
+  });
+}
+
+/** Batteries maintained as a pair give one alert. */
+export function maintenanceAlerts(rows: NamedEquipmentRow[], limits: MaintenanceLimits, { t, locale }: AlertWording): Alert[] {
+  const alerts = new Map<string, Alert>();
+  for (const { type, state, progress, members, name } of rows) {
+    if (type === 'controller' || !progress || !state || state === 'ok') continue;
+    const key = `maintenance:${type}:${members.join('|')}`;
+    const partner = alerts.get(key);
+    if (partner) {
+      if (partner.name !== name) partner.name += ` + ${name}`;
+      continue;
+    }
+    const limit = limits[type];
+    const days = daysSince(progress.lastReset);
+    const number = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 1 });
+    alerts.set(key, {
+      key, name,
+      kind: 'maintenance',
+      level: state === 'due' ? 'warning' : 'caution',
+      equipment: type,
+      text: [
+        t(`equipment.${state}`),
+        `${t('pilots.flights')}: ${number(progress.flights)}/${number(limit.flights)}`,
+        `${t('pilots.flightTime')}: ${number(progress.airtime)}/${number(limit.airtime)}\u00a0h`,
+        ...(days === null ? [] : [t('pilots.days', { n: `${number(days)}/${number(limit.days)}` })]),
+      ].join(' · '),
+    });
+  }
+  return Array.from(alerts.values());
+}
+
+/** The condition shown on the Equipment page, with what was found in the newest flight that led to it. */
+export function healthAlerts(rows: NamedEquipmentRow[], health: HealthBySerial, { t, locale }: AlertWording): Alert[] {
+  const found = ({ type, item }: NamedEquipmentRow) => {
+    if (!item) return null;
+    if (type === 'battery') {
+      const records = health.battery.get(item.serial) ?? [];
+      const { level } = batterySummary(records);
+      const record = records.find(({ battery }) => battery.level === level);
+      return { level, findings: record ? batteryFindings(record, t, locale) : [] };
+    }
+    if (type === 'aircraft') {
+      const records = health.aircraft.get(item.serial) ?? [];
+      const { level } = aircraftSummary(records);
+      const record = records.find(({ aircraftLevel }) => aircraftLevel === level);
+      return { level, findings: record?.aircraftAlerts.map(alertText) ?? [] };
+    }
+    return null;
+  };
+  return rows.flatMap((row) => {
+    const result = row.retired ? null : found(row);
+    if (result?.level !== 'caution' && result?.level !== 'warning') return [];
+    return [{
+      key: `health:${row.key}`, kind: 'health', level: result.level, name: row.name, equipment: row.type,
+      text: result.findings.join(' · '),
+    } satisfies Alert];
+  });
+}
+
+export function licenseAlerts(pilots: PilotListEntry[], now: Date, { t, formatDay }: AlertWording): Alert[] {
+  return pilots.flatMap((pilot) => {
+    const { expiresOn } = pilot.credentials;
+    const state = licenseState(pilot.credentials, now);
+    if (!expiresOn || !state || state === 'valid') return [];
+    return [{
+      key: `license:${pilot.id}`,
+      kind: 'license',
+      level: state === 'expired' ? 'warning' : 'caution',
+      name: pilotLabel(pilot),
+      equipment: null,
+      text: `${t(state === 'expired' ? 'pilots.expired' : 'pilots.expiresOn')}: ${formatDay(expiresOn)}`,
+    } satisfies Alert];
+  });
+}

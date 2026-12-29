@@ -985,6 +985,16 @@
     "controllers": "遥控器",
     "noControllers": "还没有遥控器。飞行日志中包含遥控器时会显示在此处，您也可以手动添加。"
   },
+  "alerts": {
+    "title": "提醒",
+    "about": "对象",
+    "reason": "原因",
+    "defect": "故障",
+    "license": "执照",
+    "note": "原因解决后提醒会消失，例如关闭故障或记录维护后。",
+    "none": "没有需要注意的事项。",
+    "loadFailed": "部分提醒无法加载。"
+  },
   "defects": {
     "title": "故障",
     "report": "报告故障",
@@ -1058,7 +1068,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "其他",
     "licenseNumber": "执照编号",
-    "privacyNote": "飞手类型、执照信息和备注仅在此页面显示。飞行记录、导出和报告均不包含这些信息。",
+    "privacyNote": "飞手类型、执照信息和备注仅在此页面显示；“提醒”页面还会显示执照的到期时间。飞行记录、导出和报告均不包含这些信息。",
     "issuedOn": "签发日期",
     "expiresOn": "到期日期",
     "expired": "已过期",

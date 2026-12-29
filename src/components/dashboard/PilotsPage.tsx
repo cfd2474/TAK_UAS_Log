@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/ui/Dialog';
 import { SortableTable, type TableColumn, type TableSort } from '@/components/ui/SortableTable';
@@ -12,6 +12,7 @@ import type { Flight, PilotCredentials, PilotDetails, PilotListEntry } from '@/t
 import { LicenseExpiry } from './LicenseExpiry';
 import { NO_CREDENTIALS, PILOT_TYPE_LABEL, PilotForm, pilotInputClass } from './PilotForm';
 import { PilotImportDialog } from './PilotImportDialog';
+import { usePilotList } from './usePilotList';
 
 interface PilotRow {
   entry: PilotListEntry;
@@ -34,23 +35,11 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
   const appLanguage = useFlightStore((state) => state.appLanguage);
   const updatePilot = useFlightStore((state) => state.updatePilot);
   const refreshPilots = useFlightStore((state) => state.refreshPilots);
-  const [pilots, setPilots] = useState<PilotListEntry[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { pilots, failed, reload: load } = usePilotList(flights);
   const [period, setPeriod] = useState<RecentPeriod>(90);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<TableSort>({ key: 'name', descending: false });
   const [open, setOpen] = useState<PilotListEntry | 'new' | 'import' | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setPilots(await api.listPilots());
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
-  // Flights bring new pilots, and change when another profile is opened.
-  useEffect(() => { void load(); }, [flights, load]);
 
   // Taken anew with every load, so a page left open does not stay in the past.
   const now = useMemo(() => new Date(), [flights, pilots]);

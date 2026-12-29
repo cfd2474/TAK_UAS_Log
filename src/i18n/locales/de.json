@@ -985,6 +985,16 @@
     "controllers": "Fernsteuerungen",
     "noControllers": "Noch keine Fernsteuerungen. Sie erscheinen hier, wenn ein Flugprotokoll sie nennt, oder du fügst sie hinzu."
   },
+  "alerts": {
+    "title": "Hinweise",
+    "about": "Betrifft",
+    "reason": "Grund",
+    "defect": "Mangel",
+    "license": "Lizenz",
+    "note": "Ein Hinweis verschwindet, sobald seine Ursache behoben ist, zum Beispiel wenn ein Mangel geschlossen oder eine Wartung eingetragen wird.",
+    "none": "Nichts erfordert Aufmerksamkeit.",
+    "loadFailed": "Einige Hinweise konnten nicht geladen werden."
+  },
   "defects": {
     "title": "Mängel",
     "report": "Mangel melden",
@@ -1058,7 +1068,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Sonstige",
     "licenseNumber": "Lizenznummer",
-    "privacyNote": "Pilotentyp, Lizenzdaten und Notizen werden nur auf dieser Seite angezeigt. Flüge, Exporte und Berichte enthalten sie nicht.",
+    "privacyNote": "Pilotentyp, Lizenzdaten und Notizen werden nur auf dieser Seite angezeigt; unter „Hinweise“ steht außerdem, wann eine Lizenz abläuft. Flüge, Exporte und Berichte enthalten sie nicht.",
     "issuedOn": "Ausgestellt",
     "expiresOn": "Läuft ab",
     "expired": "Abgelaufen",

@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.20.0 — 2026-12-29
+
+- **Alerts page:** one list of everything that needs attention: open defects, maintenance that is due or due soon, battery and aircraft health warnings, and pilot licenses that have expired or expire within 60 days. The new **Alerts** button shows how many there are. An alert disappears once its cause is resolved. See the [manual](../docs/manual.md#alerts-page).
+- Alerts shows the name and license expiry date of pilots whose license needs renewing. Anyone who can open the profile sees them, as on the Pilots page.
+
 ## v4.19.0 — 2026-12-29
 
 - **License expiry:** record when each pilot's license was issued and by when it has to be renewed. The Pilots page marks dates within 60 days and dates that have passed. The CSV template has both dates; files made with an older template still work. See the [manual](../docs/manual.md#pilots-page).

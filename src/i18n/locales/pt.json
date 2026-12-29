@@ -83,6 +83,7 @@
     "maintenanceOverdue": "{{days}}d atrasado",
     "maintenanceOk": "Em dia",
     "searchTags": "Buscar tags…",
+    "controller": "Controle remoto",
     "noMatchingDrones": "Nenhum drone encontrado",
     "noMatchingBatteries": "Nenhuma bateria encontrada",
     "noMatchingTags": "Nenhuma tag encontrada",
@@ -979,6 +980,16 @@
     "controllers": "Controles remotos",
     "noControllers": "Ainda não há controles remotos. Eles aparecem aqui quando um registro de voo os menciona, ou você pode adicioná-los."
   },
+  "alerts": {
+    "title": "Alertas",
+    "about": "Referente a",
+    "reason": "Motivo",
+    "defect": "Defeito",
+    "license": "Licença",
+    "note": "Um alerta desaparece quando a causa é resolvida, por exemplo, quando um defeito é encerrado ou uma manutenção é registrada.",
+    "none": "Nada requer atenção.",
+    "loadFailed": "Não foi possível carregar alguns alertas."
+  },
   "defects": {
     "title": "Defeitos",
     "report": "Relatar um defeito",
@@ -1052,7 +1063,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Outro",
     "licenseNumber": "Número da licença",
-    "privacyNote": "O tipo de piloto, os dados da licença e as notas só aparecem nesta página. Voos, exportações e relatórios não os contêm.",
+    "privacyNote": "O tipo de piloto, os dados da licença e as notas só aparecem nesta página; Alertas também mostra quando uma licença expira. Voos, exportações e relatórios não os contêm.",
     "issuedOn": "Emitida",
     "expiresOn": "Expira",
     "expired": "Expirada",

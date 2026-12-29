@@ -983,6 +983,16 @@
     "controllers": "Kontrolery",
     "noControllers": "Brak kontrolerów. Pojawią się tutaj, gdy wymieni je dziennik lotu, albo możesz je dodać."
   },
+  "alerts": {
+    "title": "Alerty",
+    "about": "Dotyczy",
+    "reason": "Powód",
+    "defect": "Usterka",
+    "license": "Licencja",
+    "note": "Alert znika, gdy jego przyczyna zostanie usunięta, na przykład po zamknięciu usterki lub zapisaniu przeglądu.",
+    "none": "Nic nie wymaga uwagi.",
+    "loadFailed": "Nie udało się wczytać niektórych alertów."
+  },
   "defects": {
     "title": "Usterki",
     "report": "Zgłoś usterkę",
@@ -1056,7 +1066,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Inny",
     "licenseNumber": "Numer licencji",
-    "privacyNote": "Typ pilota, dane licencji i notatki są widoczne tylko na tej stronie. Loty, eksporty i raporty ich nie zawierają.",
+    "privacyNote": "Typ pilota, dane licencji i notatki są widoczne tylko na tej stronie; strona Alerty pokazuje też, kiedy licencja wygasa. Loty, eksporty i raporty ich nie zawierają.",
     "issuedOn": "Wydano",
     "expiresOn": "Wygasa",
     "expired": "Wygasła",

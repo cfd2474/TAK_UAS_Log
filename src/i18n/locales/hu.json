@@ -988,6 +988,16 @@
     "controllers": "Távirányítók",
     "noControllers": "Még nincsenek távirányítók. Akkor jelennek meg itt, ha egy repülési napló megnevezi őket, vagy hozzáadhatja őket."
   },
+  "alerts": {
+    "title": "Riasztások",
+    "about": "Érintett",
+    "reason": "Ok",
+    "defect": "Hiba",
+    "license": "Engedély",
+    "note": "A riasztás eltűnik, amint az oka megszűnik, például ha egy hibát lezárnak vagy egy karbantartást rögzítenek.",
+    "none": "Semmi sem igényel figyelmet.",
+    "loadFailed": "Néhány riasztást nem sikerült betölteni."
+  },
   "defects": {
     "title": "Hibák",
     "report": "Hiba bejelentése",
@@ -1061,7 +1071,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Egyéb",
     "licenseNumber": "Engedélyszám",
-    "privacyNote": "A pilótatípus, az engedély adatai és a jegyzetek csak ezen az oldalon láthatók. A repülések, exportok és jelentések nem tartalmazzák őket.",
+    "privacyNote": "A pilótatípus, az engedély adatai és a jegyzetek csak ezen az oldalon láthatók; a Riasztások oldal azt is mutatja, mikor jár le egy engedély. A repülések, exportok és jelentések nem tartalmazzák őket.",
     "issuedOn": "Kiállítva",
     "expiresOn": "Lejár",
     "expired": "Lejárt",

@@ -986,6 +986,16 @@
     "controllers": "Controles remotos",
     "noControllers": "Aún no hay controles remotos. Aparecen aquí cuando un registro de vuelo los nombra, o puedes añadirlos."
   },
+  "alerts": {
+    "title": "Alertas",
+    "about": "Referente a",
+    "reason": "Motivo",
+    "defect": "Defecto",
+    "license": "Licencia",
+    "note": "Una alerta desaparece cuando se resuelve su causa, por ejemplo, al cerrar un defecto o registrar un mantenimiento.",
+    "none": "Nada requiere atención.",
+    "loadFailed": "No se pudieron cargar algunas alertas."
+  },
   "defects": {
     "title": "Defectos",
     "report": "Notificar un defecto",
@@ -1059,7 +1069,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Otro",
     "licenseNumber": "Número de licencia",
-    "privacyNote": "El tipo de piloto, los datos de la licencia y las notas solo se muestran en esta página. Los vuelos, las exportaciones y los informes no los contienen.",
+    "privacyNote": "El tipo de piloto, los datos de la licencia y las notas solo se muestran en esta página; Alertas también muestra cuándo vence una licencia. Los vuelos, las exportaciones y los informes no los contienen.",
     "issuedOn": "Emitida",
     "expiresOn": "Caduca",
     "expired": "Caducada",

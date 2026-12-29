@@ -30,6 +30,14 @@ export function onSessionExpired(cb: () => void): void {
   _onSessionExpired = cb;
 }
 
+const fleetListeners = new Set<() => void>();
+
+/** Call `listener` after equipment, defects or pilots were changed here. Returns how to stop. */
+export function onFleetChanged(listener: () => void): () => void {
+  fleetListeners.add(listener);
+  return () => { fleetListeners.delete(listener); };
+}
+
 /**
  * Read a profile-related key, preferring the tab-scoped sessionStorage
  * (so each tab can be on a different profile) and falling back to
@@ -102,6 +110,9 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
       _onSessionExpired?.();
     }
     throw new Error(errorMsg);
+  }
+  if ((options?.method ?? 'GET') !== 'GET' && /^\/(equipment|defects|pilots)\b/.test(url)) {
+    fleetListeners.forEach((listener) => listener());
   }
   if (response.status === 204) return undefined as T;
   return response.json();

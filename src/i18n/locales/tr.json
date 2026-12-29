@@ -988,6 +988,16 @@
     "controllers": "Kumandalar",
     "noControllers": "Henüz kumanda yok. Bir uçuş kaydında yer aldıklarında burada görünürler veya siz ekleyebilirsiniz."
   },
+  "alerts": {
+    "title": "Uyarılar",
+    "about": "İlgili",
+    "reason": "Neden",
+    "defect": "Arıza",
+    "license": "Lisans",
+    "note": "Bir uyarı, nedeni giderildiğinde kaybolur; örneğin bir arıza kapatıldığında veya bakım kaydedildiğinde.",
+    "none": "Dikkat gerektiren bir şey yok.",
+    "loadFailed": "Bazı uyarılar yüklenemedi."
+  },
   "defects": {
     "title": "Arızalar",
     "report": "Arıza bildir",
@@ -1061,7 +1071,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Diğer",
     "licenseNumber": "Lisans numarası",
-    "privacyNote": "Pilot türü, lisans bilgileri ve notlar yalnızca bu sayfada gösterilir. Uçuşlar, dışa aktarmalar ve raporlar bunları içermez.",
+    "privacyNote": "Pilot türü, lisans bilgileri ve notlar yalnızca bu sayfada gösterilir; Uyarılar sayfası bir lisansın ne zaman sona erdiğini de gösterir. Uçuşlar, dışa aktarmalar ve raporlar bunları içermez.",
     "issuedOn": "Verildi",
     "expiresOn": "Bitiş",
     "expired": "Süresi doldu",

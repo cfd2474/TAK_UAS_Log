@@ -985,6 +985,16 @@
     "controllers": "Afstandsbedieningen",
     "noControllers": "Nog geen afstandsbedieningen. Ze verschijnen hier wanneer een vluchtlogboek ze noemt, of je kunt ze toevoegen."
   },
+  "alerts": {
+    "title": "Meldingen",
+    "about": "Betreft",
+    "reason": "Reden",
+    "defect": "Defect",
+    "license": "Licentie",
+    "note": "Een melding verdwijnt zodra de oorzaak is opgelost, bijvoorbeeld als een defect wordt gesloten of onderhoud wordt vastgelegd.",
+    "none": "Niets vraagt om aandacht.",
+    "loadFailed": "Sommige meldingen konden niet worden geladen."
+  },
   "defects": {
     "title": "Defecten",
     "report": "Defect melden",
@@ -1058,7 +1068,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Overig",
     "licenseNumber": "Licentienummer",
-    "privacyNote": "Type piloot, licentiegegevens en notities staan alleen op deze pagina. Vluchten, exports en rapporten bevatten ze niet.",
+    "privacyNote": "Type piloot, licentiegegevens en notities staan alleen op deze pagina; Meldingen toont ook wanneer een licentie verloopt. Vluchten, exports en rapporten bevatten ze niet.",
     "issuedOn": "Afgegeven",
     "expiresOn": "Verloopt",
     "expired": "Verlopen",

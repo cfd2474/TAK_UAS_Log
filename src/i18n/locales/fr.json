@@ -986,6 +986,16 @@
     "controllers": "Radiocommandes",
     "noControllers": "Aucune radiocommande pour l'instant. Elles apparaissent ici lorsqu'un journal de vol les mentionne, ou vous pouvez les ajouter."
   },
+  "alerts": {
+    "title": "Alertes",
+    "about": "Concerne",
+    "reason": "Motif",
+    "defect": "Défaut",
+    "license": "Licence",
+    "note": "Une alerte disparaît dès que sa cause est résolue, par exemple quand un défaut est clos ou qu'un entretien est enregistré.",
+    "none": "Rien ne demande votre attention.",
+    "loadFailed": "Certaines alertes n'ont pas pu être chargées."
+  },
   "defects": {
     "title": "Défauts",
     "report": "Signaler un défaut",
@@ -1059,7 +1069,7 @@
     "typeCoaCow": "COA/COW",
     "typeOther": "Autre",
     "licenseNumber": "Numéro de licence",
-    "privacyNote": "Le type de pilote, les données de la licence et les notes ne s'affichent que sur cette page. Les vols, exports et rapports ne les contiennent pas.",
+    "privacyNote": "Le type de pilote, les données de la licence et les notes ne s'affichent que sur cette page ; la page Alertes indique aussi quand une licence expire. Les vols, exports et rapports ne les contiennent pas.",
     "issuedOn": "Délivrée",
     "expiresOn": "Expire",
     "expired": "Expirée",
