@@ -19,6 +19,7 @@ import { FlightMap } from '@/components/map/FlightMap';
 import { FlightMessagesModal } from './FlightMessagesModal';
 import { Overview } from './Overview';
 import { EquipmentPage } from './EquipmentPage';
+import { PilotsPage } from './PilotsPage';
 import { ReportsPage } from './ReportsPage';
 import { ProfileSelector } from './ProfileSelector';
 import { PageFooter } from '@/components/ui/PageFooter';
@@ -46,7 +47,7 @@ export function Dashboard() {
   const [showMessagesModal, setShowMessagesModal] = useState(false);
   const flightScrollRef = useRef<HTMLDivElement>(null);
   const chatEnabled = useFlightStore((state) => state.chatEnabled);
-  const [selectedView, setActiveView] = useState<'flights' | 'overview' | 'equipment' | 'reports' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
+  const [selectedView, setActiveView] = useState<'flights' | 'overview' | 'equipment' | 'pilots' | 'reports' | 'chat'>(() => window.location.hash === '#chat' ? 'chat' : 'overview');
   const activeView = selectedView === 'chat' && !chatEnabled ? 'overview' : selectedView;
   const activeChatProfile = useFlightStore(state => state.activeProfile);
   const [environment, setEnvironment] = useState<{ flightId: number; profile: string; rows: DetailSample[] | null }>();
@@ -391,6 +392,13 @@ export function Dashboard() {
                 {t('equipment.title')}
               </button>
               <button
+                onClick={() => { setActiveView('pilots'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
+                className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'pilots' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
+                aria-pressed={activeView === 'pilots'}
+              >
+                {t('pilots.pilots')}
+              </button>
+              <button
                 onClick={() => { setActiveView('reports'); if (window.innerWidth < 768) setIsSidebarHidden(true); }}
                 className={`flex-1 basis-[28%] text-xs py-1.5 rounded-lg border transition-colors ${activeView === 'reports' ? 'bg-drone-primary/20 border-drone-primary text-white' : 'border-gray-700 text-gray-400 hover:text-white'}`}
                 aria-pressed={activeView === 'reports'}
@@ -606,6 +614,10 @@ export function Dashboard() {
           <div key="equipment" className="w-full h-full overflow-auto">
             <EquipmentPage flights={flights} unitPrefs={unitPrefs} onOpenFlight={openFlight} />
           </div>
+        ) : activeView === 'pilots' ? (
+          <div key="pilots" className="w-full h-full overflow-auto">
+            <PilotsPage flights={flights} unitPrefs={unitPrefs} />
+          </div>
         ) : activeView === 'reports' ? (
           <div key="reports" className="w-full h-full overflow-auto">
             <ReportsPage flights={flights} unitPrefs={unitPrefs} />
@@ -618,6 +630,7 @@ export function Dashboard() {
                 flights={flights}
                 unitPrefs={unitPrefs}
                 onSelectFlight={openFlight}
+                onManagePilots={() => setActiveView('pilots')}
               />
             ) : (
               <div className="flex-1 flex items-center justify-center h-full">

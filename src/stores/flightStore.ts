@@ -6,7 +6,8 @@
 import { create } from 'zustand';
 import * as api from '@/lib/api';
 import { parseLimits, type MaintenanceLimits, type MaintenanceThresholds } from '@/lib/maintenance';
-import type { MaintainedType, Flight, FlightDataResponse, Pilot, PilotDetails, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats } from '@/types';
+import { withoutCredentials } from '@/lib/pilots';
+import type { MaintainedType, Flight, FlightDataResponse, Pilot, PilotEdit, ImportResult, MaintenanceLog, NewMaintenanceLog, OverviewStats } from '@/types';
 import {
   normalizeSerial,
   LEGACY_DATE_LOCALE_MAP,
@@ -71,7 +72,9 @@ interface FlightState {
   /** Rejects on failure, so the picker can show the reason. */
   assignPilot: (flightIds: number[], pilot: Pilot | null) => Promise<void>;
   /** Correct a pilot on all their flights. Rejects on failure. */
-  updatePilot: (id: string, details: PilotDetails) => Promise<void>;
+  updatePilot: (id: string, edit: PilotEdit) => Promise<void>;
+  /** Show the pilots as listed now on their flights, after many changed at once. */
+  refreshPilots: () => Promise<void>;
   addTag: (flightId: number, tag: string) => Promise<void>;
   removeTag: (flightId: number, tag: string) => Promise<void>;
   loadAllTags: () => Promise<void>;
@@ -181,13 +184,12 @@ interface FlightState {
   logout: () => void;
 }
 
-/** The loaded flights with `pilot` set on those that match. */
-function withPilot(
+/** The loaded flights, each with the pilot that `pilotOf` returns. */
+function withPilots(
   state: Pick<FlightState, 'flights' | 'currentFlightData' | '_flightDataCache'>,
-  matches: (flight: Flight) => boolean,
-  pilot: Pilot | null,
+  pilotOf: (flight: Flight) => Flight['pilot'],
 ) {
-  const update = (flight: Flight) => (matches(flight) ? { ...flight, pilot } : flight);
+  const update = (flight: Flight) => ({ ...flight, pilot: pilotOf(flight) });
   const updateData = (data: FlightDataResponse) => ({ ...data, flight: update(data.flight) });
   return {
     flights: state.flights.map(update),
@@ -681,13 +683,18 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   assignPilot: async (flightIds: number[], pilot: Pilot | null) => {
     await api.assignPilot(flightIds, pilot?.id ?? null);
     const changed = new Set(flightIds);
-    set((state) => withPilot(state, (flight) => changed.has(flight.id), pilot));
+    set((state) => withPilots(state, (flight) => (changed.has(flight.id) ? pilot : flight.pilot)));
   },
 
   // Correct a pilot on all their flights
-  updatePilot: async (id: string, details: PilotDetails) => {
-    const pilot = await api.updatePilot(id, details);
-    set((state) => withPilot(state, (flight) => flight.pilot?.id === id, pilot));
+  updatePilot: async (id: string, edit: PilotEdit) => {
+    const pilot = await api.updatePilot(id, edit);
+    set((state) => withPilots(state, (flight) => (flight.pilot?.id === id ? pilot : flight.pilot)));
+  },
+
+  refreshPilots: async () => {
+    const pilots = new Map((await api.listPilots()).map((entry) => [entry.id, withoutCredentials(entry)]));
+    set((state) => withPilots(state, ({ pilot }) => (pilot && pilots.get(pilot.id)) ?? pilot));
   },
 
   // Update flight color

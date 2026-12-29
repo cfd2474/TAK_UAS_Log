@@ -841,9 +841,26 @@ View per-minute charge usage over time:
 - Select **History** to see every flight of the item. Select a flight to open it.
 - A warning that does not say which battery it means counts for all batteries of that flight.
 
+### Pilots page
+
+**Pilots** lists the profile's pilots with their agency, pilot type, license number, notes, flights, flight time, distance and last flight. The page counts all flights, whatever the sidebar filters.
+
+- Pilots appear by themselves when a flight log names them. Select **Add pilot** to add one yourself.
+- Select **Edit** to set the agency, name, pilot ID, pilot type (**Part 107**, **COA/COW** or **Other**), license number and notes. A changed name, pilot ID or agency shows on all the pilot's flights.
+- Only pilots without flights can be deleted. First give their flights to another pilot.
+- Pilot type, license number and notes are only shown on this page. Flights, exports and reports do not contain them. Backups do, so keep those safe.
+
+**Import CSV** adds or completes many pilots at once:
+
+1. Select **Download template** and fill in one pilot per row. A name or a pilot ID is required. The pilot type is `107`, `COA/COW` or `Other`.
+2. Save the file as CSV and select **Choose CSV file**. The window shows which pilots are new and which will be updated. Nothing is saved yet.
+3. Select **Import**. If a row has a problem, nothing is imported and the window names the row.
+
+A row belongs to a listed pilot when the agency and pilot ID match, or, when neither has an ID, when the agency and name match. Filled cells replace what is listed; empty cells change nothing.
+
 ### Reports page
 
-**Reports**, next to Equipment, has ready-made reports: monthly and annual stats, by aircraft, pilot, agency, battery and payload, a flight log, maintenance done and maintenance status.
+**Reports**, next to Pilots, has ready-made reports: monthly and annual stats, by aircraft, pilot, agency, battery and payload, a flight log, maintenance done and maintenance status.
 
 - Choose a report, then a **Period**: a preset, or **Custom** with a first and last day. Reports count all flights in the period, whatever the sidebar filters.
 - A flight belongs to the day it was where it took off. Flights without a date are only included in **All time**.

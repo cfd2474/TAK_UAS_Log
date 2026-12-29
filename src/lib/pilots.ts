@@ -8,6 +8,11 @@ export interface FilterOption {
   label: string;
 }
 
+/** A listed pilot as it may be attached to a flight: license and notes stay in the list. */
+export function withoutCredentials({ id, name, pilotId, agency }: Pilot): Pilot {
+  return { id, name, pilotId, agency };
+}
+
 /** "Name · ID", or whichever is set. */
 export function pilotName(pilot: PilotDetails): string {
   return [pilot.name, pilot.pilotId].filter(Boolean).join(' · ');

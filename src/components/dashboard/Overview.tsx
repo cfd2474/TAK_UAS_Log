@@ -53,9 +53,10 @@ interface OverviewProps {
   flights: Flight[];
   unitPrefs: UnitPreferences;
   onSelectFlight?: (flightId: number) => void;
+  onManagePilots: () => void;
 }
 
-export function Overview({ stats, flights, unitPrefs, onSelectFlight }: OverviewProps) {
+export function Overview({ stats, flights, unitPrefs, onSelectFlight, onManagePilots }: OverviewProps) {
   const { t } = useTranslation();
   const locale = useFlightStore((state) => state.locale);
   const dateLocale = useFlightStore((state) => state.dateLocale);
@@ -376,6 +377,7 @@ export function Overview({ stats, flights, unitPrefs, onSelectFlight }: Overview
         flights={filteredFlights}
         showIdlePilots={filteredFlights.length === flights.length}
         unitPrefs={unitPrefs}
+        onManagePilots={onManagePilots}
       />
 
       {/* Charts Row */}

@@ -38,7 +38,29 @@ export interface Pilot extends PilotDetails {
   id: string;
 }
 
+export type PilotType = 'part107' | 'coa_cow' | 'other';
+
+/** What a user recorded about a pilot. Only in the pilot list, never on a flight. */
+export interface PilotCredentials {
+  type: PilotType | null;
+  licenseNumber: string;
+  notes: string;
+}
+
+/** For adding or correcting a pilot. Without `credentials`, a listed pilot keeps the current ones. */
+export interface PilotEdit extends PilotDetails {
+  credentials?: PilotCredentials;
+}
+
+/** What importing one row does, or why it cannot be imported. */
+export type PilotImportRow =
+  | { result: 'added' | 'updated' | 'unchanged' }
+  /** `reason` is the index of the earlier row with the same pilot. */
+  | { result: 'repeats'; reason: number }
+  | { result: 'invalid'; reason: string };
+
 export interface PilotListEntry extends Pilot {
+  credentials: PilotCredentials;
   flightCount: number;
 }
 

@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 pub const MAX_FIELD_CHARS: usize = 200;
+const MAX_NOTES_CHARS: usize = 2000;
 
 /// Agency, name and ID as recorded with a flight or typed by a user.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -25,11 +26,103 @@ pub struct Pilot {
     pub details: PilotDetails,
 }
 
+/// What the pilot flies under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PilotType {
+    Part107,
+    CoaCow,
+    Other,
+}
+
+impl PilotType {
+    const ALL: [Self; 3] = [Self::Part107, Self::CoaCow, Self::Other];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Part107 => "part107",
+            Self::CoaCow => "coa_cow",
+            Self::Other => "other",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.as_str() == name)
+    }
+}
+
+/// What a user recorded about a pilot. Personal, so it is only part of the
+/// pilot list: flights, and with them exports and reports, never carry it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PilotCredentials {
+    #[serde(rename = "type")]
+    pub kind: Option<PilotType>,
+    pub license_number: String,
+    pub notes: String,
+}
+
+impl PilotCredentials {
+    pub fn validated(&self) -> Result<Self, &'static str> {
+        let credentials = Self {
+            kind: self.kind,
+            license_number: clean(&self.license_number),
+            notes: self.notes.trim().to_owned(),
+        };
+        if credentials.license_number.chars().count() > MAX_FIELD_CHARS {
+            return Err("each field can have up to 200 characters");
+        }
+        if credentials.notes.chars().count() > MAX_NOTES_CHARS {
+            return Err("notes can have up to 2000 characters");
+        }
+        Ok(credentials)
+    }
+
+    /// These credentials, with blanks filled in from `other`.
+    pub fn or(self, other: Self) -> Self {
+        let filled = |own: String, other: String| if own.is_empty() { other } else { own };
+        Self {
+            kind: self.kind.or(other.kind),
+            license_number: filled(self.license_number, other.license_number),
+            notes: filled(self.notes, other.notes),
+        }
+    }
+}
+
+/// Body for adding or correcting a pilot.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct PilotEdit {
+    #[serde(flatten)]
+    pub details: PilotDetails,
+    /// Left out: a new pilot has none, a listed pilot keeps the current ones.
+    #[serde(default)]
+    pub credentials: Option<PilotCredentials>,
+}
+
+/// What importing one row of a pilot file does, or why it cannot be imported.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase", tag = "result", content = "reason")]
+pub enum PilotImportRow {
+    Added,
+    Updated,
+    Unchanged,
+    /// The same pilot as this earlier row, counted from 0.
+    Repeats(usize),
+    Invalid(&'static str),
+}
+
+impl PilotImportRow {
+    pub fn is_problem(&self) -> bool {
+        matches!(self, Self::Repeats(_) | Self::Invalid(_))
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PilotListEntry {
     #[serde(flatten)]
     pub pilot: Pilot,
+    pub credentials: PilotCredentials,
     pub flight_count: i64,
 }
 
@@ -131,6 +224,28 @@ mod tests {
         }
         let long = read(json!({"name": "é".repeat(500)})).unwrap();
         assert_eq!(long.name.chars().count(), MAX_FIELD_CHARS);
+    }
+
+    #[test]
+    fn credentials_are_checked_and_filled_in() {
+        for kind in PilotType::ALL {
+            assert_eq!(json!(kind), kind.as_str());
+            assert_eq!(PilotType::from_name(kind.as_str()), Some(kind));
+        }
+        let of = |kind, license: &str, notes: &str| PilotCredentials {
+            kind,
+            license_number: license.into(),
+            notes: notes.into(),
+        };
+        let typed = of(Some(PilotType::Part107), "  AB  12 ", " line 1\nline 2 ");
+        let stored = of(Some(PilotType::Part107), "AB 12", "line 1\nline 2");
+        assert_eq!(typed.validated().unwrap(), stored);
+        assert!(of(None, &"x".repeat(201), "").validated().is_err());
+        assert!(of(None, "", &"x".repeat(2001)).validated().is_err());
+        assert_eq!(
+            of(None, "own", "").or(of(Some(PilotType::Other), "other", "n")),
+            of(Some(PilotType::Other), "own", "n")
+        );
     }
 
     #[test]

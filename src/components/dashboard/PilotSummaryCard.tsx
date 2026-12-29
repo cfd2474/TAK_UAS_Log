@@ -6,7 +6,6 @@ import { buildSummaryCsv, summarizeFlights, summaryTotal, type SummaryGrouping, 
 import { formatDateDisplay, formatDistance, formatDuration, type UnitPreferences } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
 import type { Flight, Pilot } from '@/types';
-import { PilotManager } from './PilotManager';
 
 type SortKey = 'name' | 'agency' | 'pilotCount' | 'flights' | 'durationSecs' | 'average' | 'distanceM' | 'aircraftCount' | 'lastFlight';
 
@@ -15,30 +14,28 @@ interface PilotSummaryCardProps {
   /** Also list registered pilots without flights. Off while a filter hides flights. */
   showIdlePilots: boolean;
   unitPrefs: UnitPreferences;
+  onManagePilots: () => void;
 }
 
 /** Flights, hours and distance per pilot or per agency, for the flights given. */
-export function PilotSummaryCard({ flights, showIdlePilots, unitPrefs }: PilotSummaryCardProps) {
+export function PilotSummaryCard({ flights, showIdlePilots, unitPrefs, onManagePilots }: PilotSummaryCardProps) {
   const { t } = useTranslation();
   const locale = useFlightStore((state) => state.locale);
   const dateLocale = useFlightStore((state) => state.dateLocale);
   const appLanguage = useFlightStore((state) => state.appLanguage);
   const [grouping, setGrouping] = useState<SummaryGrouping>('pilot');
   const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'durationSecs', descending: true });
-  const [isManaging, setIsManaging] = useState(false);
   const [error, setError] = useState('');
   const [registered, setRegistered] = useState<Pilot[]>([]);
 
-  // Load again when flights change and after the pilot list was edited.
   useEffect(() => {
-    if (isManaging) return;
     let active = true;
     listPilots().then(
       (list) => { if (active) setRegistered(list); },
       (reason) => console.warn('Failed to load the pilots:', reason),
     );
     return () => { active = false; };
-  }, [flights, isManaging]);
+  }, [flights]);
   const idle = useMemo(() => {
     if (!showIdlePilots) return [];
     const flying = new Set(flights.map((flight) => flight.pilot?.id));
@@ -131,7 +128,7 @@ export function PilotSummaryCard({ flights, showIdlePilots, unitPrefs }: PilotSu
         ))}
         <span className="flex-1" />
         {hasPilots && <button type="button" className={button} onClick={() => void download()}>{t('pilots.download')}</button>}
-        <button type="button" className={button} onClick={() => setIsManaging(true)}>{t('pilots.manage')}</button>
+        <button type="button" className={button} onClick={onManagePilots}>{t('pilots.manage')}</button>
       </div>
       {error && <p role="alert" className="text-xs text-red-400 mb-2">{error}</p>}
       {hasPilots ? (
@@ -172,7 +169,6 @@ export function PilotSummaryCard({ flights, showIdlePilots, unitPrefs }: PilotSu
       ) : (
         <p className="text-sm text-gray-400">{t('pilots.noneInFlights')}</p>
       )}
-      {isManaging && <PilotManager onClose={() => setIsManaging(false)} />}
     </div>
   );
 }

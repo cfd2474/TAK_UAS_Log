@@ -229,7 +229,7 @@ export function FlightList({
   onSelectFlight?: (flightId: number) => void;
   onHighlightFlight?: (flightId: number | null) => void;
   onTopFlightChange?: (flightId: number | null) => void;
-  activeView?: 'flights' | 'overview' | 'equipment' | 'reports' | 'chat';
+  activeView?: 'flights' | 'overview' | 'equipment' | 'pilots' | 'reports' | 'chat';
   onFiltersExpanded?: () => void;
 } = {}) {
   const renderGlobalOverlay = (content: React.ReactNode) => {

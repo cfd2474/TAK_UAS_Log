@@ -523,6 +523,29 @@ async fn keeps_the_pilot_and_offers_the_pilot_list_only_to_users() {
         status(f.client.put(&record).json(&same)).await,
         StatusCode::OK
     );
+    let licensed = json!({"name": "Jane", "pilotId": "107-1", "agency": "County",
+        "credentials": {"type": "part107", "licenseNumber": "L-1", "notes": "Night"}});
+    let saved = body(f.client.put(&record).json(&licensed).send().await.unwrap()).await;
+    assert!(saved.get("credentials").is_none());
+    let list = body(f.client.get(&pilots).send().await.unwrap()).await;
+    assert_eq!(list[0]["credentials"], licensed["credentials"]);
+    let unknown = json!({"name": "Jane", "credentials": {"type": "captain"}});
+    assert_eq!(
+        status(f.client.put(&record).json(&unknown)).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let all_flights = body(f.client.get(&flights).send().await.unwrap()).await;
+    assert!(!all_flights.to_string().contains("L-1"));
+    let import = format!("{pilots}/import");
+    let file = json!({"pilots": [{"name": "Bob"}, {"name": "bob"}, {"agency": "City"}]});
+    let results = body(f.client.post(&import).json(&file).send().await.unwrap()).await;
+    assert_eq!(
+        results,
+        json!([{"result": "added"}, {"result": "repeats", "reason": 0},
+               {"result": "invalid", "reason": "enter a name or a pilot ID"}])
+    );
+    let with_key = f.client.post(&import).bearer_auth(&key).json(&file);
+    assert_eq!(status(with_key).await, StatusCode::FORBIDDEN);
     let blank = json!({"agency": "County"});
     assert_eq!(
         status(f.client.post(&pilots).json(&blank)).await,

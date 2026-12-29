@@ -4,6 +4,12 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.16.0 — 2026-12-28
+
+- **Pilots page:** a new button at the top opens the list of pilots with their flights, flight time and distance. Add, edit and delete pilots there; it replaces the **Manage pilots** window. See the [manual](../docs/manual.md#pilots-page).
+- **Pilot type, license number and notes** can be recorded for each pilot. The type is Part 107, COA/COW or Other. These details are only shown on the Pilots page, not in flights, exports or reports. Backups contain them.
+- **Import pilots from a CSV file,** with a template to download. The import shows what will change before it saves anything.
+
 ## v4.15.2 — 2026-12-28
 
 - **Flight weather is clearly historic:** the weather window shows the date and hour its values are for, in local time at the takeoff location. See the [manual](../docs/manual.md#weather-data).

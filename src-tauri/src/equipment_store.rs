@@ -86,7 +86,7 @@ fn allow_payload_maintenance(conn: &Connection) -> Result<(), DatabaseError> {
     })
 }
 
-fn in_transaction(
+pub(super) fn in_transaction(
     conn: &Connection,
     work: impl FnOnce() -> Result<(), DatabaseError>,
 ) -> Result<(), DatabaseError> {

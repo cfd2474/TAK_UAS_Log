@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/lib/api';
 import { Dialog } from '@/components/ui/Dialog';
-import { knownAgencies, pilotLabel } from '@/lib/pilots';
+import { knownAgencies, pilotLabel, withoutCredentials } from '@/lib/pilots';
 import type { Pilot, PilotDetails } from '@/types';
 import { PilotForm, pilotInputClass } from './PilotForm';
 
@@ -30,7 +30,7 @@ export function PilotPicker({ title, current, onSave, onClose }: PilotPickerProp
     api.listPilots().then(
       (list) => {
         if (!active) return;
-        setPilots(list);
+        setPilots(list.map(withoutCredentials));
         setAdding(list.length === 0);
       },
       () => { if (active) setError(t('pilots.loadFailed')); },

@@ -6,6 +6,8 @@ import type {
   AdsbSummaryPage, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, ImportResult, MaintenanceLog, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
+  PilotEdit,
+  PilotImportRow,
   PilotListEntry,
 } from '@/types';
 
@@ -291,13 +293,21 @@ export async function listPilots(): Promise<PilotListEntry[]> {
   return fetchJson<PilotListEntry[]>('/pilots');
 }
 
-export async function createPilot(details: PilotDetails): Promise<Pilot> {
-  return fetchJson<Pilot>('/pilots', { method: 'POST', body: JSON.stringify(details) });
+export async function createPilot(pilot: PilotEdit): Promise<Pilot> {
+  return fetchJson<Pilot>('/pilots', { method: 'POST', body: JSON.stringify(pilot) });
+}
+
+/**
+ * Add pilots and complete those already listed; blank fields change nothing.
+ * One result per pilot. Nothing is saved if any has a problem, or with `dryRun`.
+ */
+export async function importPilots(pilots: PilotEdit[], dryRun: boolean): Promise<PilotImportRow[]> {
+  return fetchJson<PilotImportRow[]>('/pilots/import', { method: 'POST', body: JSON.stringify({ pilots, dryRun }) });
 }
 
 /** Correct a pilot. The server shows the change on all their flights. */
-export async function updatePilot(id: string, details: PilotDetails): Promise<Pilot> {
-  return fetchJson<Pilot>(`/pilots/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(details) });
+export async function updatePilot(id: string, pilot: PilotEdit): Promise<Pilot> {
+  return fetchJson<Pilot>(`/pilots/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(pilot) });
 }
 
 /** Delete a pilot who has no flights. */
