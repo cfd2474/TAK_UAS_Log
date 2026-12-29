@@ -3,16 +3,17 @@
  * Displays key metrics for the selected flight
  */
 
-import type { FlightDataResponse } from '@/types';
+import type { FlightDataResponse, FlightHealth } from '@/types';
 import { useTranslation } from 'react-i18next';
 import { downloadFile, getFlightData } from '@/lib/api';
 import { buildCsv, buildJson, buildGpx, buildKml, buildKmlRelative } from '@/lib/exportUtils';
-import { useMemo, useState, useRef, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { WeatherModal } from './WeatherModal';
 import { HtmlReportModal } from './HtmlReportModal';
 import { FlightMission } from './FlightMission';
 import { FlightRisk } from './FlightRisk';
 import { FlightNotes } from './FlightNotes';
+import { FlightTitleCard } from './FlightTitleCard';
 import { FlightPeople } from './FlightPeople';
 import weatherIcon from '@/assets/weather-icon.svg';
 import {
@@ -20,92 +21,31 @@ import {
   formatDistance,
   formatSpeed,
   formatAltitude,
-  isDecommissioned,
 } from '@/lib/utils';
-import { formatFlightDateTime } from '@/lib/flightTime';
 import { useFlightStore } from '@/stores/flightStore';
-import { getFlightBatterySerials, getPairedBatteryDisplayName, useBatteryPairIndex } from '@/lib/batteryPairs';
 import { buildHtmlReport, type HtmlReportFieldConfig, type FlightReportData } from '@/lib/htmlReportBuilder';
 import { fetchFlightConditions } from '@/lib/weather';
 
 interface FlightStatsProps {
   data: FlightDataResponse;
+  /** Undefined while loading, null when that failed. */
+  health: FlightHealth | null | undefined;
   /** In meters; loads after the flight. */
   heightAboveGround?: (number | null)[];
 }
 
-export function FlightStats({ data, heightAboveGround }: FlightStatsProps) {
+export function FlightStats({ data, health, heightAboveGround }: FlightStatsProps) {
   const { t } = useTranslation();
   const { flight, telemetry } = data;
   const maxAboveGround = useMemo(
     () => (heightAboveGround ?? []).reduce<number | null>((max, value) => (value !== null && (max === null || value > max) ? value : max), null),
     [heightAboveGround],
   );
-  const { unitPrefs, locale, dateLocale, appLanguage, getBatteryDisplayName, getDroneDisplayName, addTag, removeTag, allTags, getDisplaySerial, timeFormat } = useFlightStore();
+  const { unitPrefs, locale, dateLocale, appLanguage, getBatteryDisplayName, getDroneDisplayName, getDisplaySerial, timeFormat } = useFlightStore();
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [showHtmlReportModal, setShowHtmlReportModal] = useState(false);
   const [isWeatherOpen, setIsWeatherOpen] = useState(false);
-  const [isAddingTag, setIsAddingTag] = useState(false);
-  const [newTagValue, setNewTagValue] = useState('');
-  const [tagSuggestions, setTagSuggestions] = useState<string[]>([]);
-  const tagInputRef = useRef<HTMLInputElement>(null);
-  const addTagContainerRef = useRef<HTMLDivElement>(null);
-  const batteryPairIndex = useBatteryPairIndex();
-
-  const flightTags = flight.tags ?? [];
-
-  // Filter suggestions based on input
-  useEffect(() => {
-    if (newTagValue.trim()) {
-      const search = newTagValue.toLowerCase();
-      const existing = new Set(flightTags.map(t => (typeof t === 'string' ? t : t.tag).toLowerCase()));
-      setTagSuggestions(
-        allTags
-          .filter(t => t.toLowerCase().includes(search) && !existing.has(t.toLowerCase()))
-          .slice(0, 6)
-      );
-    } else {
-      // Show all unused tags when input is empty and focused
-      const existing = new Set(flightTags.map(t => (typeof t === 'string' ? t : t.tag).toLowerCase()));
-      setTagSuggestions(
-        allTags
-          .filter(t => !existing.has(t.toLowerCase()))
-          .slice(0, 6)
-      );
-    }
-  }, [newTagValue, allTags, flightTags]);
-
-  // Focus input when adding tag
-  useEffect(() => {
-    if (isAddingTag && tagInputRef.current) {
-      tagInputRef.current.focus();
-    }
-  }, [isAddingTag]);
-
-  // Close tag input on outside click
-  useEffect(() => {
-    if (!isAddingTag) return;
-    const handler = (e: MouseEvent) => {
-      if (addTagContainerRef.current && !addTagContainerRef.current.contains(e.target as Node)) {
-        setIsAddingTag(false);
-        setNewTagValue('');
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [isAddingTag]);
-
-  const handleAddTag = (tag: string) => {
-    const trimmed = tag.trim();
-    const existingNames = flightTags.map(t => typeof t === 'string' ? t : t.tag);
-    if (trimmed && !existingNames.includes(trimmed)) {
-      addTag(flight.id, trimmed);
-    }
-    setNewTagValue('');
-    setIsAddingTag(false);
-  };
-
   // Calculate battery levels from telemetry, ignoring null/0 placeholders
   const nonZeroBatteryValues = telemetry.battery.filter(
     (val): val is number => val !== null && val > 0
@@ -238,140 +178,9 @@ export function FlightStats({ data, heightAboveGround }: FlightStatsProps) {
     }
   };
 
-  const batterySerials = getFlightBatterySerials(flight);
-  const batteryCapsuleLabel = batterySerials.length > 1
-    ? batterySerials.map(getBatteryDisplayName).join(' + ')
-    : batterySerials[0] && getPairedBatteryDisplayName(batterySerials[0], batteryPairIndex, getBatteryDisplayName);
-  const batteryCapsuleIsDecommissioned = batteryCapsuleLabel ? isDecommissioned(batteryCapsuleLabel) : false;
-
   return (
     <div className="bg-drone-secondary border-b border-gray-700 px-4 py-3">
-      {/* Flight Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-3 gap-2">
-        <div>
-          <h2 className="text-lg font-semibold text-white">
-            {flight.displayName || flight.fileName}
-          </h2>
-          {flight.droneModel && !flight.droneModel.startsWith('Unknown') && (
-            <p className="text-xs text-gray-500 mt-2">
-              {flight.droneModel}
-            </p>
-          )}
-          <div className="text-sm text-gray-400 flex flex-wrap items-center gap-2 mt-2">
-            {formatFlightDateTime(flight, dateLocale, appLanguage, timeFormat !== '24h')}
-            {flight.aircraftName && (
-              <span className={`px-2 py-0.5 rounded-full text-xs border ${flight.droneSerial && isDecommissioned(getDroneDisplayName(flight.droneSerial, flight.aircraftName || flight.droneModel || ''))
-                ? 'border-gray-500/40 text-gray-400 bg-gray-500/15'
-                : 'border-drone-primary/40 text-drone-primary bg-drone-primary/10'
-                }`}>
-                {t('flightStats.device')} {flight.aircraftName}
-              </span>
-            )}
-            {flight.droneSerial && (
-              <span className={`px-2 py-0.5 rounded-full text-xs border ${isDecommissioned(getDroneDisplayName(flight.droneSerial, flight.aircraftName || flight.droneModel || ''))
-                ? 'border-gray-500/40 text-gray-400 bg-gray-500/15'
-                : 'border-gray-600/60 text-gray-400 bg-drone-surface/60'
-                }`}>
-                {t('flightStats.sn')} {getDisplaySerial(flight.droneSerial)}
-              </span>
-            )}
-            {batteryCapsuleLabel && (
-              <span className={`px-2 py-0.5 rounded-full text-xs border ${batteryCapsuleIsDecommissioned
-                ? 'border-gray-500/40 text-gray-400 bg-gray-500/15'
-                : 'border-drone-accent/40 text-drone-accent bg-drone-accent/10'
-                }`}>
-                {t('flightStats.battery')} {batteryCapsuleLabel}
-              </span>
-            )}
-            {flight.rcSerial && (
-              <span className="px-2 py-0.5 rounded-full text-xs border border-purple-500/40 text-purple-400 bg-purple-500/10">
-                {t('flightStats.controller')} {getDisplaySerial(flight.rcSerial)}
-              </span>
-            )}
-            {/* Flight Tags */}
-            {flightTags.map((tagObj) => {
-              const tagName = typeof tagObj === 'string' ? tagObj : tagObj.tag;
-              const tagType = typeof tagObj === 'string' ? 'auto' : tagObj.tagType;
-              const isAuto = tagType === 'auto';
-              return (
-                <span
-                  key={tagName}
-                  className={`group relative px-2 py-0.5 rounded-full text-xs border cursor-default ${isAuto
-                    ? 'border-teal-500/40 text-teal-300 bg-teal-500/10'
-                    : 'border-violet-500/40 text-violet-300 bg-violet-500/10'
-                    }`}
-                >
-                  {tagName}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeTag(flight.id, tagName);
-                    }}
-                    className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm hover:bg-red-400"
-                    title={t('flightStats.removeTag', { name: tagName })}
-                  >
-                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M18 6L6 18M6 6l12 12" /></svg>
-                  </button>
-                </span>
-              );
-            })}
-            {/* Add tag button */}
-            <div ref={addTagContainerRef} className="relative inline-flex">
-              {isAddingTag ? (
-                <div className="flex items-center gap-1">
-                  <input
-                    ref={tagInputRef}
-                    type="text"
-                    value={newTagValue}
-                    onChange={(e) => setNewTagValue(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && newTagValue.trim()) {
-                        handleAddTag(newTagValue);
-                      } else if (e.key === 'Escape') {
-                        setIsAddingTag(false);
-                        setNewTagValue('');
-                      }
-                    }}
-                    placeholder={t('flightStats.tagName')}
-                    className="h-6 w-28 text-xs px-2 rounded-full bg-drone-surface border border-gray-600 text-gray-200 focus:outline-none focus:border-violet-500"
-                  />
-                  {tagSuggestions.length > 0 && (
-                    <div className="absolute left-0 top-full mt-1 z-50 w-40 rounded-lg border border-gray-700 bg-drone-surface shadow-xl max-h-40 overflow-auto">
-                      {tagSuggestions.map((suggestion) => (
-                        <button
-                          key={suggestion}
-                          type="button"
-                          onClick={() => handleAddTag(suggestion)}
-                          className="w-full text-left px-3 py-1.5 text-xs text-gray-300 hover:bg-violet-500/20 hover:text-violet-200 transition-colors"
-                        >
-                          {suggestion}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsAddingTag(true)}
-                  className="w-5 h-5 rounded-full border border-dashed border-gray-500 text-gray-400 flex items-center justify-center hover:border-violet-400 hover:text-violet-400 transition-colors"
-                  title={t('flightStats.addTag')}
-                >
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="text-left md:text-right self-start md:self-auto">
-          <p className="text-xs text-gray-500">
-            {flight.pointCount?.toLocaleString(locale) || 0} {t('flightStats.dataPoints')}
-          </p>
-        </div>
-      </div>
-
+      <FlightTitleCard data={data} health={health} />
       <FlightPeople key={`people-${flight.id}`} flight={flight} />
       <FlightMission key={`mission-${flight.id}`} flight={flight} />
       <FlightRisk key={`risk-${flight.id}`} flight={flight} />

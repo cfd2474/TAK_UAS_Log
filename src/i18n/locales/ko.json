@@ -182,6 +182,7 @@
   "flightStats": {
     "aboveGround": "지면 기준 {{value}}",
     "aboveGroundNote": "지형 데이터를 기준으로 바로 아래 지면에서 가장 높은 지점입니다. 건물과 나무는 포함되지 않습니다.",
+    "placeNote": "이륙 지점에서 가장 가까운 도시",
     "notesNotSaved": "아직 저장되지 않음",
     "duration": "비행 시간",
     "distance": "거리",
@@ -190,10 +191,7 @@
     "minBattery": "배터리 레벨",
     "photos": "사진",
     "videos": "영상",
-    "device": "기기:",
     "sn": "SN:",
-    "battery": "배터리:",
-    "controller": "컨트롤러:",
     "dataPoints": "데이터 포인트",
     "tagName": "태그 이름",
     "addTag": "태그 추가",

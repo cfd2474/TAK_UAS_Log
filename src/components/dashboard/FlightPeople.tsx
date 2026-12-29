@@ -16,7 +16,7 @@ export function FlightPeople({ flight }: { flight: Flight }) {
   const close = () => setEditing(null);
   const crew = flight.crew ?? [];
   return (
-    <div className="mb-3 px-3 py-2.5 rounded-lg border border-gray-700 bg-drone-surface/50 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
+    <div className="mb-3 px-4 py-3 rounded-lg border border-gray-700 bg-drone-surface/50 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-6">
       <Group
         title={t('pilots.pilot')}
         action={flight.pilot ? t('pilots.editAction') : t('pilots.setPilot')}

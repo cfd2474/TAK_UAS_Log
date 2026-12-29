@@ -4,6 +4,12 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.28.0 — 2026-12-29
+
+- **Title card on the flight page:** the flight's name, place and start, and the aircraft, controller, batteries and payloads it was flown with, each with model, serial number and firmware. It replaces the labels at the top and **Flown with** in the Health section. See the [manual](../docs/manual.md#title-card).
+- **Rename a flight on its own page** with the pencil next to its name.
+- **Place of the flight:** the town nearest to the takeoff point, with its state or region. The server looks it up in its own list and sends the position to nobody.
+
 ## v4.27.1 — 2026-12-29
 
 - **Pilot and crew have their own card** at the top of the flight page, with each person's role, pilot ID and agency. Set or change them there; the card replaces the small labels next to the date. See the [manual](../docs/manual.md#flight-crew).

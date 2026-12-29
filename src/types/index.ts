@@ -293,9 +293,19 @@ export interface FlightMessage {
 }
 
 /** Complete flight data response from backend */
+/** Where a flight took off. Each part can be unknown. */
+export interface Place {
+  /** The nearest town. */
+  city: string | null;
+  /** State or province. */
+  region: string | null;
+  country: string | null;
+}
+
 export interface FlightDataResponse {
   details?: FlightDetails;
   flight: Flight;
+  place?: Place;
   telemetry: TelemetryData;
   /** GPS track: [lng, lat, height][] */
   track: [number, number, number][];

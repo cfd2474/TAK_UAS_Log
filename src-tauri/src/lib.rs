@@ -22,6 +22,7 @@ pub mod plugins;
 pub mod profile_auth;
 mod profile_lockout;
 pub mod pilots;
+pub mod place;
 
 pub mod defect_api;
 pub mod equipment_api;

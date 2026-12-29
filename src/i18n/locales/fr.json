@@ -182,6 +182,7 @@
   "flightStats": {
     "aboveGround": "{{value}} au-dessus du sol",
     "aboveGroundNote": "Point le plus haut au-dessus du sol situé juste en dessous, d’après les données de terrain. Les bâtiments et les arbres ne sont pas pris en compte.",
+    "placeNote": "Localité la plus proche du point de décollage",
     "notesNotSaved": "Pas encore enregistré",
     "duration": "Durée",
     "distance": "Distance",
@@ -190,10 +191,7 @@
     "minBattery": "Niveau de batterie",
     "photos": "Photos",
     "videos": "Vidéos",
-    "device": "Appareil :",
     "sn": "N/S :",
-    "battery": "Batterie :",
-    "controller": "Contrôleur :",
     "dataPoints": "points de données",
     "tagName": "Nom du tag",
     "addTag": "Ajouter un tag",

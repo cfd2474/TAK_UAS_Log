@@ -86,8 +86,17 @@ The application is divided into three main areas:
 
 | Section | Content |
 |---------|---------|
-| **Top** | Telemetry charts showing flight data over time |
-| **Bottom** | Interactive 3D flight map with replay controls |
+| **Title card** | Name, place and start of the flight, and what it was flown with |
+| **Below it** | Pilot and crew, mission type, FRAT score, notes and key figures |
+| **Middle** | Telemetry charts and the interactive 3D flight map with replay controls |
+| **Bottom** | Health, defects and all flight data |
+
+#### Title Card
+
+- **Name:** at first the name of the uploaded log. Select the pencil to change it; Enter saves and Escape cancels.
+- **Place:** the town nearest to the takeoff point, with its state or region. It is looked up in a list inside the app, so no position is sent anywhere. Near a city's edge, the nearest town can be a neighboring one. More than 30 km from any town, only the state or region is shown.
+- **Flown with:** the aircraft, controller, batteries and payloads, each with its name, model, serial number and firmware, and the app that recorded the flight. Details that the log does not contain are left out.
+- **Tags:** add or remove them here.
 
 ### Main Panel: Overview View
 
@@ -373,7 +382,7 @@ The score appears in the HTML report, in the **Flight log** report on the Report
 
 ### Flight Crew
 
-The card at the top of a flight's page shows its pilot and crew, with each person's role, pilot ID and agency. To change the pilot, select **Set pilot**, or **Edit** if there is one.
+The card below the title of a flight's page shows its pilot and crew, with each person's role, pilot ID and agency. To change the pilot, select **Set pilot**, or **Edit** if there is one.
 
 To record who helped with a flight besides the pilot:
 
@@ -689,7 +698,7 @@ You can customize which telemetry fields are displayed in each chart category:
 
 ### Health
 
-Shows the condition of each battery and the aircraft during the flight, and the equipment, firmware and app it was flown with.
+Shows the condition of each battery and the aircraft during the flight.
 
 - **Batteries:** the difference between the cells, the lowest voltage of every cell and how far each cell is from the average. The weakest cell is marked. *Typical cell difference* is the middle value of the flight; short peaks under load are shown as *Largest cell difference* and do not cause a warning.
 - **Aircraft:** warnings that have a DJI code.
@@ -700,7 +709,7 @@ Shows the condition of each battery and the aircraft during the flight, and the 
 | Lowest cell | below 3.3 V | below 3.0 V |
 | Battery fault reported by the aircraft | | always |
 
-"No data" means the log has nothing to judge by. Firmware, app version and controller model show "Not recorded" when the log does not contain them.
+"No data" means the log has nothing to judge by.
 
 ### All Flight Data
 

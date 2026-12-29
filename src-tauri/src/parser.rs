@@ -749,8 +749,7 @@ impl<'a> LogParser<'a> {
             return Vec::new();
         }
 
-        let geocoder = reverse_geocoder::ReverseGeocoder::new();
-        let result = geocoder.search((lat, lon));
+        let result = crate::place::geocoder().search((lat, lon));
         let record = result.record;
 
         let mut tags = Vec::new();
@@ -769,7 +768,7 @@ impl<'a> LogParser<'a> {
     }
 
     /// Map ISO 3166-1 alpha-2 country code to country name.
-    fn country_from_cc(cc: &str) -> Option<&'static str> {
+    pub(crate) fn country_from_cc(cc: &str) -> Option<&'static str> {
         match cc {
             "AD" => Some("Andorra"),
             "AE" => Some("UAE"),

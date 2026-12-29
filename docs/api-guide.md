@@ -43,7 +43,7 @@ File exports (CSV, JSON, GPX, KML, HTML Report) are generated entirely on the fr
 
 | Method | Endpoint / Command | Description |
 |--------|-------------------|-------------|
-| GET | `/api/flight_data?flight_id={id}&max_points={n}` | Get flight details with telemetry data. Returns `FlightDataResponse` containing flight metadata, telemetry arrays, track coordinates, and messages. `max_points` limits downsampling (default ~5000). |
+| GET | `/api/flight_data?flight_id={id}&max_points={n}` | Get flight details with telemetry data. Returns `FlightDataResponse` containing flight metadata, telemetry arrays, track coordinates, and messages. `place` is `{ city, region, country }` of the takeoff point: the nearest town, looked up offline. It is left out if unknown. `max_points` limits downsampling (default ~5000). |
 | GET | `/api/overview` | Get aggregate statistics across all flights. Returns `OverviewStats` with totals for flights, distance, time, and max values. |
 | GET | `/api/battery_capacity_history?battery_serial={serial}` | Get full-charge capacity history for a specific battery. Returns array of `[flight_id, start_time, max_capacity]` tuples across all flights using that battery. |
 

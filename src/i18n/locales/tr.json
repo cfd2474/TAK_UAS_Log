@@ -180,6 +180,7 @@
   "flightStats": {
     "aboveGround": "Yerden {{value}}",
     "aboveGroundNote": "Arazi verilerine göre, hemen altındaki zeminden en yüksek nokta. Binalar ve ağaçlar dahil değildir.",
+    "placeNote": "Kalkış noktasına en yakın yerleşim",
     "notesNotSaved": "Henüz kaydedilmedi",
     "duration": "Süre",
     "distance": "Mesafe",
@@ -188,10 +189,7 @@
     "minBattery": "Batarya Seviyesi",
     "photos": "Fotoğraflar",
     "videos": "Videolar",
-    "device": "Cihaz:",
     "sn": "SN:",
-    "battery": "Batarya:",
-    "controller": "Denetleyici:",
     "dataPoints": "veri noktaları",
     "tagName": "Etiket adı",
     "addTag": "Etiket ekle",

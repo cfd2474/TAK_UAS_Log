@@ -182,6 +182,7 @@
   "flightStats": {
     "aboveGround": "{{value}} boven de grond",
     "aboveGroundNote": "Hoogste punt boven de grond er recht onder, volgens terreingegevens. Gebouwen en bomen tellen niet mee.",
+    "placeNote": "Dichtstbijzijnde plaats bij het startpunt",
     "notesNotSaved": "Nog niet opgeslagen",
     "duration": "Duur",
     "distance": "Afstand",
@@ -190,10 +191,7 @@
     "minBattery": "Batterijniveau",
     "photos": "Foto's",
     "videos": "Video's",
-    "device": "Apparaat:",
     "sn": "SN:",
-    "battery": "Batterij:",
-    "controller": "Controller:",
     "dataPoints": "datapunten",
     "tagName": "Tagnaam",
     "addTag": "Tag toevoegen",

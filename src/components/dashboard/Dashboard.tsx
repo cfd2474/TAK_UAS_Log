@@ -28,6 +28,7 @@ import { ProfileSelector } from './ProfileSelector';
 import { PageFooter } from '@/components/ui/PageFooter';
 import { getDetailSamples } from '@/lib/flightDetailSamples';
 import type { DetailSample, EquipmentType } from '@/types';
+import { useFlightHealth } from './useFlightHealth';
 import { useHeightAboveGround } from './useHeightAboveGround';
 
 const ChatPanel = lazy(() => import('@/components/chat/ChatPanel').then(module => ({ default: module.ChatPanel })));
@@ -57,6 +58,7 @@ export function Dashboard() {
   const activeChatProfile = useFlightStore(state => state.activeProfile);
   const [environment, setEnvironment] = useState<{ flightId: number; profile: string; rows: DetailSample[] | null }>();
   const telemetry = useHeightAboveGround(activeView === 'flights' ? currentFlightData : null) ?? currentFlightData?.telemetry;
+  const flightHealth = useFlightHealth(activeView === 'flights' ? currentFlightData?.flight.id : undefined, activeChatProfile);
   const environmentFlightId = currentFlightData?.details?.capabilities.includes('environment') && activeView === 'flights'
     ? currentFlightData.flight.id : undefined;
   const environmentSamples = environment && environment.flightId === environmentFlightId && environment.profile === activeChatProfile
@@ -661,7 +663,7 @@ export function Dashboard() {
               <div key="flights" ref={flightScrollRef} className="w-full h-full min-h-0 overflow-y-auto overflow-x-hidden pb-24 md:pb-0">
                 <div className="w-full min-h-full md:min-h-[780px] flex flex-col">
                 {/* Stats Bar */}
-                <FlightStats data={currentFlightData} heightAboveGround={telemetry!.heightAboveGround} />
+                <FlightStats data={currentFlightData} health={flightHealth.health} heightAboveGround={telemetry!.heightAboveGround} />
 
                 {/* Charts and Map Grid */}
                 <div id="main-panels" className={`${shouldStackPanels ? 'flex-none' : 'flex-1'} md:min-h-[620px] flex flex-col ${shouldStackPanels ? '' : 'md:flex-row'} gap-4 p-4 overflow-visible ${shouldStackPanels ? '' : 'md:overflow-hidden'}`}>
@@ -810,7 +812,7 @@ export function Dashboard() {
                     </div>
                   </div>
                 </div>
-                <FlightHealthPanel key={`health-${currentFlightData.flight.id}`} data={currentFlightData} />
+                <FlightHealthPanel {...flightHealth} />
                 <FlightDefects key={`defects-${currentFlightData.flight.id}`} flight={currentFlightData.flight} flights={flights} />
                 <FlightDetailsPanel
                   key={currentFlightData.flight.id}

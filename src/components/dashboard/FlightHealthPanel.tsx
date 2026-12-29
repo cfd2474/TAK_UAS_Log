@@ -1,12 +1,12 @@
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HealthBadge } from '@/components/ui/HealthBadge';
-import { getFlightHealth } from '@/lib/api';
 import { flightDetailUnit } from '@/lib/flightDetailUnits';
 import { findingText } from '@/lib/health';
-import { fmtNum, formatDuration, normalizeSerial } from '@/lib/utils';
+import { fmtNum, formatDuration } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
-import type { BatteryHealth, CellBalance, FlightDataResponse, FlightHealth, HealthAlert } from '@/types';
+import type { BatteryHealth, CellBalance, HealthAlert } from '@/types';
+import type { FlightHealthState } from './useFlightHealth';
 import './flightDetails.css';
 
 function CellTable({ balance, label }: { balance: CellBalance; label: string }) {
@@ -100,73 +100,10 @@ function AlertList({ alerts }: { alerts: HealthAlert[] }) {
   );
 }
 
-/** What the flight was flown with: each part's serial and firmware, and the app. */
-function FlownWith({ data, health }: { data: FlightDataResponse; health: FlightHealth }) {
-  const { t } = useTranslation();
-  const getDisplaySerial = useFlightStore((state) => state.getDisplaySerial);
-  const { flight, details } = data;
-  const { firmware, software } = health;
-  const notRecorded = t('health.notRecorded');
-  const serials: Record<string, string | null | undefined> = {
-    ...details?.serials,
-    aircraft: details?.serials.aircraft || flight.droneSerial,
-    remoteController: health.controllerSerial,
-    ...Object.fromEntries(health.batteries.map((battery) => [`battery${battery.slot}`, battery.serial])),
-  };
-  const modelOf = (part: string) => {
-    if (part === 'aircraft') return flight.droneModel || '—';
-    if (part === 'remoteController') return software.controllerModel ?? notRecorded;
-    return details?.equipmentNames?.[normalizeSerial(serials[part])] ?? '—';
-  };
-  const parts = Array.from(new Set(['aircraft', 'remoteController', ...Object.keys(serials), ...Object.keys(firmware)]))
-    .filter((part) => part === 'aircraft' || part === 'remoteController' || serials[part] || firmware[part]);
-  const app = [software.app, software.appVersion, software.appBuild && `(${software.appBuild})`].filter(Boolean).join(' ');
-
-  return (
-    <article className="health-card" aria-label={t('health.flownWith')}>
-      <h3>{t('health.flownWith')}</h3>
-      <div className="detail-table-scroll" tabIndex={0} role="region" aria-label={t('health.flownWith')}>
-        <table>
-          <thead>
-            <tr>{['component', 'model', 'serial', 'firmware'].map((key) => <th scope="col" key={key}>{t(`flightDetails.${key}`)}</th>)}</tr>
-          </thead>
-          <tbody>
-            {parts.map((part) => (
-              <tr key={part}>
-                <th scope="row">{t(`flightDetails.component_${part}`, { defaultValue: part })}</th>
-                <td>{modelOf(part)}</td>
-                <td>{serials[part] ? getDisplaySerial(serials[part]!) : '—'}</td>
-                <td>{firmware[part] ?? notRecorded}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <dl className="detail-capsules">
-        <div className="detail-capsule"><dt>{t('health.app')}</dt><dd>{app || notRecorded}</dd></div>
-        <div className="detail-capsule"><dt>{t('health.system')}</dt><dd>{software.controllerSystem ?? notRecorded}</dd></div>
-      </dl>
-    </article>
-  );
-}
-
-/** Condition of the batteries and aircraft in a flight, and what it was flown with. */
-export function FlightHealthPanel({ data }: { data: FlightDataResponse }) {
+/** Condition of the batteries and aircraft in a flight. */
+export function FlightHealthPanel({ health, retry }: FlightHealthState) {
   const { t } = useTranslation();
   const id = useId();
-  const flightId = data.flight.id;
-  // Undefined while loading, null when that failed.
-  const [health, setHealth] = useState<FlightHealth | null>();
-
-  useEffect(() => {
-    if (health !== undefined) return;
-    const controller = new AbortController();
-    getFlightHealth(flightId, controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setHealth(result); })
-      .catch(() => { if (!controller.signal.aborted) setHealth(null); });
-    return () => controller.abort();
-  }, [flightId, health]);
-
   return (
     <section className="flight-detail-panel" aria-labelledby={id}>
       <header className="flight-detail-toolbar"><h2 id={id}>{t('health.title')}</h2></header>
@@ -174,7 +111,7 @@ export function FlightHealthPanel({ data }: { data: FlightDataResponse }) {
       {health === null && (
         <div role="alert" className="detail-error">
           {t('flightDetails.loadError')}{' '}
-          <button type="button" onClick={() => setHealth(undefined)}>{t('flightDetails.retry')}</button>
+          <button type="button" onClick={retry}>{t('flightDetails.retry')}</button>
         </div>
       )}
       {health && (
@@ -196,7 +133,6 @@ export function FlightHealthPanel({ data }: { data: FlightDataResponse }) {
               ? <AlertList alerts={health.aircraftAlerts} />
               : health.aircraftLevel && <p className="detail-status">{t('health.noAlerts')}</p>}
           </article>
-          <FlownWith data={data} health={health} />
         </div>
       )}
     </section>

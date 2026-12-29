@@ -676,19 +676,26 @@ async fn get_flight_data(
             Vec::new()
         });
 
-    let details = pdb
+    let takeoff = flight
+        .home_lat
+        .zip(flight.home_lon)
+        .or_else(|| track.first().map(|[lon, lat, _]| (*lat, *lon)));
+    let (details, place) = pdb
         .db
         .run_blocking(move |db| {
-            db.get_flight_details(
+            let details = db.get_flight_details(
                 params.flight_id,
                 params.max_points.is_none_or(|n| n >= 999999999),
-            )
+            )?;
+            let place = takeoff.and_then(|(lat, lon)| crate::place::place_near(lat, lon));
+            Ok::<_, DatabaseError>((details, place))
         })
         .await
         .map_err(|e| err_response(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     Ok(Json(FlightDataResponse {
         details: Some(details),
         flight,
+        place,
         telemetry,
         track,
         messages,

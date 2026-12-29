@@ -247,6 +247,9 @@ pub struct FlightDataResponse {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub details: Option<crate::flight_details::FlightDetails>,
     pub flight: Flight,
+    /// Where the flight took off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<crate::place::Place>,
     pub telemetry: TelemetryData,
     pub track: Vec<[f64; 3]>, // [lng, lat, height] for map
     pub messages: Vec<FlightMessage>,

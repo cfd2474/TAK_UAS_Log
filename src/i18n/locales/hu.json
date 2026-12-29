@@ -180,6 +180,7 @@
   "flightStats": {
     "aboveGround": "{{value}} a terep felett",
     "aboveGroundNote": "A legmagasabb pont a közvetlenül alatta lévő terep felett, domborzati adatok alapján. Az épületeket és a fákat nem tartalmazza.",
+    "placeNote": "A felszállási ponthoz legközelebbi település",
     "notesNotSaved": "Még nincs mentve",
     "duration": "Időtartam",
     "distance": "Távolság",
@@ -188,10 +189,7 @@
     "minBattery": "Akkumulátorszint",
     "photos": "Fotók",
     "videos": "Videók",
-    "device": "Eszköz:",
     "sn": "SN:",
-    "battery": "Akkumulátor:",
-    "controller": "Vezérlő:",
     "dataPoints": "adatpont",
     "tagName": "Címke neve",
     "addTag": "Címke hozzáadása",

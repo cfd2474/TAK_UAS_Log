@@ -25,6 +25,7 @@ mod mission_api;
 mod models;
 mod parser;
 mod pilots;
+mod place;
 mod plugins;
 mod profile_auth;
 mod profile_lockout;
