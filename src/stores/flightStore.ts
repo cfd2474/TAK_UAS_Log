@@ -7,7 +7,7 @@ import { create } from 'zustand';
 import * as api from '@/lib/api';
 import { parseLimits, type MaintenanceLimits, type MaintenanceThresholds } from '@/lib/maintenance';
 import { withoutCredentials } from '@/lib/pilots';
-import type { CrewMember, MaintainedType, Flight, FlightDataResponse, Pilot, PilotEdit, ImportResult, MaintenanceLog, Mission, NewMaintenanceLog, OverviewStats } from '@/types';
+import type { CrewMember, MaintainedType, Flight, FlightDataResponse, Pilot, PilotEdit, ImportResult, MaintenanceLog, Mission, NewMaintenanceLog, OverviewStats, RiskEntry } from '@/types';
 import {
   normalizeSerial,
   LEGACY_DATE_LOCALE_MAP,
@@ -76,6 +76,8 @@ interface FlightState {
   setCrew: (flightId: number, crew: CrewMember[]) => Promise<void>;
   /** Set what a flight was for. Rejects on failure. */
   setMission: (flightId: number, mission: Mission | null) => Promise<void>;
+  /** Set or remove a flight's risk assessment. Rejects on failure. */
+  setRisk: (flightId: number, risk: RiskEntry | null) => Promise<void>;
   /** Correct a pilot on all their flights. Rejects on failure. */
   updatePilot: (id: string, edit: PilotEdit) => Promise<void>;
   /** Show the pilots as listed now on their flights, after many changed at once. */
@@ -710,6 +712,11 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   setMission: async (flightId: number, mission: Mission | null) => {
     const saved = await api.setMission(flightId, mission);
     set((state) => withFlights(state, (flight) => (flight.id === flightId ? { ...flight, mission: saved } : flight)));
+  },
+
+  setRisk: async (flightId: number, risk: RiskEntry | null) => {
+    const saved = await api.setRisk(flightId, risk);
+    set((state) => withFlights(state, (flight) => (flight.id === flightId ? { ...flight, risk: saved } : flight)));
   },
 
   // Correct a pilot on all their flights

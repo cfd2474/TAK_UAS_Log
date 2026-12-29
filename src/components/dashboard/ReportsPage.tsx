@@ -5,6 +5,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { sortRows, SortableTable, type TableColumn } from '@/components/ui/SortableTable';
 import { downloadFile, listPilots } from '@/lib/api';
 import { missionLabel } from '@/lib/mission';
+import { RISK_LEVEL_LABEL } from '@/lib/risk';
 import { agencyKey, NO_PILOT, pilotLabel, type FilterOption } from '@/lib/pilots';
 import type { NamedEquipmentRow } from '@/lib/equipment';
 import { buildReport, type ReportRow } from '@/lib/reports/buildReport';
@@ -113,7 +114,7 @@ export function ReportsPage({ flights, unitPrefs }: { flights: Flight[]; unitPre
     flights, pilots, equipment, maintenance, displaySerial: getDisplaySerial,
     text: {
       noPilot: t('pilots.noPilot'), noAgency: t('pilots.noAgency'), noDate: t('reports.noDate'),
-      mission: (mission) => missionLabel(mission, t),
+      mission: (mission) => missionLabel(mission, t), riskLevel: (level) => t(RISK_LEVEL_LABEL[level]),
       type: (type, component) => componentLabel(component) || t(TYPE_NAME[type]),
     },
   }, new Date()),

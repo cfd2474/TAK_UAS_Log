@@ -92,6 +92,8 @@ pub struct Flight {
     #[serde(default)]
     pub mission: Option<crate::mission::Mission>,
     #[serde(default)]
+    pub risk: Option<crate::risk::Risk>,
+    #[serde(default)]
     pub tags: Vec<FlightTag>,
     pub notes: Option<String>,
     #[serde(default = "default_flight_color")]

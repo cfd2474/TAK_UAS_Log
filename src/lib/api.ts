@@ -9,6 +9,8 @@ import type {
   PilotEdit,
   PilotImportRow,
   PilotListEntry,
+  Risk,
+  RiskEntry,
 } from '@/types';
 
 // Base URL for API calls (relative in production, configurable in dev)
@@ -340,6 +342,14 @@ export async function setMission(flightId: number, mission: Mission | null): Pro
   return fetchJson<Mission | null>('/flights/mission', {
     method: 'PUT',
     body: JSON.stringify({ flight_id: flightId, mission }),
+  });
+}
+
+/** Set or remove a flight's risk assessment. Returns it as saved, with its level. */
+export async function setRisk(flightId: number, risk: RiskEntry | null): Promise<Risk | null> {
+  return fetchJson<Risk | null>('/flights/risk', {
+    method: 'PUT',
+    body: JSON.stringify({ flight_id: flightId, risk }),
   });
 }
 

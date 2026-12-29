@@ -15,6 +15,7 @@ import { FaGithub } from 'react-icons/fa';
 import { FiBookOpen } from 'react-icons/fi';
 import { SettingsSwitch } from '@/components/ui/SettingsSwitch';
 import { McpSettings } from './McpSettings';
+import { RiskLimitSettings } from './RiskLimitSettings';
 import { UploadKeySettings } from './UploadKeySettings';
 import { useIsMobileRuntime } from '@/hooks/platform/useIsMobileRuntime';
 
@@ -1034,6 +1035,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
               </div>
 
+              <RiskLimitSettings key={`risk-${activeProfile}`} />
               {!isMobileRuntime && <McpSettings key={activeProfile} profile={activeProfile} />}
               <UploadKeySettings key={`upload-${activeProfile}`} profile={activeProfile} />
             </div>

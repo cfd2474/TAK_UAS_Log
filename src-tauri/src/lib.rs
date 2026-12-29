@@ -33,6 +33,8 @@ pub mod health_api;
 
 pub mod pilot_api;
 
+pub mod risk;
+pub mod risk_api;
 pub mod server;
 
 pub mod session_store;

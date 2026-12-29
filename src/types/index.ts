@@ -85,6 +85,23 @@ export interface CrewMember {
 /** What a flight was for. */
 export type Mission = { type: 'incident' } | { type: 'training' } | { type: 'other'; text: string };
 
+export type RiskLevel = 'low' | 'medium' | 'high';
+
+/** The result of a flight risk assessment (FRAT), as entered. */
+export interface RiskEntry {
+  score: number;
+  /** What was done to lower the risk. */
+  notes: string;
+  approvedBy: string;
+}
+
+export interface Risk extends RiskEntry {
+  /** By the limits that applied when the score was entered; null without limits. */
+  level: RiskLevel | null;
+  /** When the score was entered, in UTC milliseconds. */
+  scoredAt: number;
+}
+
 /** What a user recorded about an item. Blank means not set. */
 export interface EquipmentDetails {
   name: string;
@@ -205,6 +222,7 @@ export interface Flight {
   pilot?: Pilot | null;
   crew?: CrewMember[];
   mission?: Mission | null;
+  risk?: Risk | null;
 }
 
 /** Telemetry data formatted for ECharts */

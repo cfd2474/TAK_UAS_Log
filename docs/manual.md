@@ -351,6 +351,26 @@ Record what a flight was for, above the notes on the flight page:
 
 The mission type appears in the HTML report, in the **Flight log** report on the Reports page and in backups. Exported flight logs do not contain it. If you delete a flight and import its log again, the mission type returns.
 
+### FRAT Score
+
+Record the result of a flight risk assessment (FRAT) that you did on your own form:
+
+1. On the flight page, select **Add FRAT score**.
+2. Enter the total score, a whole number from 0 to 1,000. A higher score means more risk.
+3. Optionally, note what was done to lower the risk and who approved the flight.
+4. Select **Save**. The app adds the date and time when the score was entered.
+
+> [!NOTE]
+> A flight only appears in the app once its log is uploaded, so this is a record made afterwards. It does not stop a risky flight.
+
+**Risk levels:** in **Settings**, under **FRAT risk levels**, enter from which score a flight counts as medium and as high risk. The limits apply to everyone who uses the profile.
+
+- New scores are marked **Low** (green), **Medium** (amber) or **High** (red).
+- Flights keep the level they got when they were scored, even if you change the limits later. Only entering a different score gives a new level and time.
+- Scores entered before there were limits have no level. Open such a score and save it again to give it one.
+
+The score appears in the HTML report, in the **Flight log** report on the Reports page and in backups. Exported flight logs do not contain it. If you delete a flight and import its log again, the score returns.
+
 ### Flight Crew
 
 Record who helped with a flight besides the pilot:
@@ -438,6 +458,11 @@ Click the **Filters** header in the sidebar to expand or collapse the filter sec
 - Appears once a flight has a [mission type](#mission-type)
 - Shows flights of any of the selected types, or flights with **No mission type**
 
+#### Risk Level Filter
+
+- Appears once a flight has a [FRAT score](#frat-score)
+- Shows flights with the selected risk levels, with a score but no level, or with no FRAT score
+
 #### Color Filter
 
 - Dropdown to select customized assigned flight colors
@@ -468,7 +493,7 @@ Click the **Filters** header in the sidebar to expand or collapse the filter sec
 #### Saved Filter Profiles
 
 - Use the **Saved** dropdown to apply a previously saved filter preset
-- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, mission type, tags, color, duration, altitude, distance)
+- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, mission type, risk level, tags, color, duration, altitude, distance)
 - If you save with an existing name, the preset is overwritten
 - Presets can be deleted from the dropdown using inline confirmation
 - **None** and the currently selected preset cannot be deleted

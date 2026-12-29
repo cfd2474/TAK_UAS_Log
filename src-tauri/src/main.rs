@@ -35,6 +35,8 @@ mod weather_api;
 mod weather_worker;
 mod health_api;
 mod pilot_api;
+mod risk;
+mod risk_api;
 mod server;
 mod session_store;
 mod upload;

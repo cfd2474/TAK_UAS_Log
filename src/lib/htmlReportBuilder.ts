@@ -9,6 +9,7 @@
 import appLogo from '@/assets/icon-small.png?inline';
 import { CREW_ROLE_LABEL, crewLabel } from '@/lib/crew';
 import { missionLabel } from '@/lib/mission';
+import { RISK_LEVEL_LABEL } from '@/lib/risk';
 import { pilotLabel } from '@/lib/pilots';
 import type { TFunction } from 'i18next';
 import type { Flight, FlightDataResponse, TelemetryData } from '@/types';
@@ -42,6 +43,7 @@ export interface HtmlReportFieldConfig {
   flightPilot: boolean;
   flightCrew: boolean;
   missionType: boolean;
+  fratScore: boolean;
 
   // Equipment
   aircraftName: boolean;
@@ -91,6 +93,7 @@ export const DEFAULT_FIELD_CONFIG: HtmlReportFieldConfig = {
   flightPilot: true,
   flightCrew: true,
   missionType: true,
+  fratScore: true,
   aircraftName: true,
   droneModel: true,
   droneSerial: true,
@@ -136,6 +139,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       { key: 'flightPilot', label: 'Pilot' },
       { key: 'flightCrew', label: 'Crew' },
       { key: 'missionType', label: 'Mission Type' },
+      { key: 'fratScore', label: 'FRAT Score' },
     ],
   },
   {
@@ -464,6 +468,15 @@ function buildFlightColumns(
     generalItems.push({ label: tr('report.takeoffLocation', 'Takeoff Location'), value: lat != null && lon != null ? `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}` : '—' });
   }
   if (fc.missionType && fd.flight.mission) generalItems.push({ label: tr('report.missionType', 'Mission Type'), value: esc(missionLabel(fd.flight.mission, (key) => tr(key, key))) });
+  if (fc.fratScore && fd.flight.risk) {
+    const { score, level, notes, approvedBy } = fd.flight.risk;
+    const lines = [
+      level ? `${score} – ${esc(tr(RISK_LEVEL_LABEL[level], level))}` : String(score),
+      notes && esc(notes).replace(/\r?\n/g, '<br>'),
+      approvedBy && `${esc(tr('risk.approvedBy', 'Approved by'))}: ${esc(approvedBy)}`,
+    ];
+    generalItems.push({ label: tr('report.fratScore', 'FRAT Score'), value: lines.filter(Boolean).join('<br>') });
+  }
   if (fc.flightPilot && fd.flight.pilot) generalItems.push({ label: tr('report.flightPilot', 'Pilot'), value: esc(pilotLabel(fd.flight.pilot)) });
   if (fc.flightCrew && fd.flight.crew?.length) {
     const crew = fd.flight.crew.map((member) => `${esc(crewLabel(member))} – ${esc(tr(CREW_ROLE_LABEL[member.role], member.role))}`);

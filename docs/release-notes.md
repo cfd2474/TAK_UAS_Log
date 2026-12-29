@@ -4,6 +4,12 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.24.0 — 2026-12-29
+
+- **FRAT score:** record the total of your own flight risk assessment on the flight page, with what was done to lower the risk and who approved the flight. The app adds when it was entered. See the [manual](../docs/manual.md#frat-score).
+- **Risk levels:** set in Settings from which score a flight counts as medium or high risk. Flights keep the level they got when they were scored, even if the limits change.
+- Filter flights by risk level. Score and level also appear in the HTML report, in the **Flight log** report and in backups.
+
 ## v4.23.0 — 2026-12-29
 
 - **Mission type:** mark each flight as **Incident**, **Training** or **Other** with your own text, above the notes on the flight page. See the [manual](../docs/manual.md#mission-type).

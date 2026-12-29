@@ -92,6 +92,7 @@
 - **Backup & Restore**: Export/import the full database across instances.
 - **Pilots and Agencies**: Give each flight a pilot (name, pilot ID, agency), filter by pilot or agency, and see flights, hours and distance for each in the Overview. The summary follows the active filters and downloads as CSV. Pilots found in logs are saved and stay listed after their flights are deleted, until you delete them on the **Pilots** page. That page also keeps each pilot's type (Part 107, COA/COW or Other), license number with issue and expiry date, and notes, warns before a license expires, shows recent and night flights, and imports pilots from a CSV file.
 - **Mission Type**: Mark each flight as an incident, training or anything else you type, and filter flights by it.
+- **FRAT Score**: Record the total of your own flight risk assessment with each flight, who approved it and how the risk was lowered. Risk levels follow limits you set.
 - **Flight Crew**: Record who helped with a flight besides the pilot, such as visual observers and payload operators, from the pilot list or by name. Filter flights by crew member; crew time is counted separately from pilot time.
 - **Profile System**: Create multiple profiles to separate flight data by pilot, drone fleet, or purpose. Each profile has its own database, config, uploads, and sync folder.Optionally lock any profile (including the default) with a password.
 
