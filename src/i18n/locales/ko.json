@@ -180,6 +180,8 @@
     "csvHeaderNotes": "메모"
   },
   "flightStats": {
+    "aboveGround": "지면 기준 {{value}}",
+    "aboveGroundNote": "지형 데이터를 기준으로 바로 아래 지면에서 가장 높은 지점입니다. 건물과 나무는 포함되지 않습니다.",
     "notesNotSaved": "아직 저장되지 않음",
     "duration": "비행 시간",
     "distance": "거리",
@@ -716,6 +718,7 @@
     "viewDetails": "비행 상세 보기"
   },
   "telemetry": {
+    "heightAboveGround": "지면 기준 높이",
     "batteryCurrent": "배터리 전류",
     "height": "높이",
     "vpsHeight": "VPS 높이",

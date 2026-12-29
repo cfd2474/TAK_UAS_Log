@@ -29,6 +29,7 @@ export const TELEMETRY_FIELDS: TelemetryFieldDef[] = [
   // Altitude group
   { id: 'height', label: 'telemetry.height', color: '#537bab', dataKey: 'height', unit: 'm', unitImperial: 'ft', metricFactor: 1, imperialFactor: 3.28084, group: 'altitude' },
   { id: 'vpsHeight', label: 'telemetry.vpsHeight', color: '#b17c57', dataKey: 'vpsHeight', unit: 'm', unitImperial: 'ft', metricFactor: 1, imperialFactor: 3.28084, group: 'altitude' },
+  { id: 'heightAboveGround', label: 'telemetry.heightAboveGround', color: '#6b9a5b', dataKey: 'heightAboveGround', unit: 'm', unitImperial: 'ft', metricFactor: 1, imperialFactor: 3.28084, group: 'altitude' },
   { id: 'altitude', label: 'telemetry.altitudeGps', color: '#6a9daa', dataKey: 'altitude', unit: 'm', unitImperial: 'ft', metricFactor: 1, imperialFactor: 3.28084, group: 'altitude' },
 
   // Speed group

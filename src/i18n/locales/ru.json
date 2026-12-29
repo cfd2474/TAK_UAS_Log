@@ -178,6 +178,8 @@
     "csvHeaderNotes": "Заметки"
   },
   "flightStats": {
+    "aboveGround": "{{value}} над землёй",
+    "aboveGroundNote": "Наибольшая высота над землёй прямо под дроном по данным рельефа. Здания и деревья не учитываются.",
     "notesNotSaved": "Ещё не сохранено",
     "duration": "Длительность",
     "distance": "Расстояние",
@@ -719,6 +721,7 @@
     "viewDetails": "Просмотреть детали полёта"
   },
   "telemetry": {
+    "heightAboveGround": "Высота над землёй",
     "batteryCurrent": "Ток аккумулятора",
     "height": "Высота",
     "vpsHeight": "Высота VPS",

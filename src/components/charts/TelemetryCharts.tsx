@@ -123,7 +123,8 @@ function createDynamicChart(
   // Get other fields
   const otherFields = otherFieldIds
     .map(id => getFieldDef(id))
-    .filter((f): f is TelemetryFieldDef => f !== undefined);
+    // Without ground heights there is nothing to show, not even a name.
+    .filter((f): f is TelemetryFieldDef => f !== undefined && (f.id !== 'heightAboveGround' || !!data.heightAboveGround));
 
   // Build cell voltage series if selected
   const cellVoltageColors = ['#10b981', '#668dc0', '#b18c50', '#ef4444', '#8c84a6', '#6a9daa', '#9b7caf'];
@@ -310,7 +311,7 @@ interface TelemetryChartsConfig {
 
 /** Default configuration for all charts */
 const DEFAULT_CHART_CONFIGS: TelemetryChartsConfig = {
-  altitudeSpeed: { title: null, selectedFields: ['height', 'vpsHeight'] },
+  altitudeSpeed: { title: null, selectedFields: ['height', 'vpsHeight', 'heightAboveGround'] },
   battery: { title: null, selectedFields: ['battery', 'batteryTemp'] },
   cellVoltage: { title: null, selectedFields: ['allCellVoltages', 'batteryVoltage'] },
   attitude: { title: null, selectedFields: ['pitch', 'roll', 'yaw'] },

@@ -6,7 +6,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Map, { NavigationControl, AttributionControl, Marker, Source, Layer, useControl } from 'react-map-gl/maplibre';
 import type { MapRef } from 'react-map-gl/maplibre';
-import { MercatorCoordinate, type RasterDEMSourceSpecification } from 'maplibre-gl';
+import type { RasterDEMSourceSpecification } from 'maplibre-gl';
 import { PathLayer, ScatterplotLayer, TextLayer, IconLayer } from '@deck.gl/layers';
 import { MapLibreOverlay } from '@deck.gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -15,6 +15,7 @@ import { getFlightData } from '@/lib/api';
 import { latestSampleAt, windDirectionText } from '@/lib/flightDetailSamples';
 import { flightDetailUnit } from '@/lib/flightDetailUnits';
 import { fitCamera, type FitPoint } from '@/lib/cameraFit';
+import { groundHeight, TERRAIN_MAX_ZOOM, TERRAIN_TILE_SIZE, TERRAIN_TILE_URL } from '@/lib/terrain';
 import { getMediaPoints, type MediaPoint } from '@/lib/mediaMarkers';
 import { useFlightStore } from '@/stores/flightStore';
 import { Select } from '@/components/ui/Select';
@@ -43,6 +44,7 @@ interface FlightMapProps {
 type ColorByMode =
   | 'progress'
   | 'height'
+  | 'heightAboveGround'
   | 'speed'
   | 'distance'
   | 'videoSegment'
@@ -54,9 +56,6 @@ type ColorByMode =
 const MAX_LISTED_AIRCRAFT = 4;
 
 const TERRAIN_SOURCE_ID = 'terrain-dem';
-const TERRAIN_TILE_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-const TERRAIN_TILE_SIZE = 256;
-const TERRAIN_MAX_ZOOM = 15;
 const TERRAIN_SOURCE: RasterDEMSourceSpecification = {
   type: 'raster-dem',
   tiles: [TERRAIN_TILE_URL],
@@ -79,29 +78,6 @@ const PITCH_3D = 60;
 const MIN_ZOOM = 10;
 /** The ground loads in steps, so the first view is corrected a few times at most. */
 const MAX_VIEW_CORRECTIONS = 6;
-
-/** Read the takeoff elevation at a fixed DEM resolution, even offscreen. */
-async function readTakeoffElevation(lng: number, lat: number): Promise<number> {
-  const position = MercatorCoordinate.fromLngLat([lng, lat]);
-  const worldSize = 2 ** TERRAIN_MAX_ZOOM * TERRAIN_TILE_SIZE;
-  const pixelX = ((Math.floor(position.x * worldSize) % worldSize) + worldSize) % worldSize;
-  const pixelY = Math.max(0, Math.min(worldSize - 1, Math.floor(position.y * worldSize)));
-  const image = new Image();
-  image.crossOrigin = 'anonymous';
-  image.src = TERRAIN_TILE_URL
-    .replace('{z}', String(TERRAIN_MAX_ZOOM))
-    .replace('{x}', String(Math.floor(pixelX / TERRAIN_TILE_SIZE)))
-    .replace('{y}', String(Math.floor(pixelY / TERRAIN_TILE_SIZE)));
-  await image.decode();
-
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 1;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Could not read the terrain tile');
-  context.drawImage(image, pixelX % TERRAIN_TILE_SIZE, pixelY % TERRAIN_TILE_SIZE, 1, 1, 0, 0, 1, 1);
-  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-  return red * 256 + green + blue / 256 - 32768;
-}
 
 const getSessionBool = (key: string, fallback: boolean) => {
   if (typeof window === 'undefined') return fallback;
@@ -277,9 +253,25 @@ const RAMP_QUALITY: [number, number, number][] = [
 const COLOR_VIDEO_NORMAL: [number, number, number] = [59, 130, 246]; // Blue
 const COLOR_VIDEO_RECORDING: [number, number, number] = [239, 68, 68]; // Red
 
+/** Where a measurement is missing. */
+const COLOR_NO_VALUE: [number, number, number] = [156, 163, 175];
+
+/** What is shown when pointing at the flight path. */
+interface PathPointInfo {
+  height: number;
+  aboveGround: number | null;
+  speed: number;
+  distance: number;
+  progress: number;
+  lat: number;
+  lng: number;
+  battery: number | null;
+}
+
 const COLOR_BY_OPTIONS: { value: ColorByMode; labelKey: string }[] = [
   { value: 'progress', labelKey: 'map.startToEnd' },
   { value: 'height', labelKey: 'map.height' },
+  { value: 'heightAboveGround', labelKey: 'telemetry.heightAboveGround' },
   { value: 'speed', labelKey: 'map.speed' },
   { value: 'distance', labelKey: 'map.distFromHome' },
   { value: 'batteryPercent', labelKey: 'map.batteryPercent' },
@@ -430,7 +422,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
 
     return 'satellite';
   });
-  const [colorBy, setColorBy] = useState<ColorByMode>(() => {
+  const [chosenColorBy, setColorBy] = useState<ColorByMode>(() => {
     if (typeof window === 'undefined') return 'progress';
     const stored = window.sessionStorage.getItem('map:colorBy') as ColorByMode | null;
     if (stored && COLOR_BY_OPTIONS.some((opt) => opt.value === stored)) {
@@ -438,6 +430,9 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     }
     return 'progress';
   });
+  const colorByOptions = COLOR_BY_OPTIONS.filter(({ value }) => value !== 'heightAboveGround' || telemetry?.heightAboveGround);
+  // A choice this flight has no data for stays for the next one.
+  const colorBy = colorByOptions.some(({ value }) => value === chosenColorBy) ? chosenColorBy : 'progress';
   const [showTooltip, setShowTooltip] = useState(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     return getSessionBool('map:showTooltip', !isMobile);
@@ -481,11 +476,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     if (stored !== null) return stored === 'true';
     return isMobile;
   });
-  const [hoverInfo, setHoverInfo] = useState<{
-    x: number; y: number;
-    height: number; speed: number; distance: number; progress: number;
-    lat: number; lng: number; battery: number | null;
-  } | null>(null);
+  const [hoverInfo, setHoverInfo] = useState<(PathPointInfo & { x: number; y: number }) | null>(null);
   const { unitPrefs, locale, mapSyncEnabled, setMapReplayProgress } = useFlightStore();
   const mapRef = useRef<MapRef | null>(null);
   const overlayRef = useRef<MapLibreOverlay | null>(null);
@@ -503,7 +494,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
   useEffect(() => {
     if (!is3D || takeoffLng == null || takeoffLat == null || fixedElevation) return;
     let active = true;
-    readTakeoffElevation(takeoffLng, takeoffLat)
+    groundHeight([takeoffLng, takeoffLat])
       .then((elevation) => {
         if (active) setSample({ key: takeoffKey, elevation, fixed: true });
       })
@@ -629,7 +620,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
       } catch {
         // Ignore persistence failures (map still functions with in-memory state).
       }
-      window.sessionStorage.setItem('map:colorBy', colorBy);
+      window.sessionStorage.setItem('map:colorBy', chosenColorBy);
       window.sessionStorage.setItem('map:showTooltip', String(showTooltip));
       window.sessionStorage.setItem('map:showAircraft', String(showAircraft));
       window.sessionStorage.setItem('map:showMedia', String(showMedia));
@@ -640,7 +631,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     }
   }, [
     mapType,
-    colorBy,
+    chosenColorBy,
     showTooltip,
     showAircraft,
     showMedia,
@@ -835,6 +826,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     };
 
     const height = lerp(telemetry.height);
+    const aboveGround = lerp(telemetry.heightAboveGround);
     const speed = lerp(telemetry.speed);
     const battery = lerp(telemetry.battery);
     const satellites = telemetry.satellites?.[lo] ?? null;
@@ -870,7 +862,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
       : null;
 
     return {
-      height, speed, battery, satellites, windSpeed, windDirection: wind?.windDirection, altitude, vpsHeight,
+      height, aboveGround, speed, battery, satellites, windSpeed, windDirection: wind?.windDirection, altitude, vpsHeight,
       pitch, roll, yaw, rcSignal, batteryVoltage, batteryTemp,
       rcAileron, rcElevator, rcThrottle, rcRudder,
       distHome, timeSecs, lat, lng,
@@ -1036,7 +1028,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
       return [{
         path,
         color: [250, 204, 21] as [number, number, number],
-        meta: { height: 0, speed: 0, distance: 0, progress: 0, lat: 0, lng: 0, battery: null },
+        meta: { height: 0, speed: 0, distance: 0, progress: 0, lat: 0, lng: 0, battery: null, aboveGround: null },
       }];
     }
 
@@ -1076,6 +1068,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     };
 
     const batteryAtIndex = mapTelemetrySeriesToPath(telemetry?.battery);
+    const aboveGroundAtIndex = mapTelemetrySeriesToPath(telemetry?.heightAboveGround);
     const telemetrySpeedAtIndex = mapTelemetrySeriesToPath(telemetry?.speed);
     const rcSignalAtIndex = mapTelemetrySeriesToPath(telemetry?.rcSignal).map((v) => (v === 0 ? null : v));
     const rcSignalNearestAtIndex = [...rcSignalAtIndex];
@@ -1107,6 +1100,11 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
         if (values[i] < minVal) minVal = values[i];
         if (values[i] > maxVal) maxVal = values[i];
       }
+    } else if (colorBy === 'heightAboveGround') {
+      nullableValues = aboveGroundAtIndex;
+      const known = nullableValues.filter((value): value is number => value !== null);
+      minVal = known.reduce((a, b) => Math.min(a, b), known[0] ?? 0);
+      maxVal = known.reduce((a, b) => Math.max(a, b), known[0] ?? 0);
     } else if (colorBy === 'speed') {
       // Speed telemetry is stored in m/s; prefer it for accurate color mapping.
       // Fall back to distance/time estimation when telemetry speed is unavailable.
@@ -1164,7 +1162,8 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
 
     const getRamp = () => {
       switch (colorBy) {
-        case 'height': return RAMP_HEIGHT;
+        case 'height':
+        case 'heightAboveGround': return RAMP_HEIGHT;
         case 'speed': return RAMP_SPEED;
         case 'distance': return RAMP_DISTANCE;
         case 'batteryPercent':
@@ -1201,7 +1200,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     const segments: {
       path: [number, number, number][];
       color: [number, number, number];
-      meta: { height: number; speed: number; distance: number; progress: number; lat: number; lng: number; battery: number | null };
+      meta: PathPointInfo;
     }[] = [];
 
     // Batch consecutive segments whose colors are similar into multi-point
@@ -1214,7 +1213,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     const COLOR_THRESHOLD = showTooltip ? -1 : 12; // disable color batching while hovering for fine-grained updates
     let batchPath: [number, number, number][] = [];
     let batchColor: [number, number, number] | null = null;
-    let batchMeta: { height: number; speed: number; distance: number; progress: number; lat: number; lng: number; battery: number | null } | null = null;
+    let batchMeta: PathPointInfo | null = null;
 
     const flushBatch = () => {
       if (batchPath.length >= 2 && batchColor && batchMeta) {
@@ -1233,12 +1232,9 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
         const isRecording = isVideoAtIndex ? isVideoAtIndex[i] : false;
         color = isRecording ? COLOR_VIDEO_RECORDING : COLOR_VIDEO_NORMAL;
       } else {
-        const isRcSignalMode = colorBy === 'rcSignal';
-        const value = isRcSignalMode ? (nullableValues?.[i] ?? null) : (values?.[i] ?? null);
-        const t = value !== null
-          ? (value - minVal) / range
-          : (isRcSignalMode ? 0.5 : i / Math.max(1, n - 2));
-        color = valueToColor(t, ramp);
+        const value = (nullableValues ?? values)?.[i] ?? null;
+        if (value !== null) color = valueToColor((value - minVal) / range, ramp);
+        else color = nullableValues ? COLOR_NO_VALUE : valueToColor(i / Math.max(1, n - 2), ramp);
       }
 
       const [lng1, lat1, alt1] = ptA;
@@ -1263,6 +1259,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
           lat: lat1,
           lng: lng1,
           battery: batteryAtIndex[i],
+          aboveGround: aboveGroundAtIndex[i],
         };
       } else {
         batchPath.push(pt2);
@@ -1695,9 +1692,9 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem('map:colorBy', colorBy);
+      window.sessionStorage.setItem('map:colorBy', chosenColorBy);
     }
-  }, [colorBy]);
+  }, [chosenColorBy]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1952,7 +1949,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
                       onChange={(v) => setColorBy(v as ColorByMode)}
                       className="text-xs"
                       listMaxHeight="h-40"
-                      options={COLOR_BY_OPTIONS.map((opt) => ({ value: opt.value, label: t(opt.labelKey) }))}
+                      options={colorByOptions.map((opt) => ({ value: opt.value, label: t(opt.labelKey) }))}
                     />
                   </div>
                 </div>
@@ -2105,6 +2102,12 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
               <span className="text-gray-400">{t('map.height')}</span>
               <span className="font-medium text-white">{formatAltitude(hoverInfo.height, unitPrefs.altitude, locale)}</span>
             </div>
+            {hoverInfo.aboveGround !== null && (
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-400">{t('telemetry.heightAboveGround')}</span>
+                <span className="font-medium text-white">{formatAltitude(hoverInfo.aboveGround, unitPrefs.altitude, locale)}</span>
+              </div>
+            )}
             <div className="flex justify-between gap-4">
               <span className="text-gray-400">{t('map.speed')}</span>
               <span className="font-medium text-white">{formatSpeed(hoverInfo.speed, unitPrefs.speed, locale)}</span>
@@ -2155,6 +2158,9 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
             {/* Primary stats */}
             <div className="space-y-1">
               <ReplayStatRow label={t('map.height')} value={formatAltitude(replayTelemetry.height, unitPrefs.altitude, locale)} />
+              {replayTelemetry.aboveGround !== null && (
+                <ReplayStatRow label={t('telemetry.heightAboveGround')} value={formatAltitude(replayTelemetry.aboveGround, unitPrefs.altitude, locale)} />
+              )}
               <ReplayStatRow label={t('map.speed')} value={formatSpeed(replayTelemetry.speed, unitPrefs.speed, locale)} />
               <ReplayStatRow label={t('map.distHome')} value={formatDistance(replayTelemetry.distHome, unitPrefs.distance, locale)} />
             </div>

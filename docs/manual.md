@@ -737,9 +737,19 @@ All map display options are grouped in a collapsible settings panel. Click the s
 |------|-------------|
 | **Start to End** | Yellow to red gradient showing flight progress |
 | **Height** | Color based on altitude (green = low, red = high) |
+| **Height above ground** | The same, but measured from the ground directly below the aircraft. Gray where the ground height is unknown |
 | **Speed** | Color based on velocity |
 | **Dist. from Home** | Color based on distance from takeoff |
 | **Video Segment** | Highlights when video was recording |
+
+#### Height Above Ground
+
+Flight logs only have the height above the takeoff point. Over hills, the aircraft can be much closer to the ground, or much higher above it. The app works out the height above the ground directly below the aircraft from the same terrain data that shapes the 3D map.
+
+- It is shown below **Max Height**, in the height chart, when you point at the flight path or replay the flight, and as a path color. If you changed the charts before, select **Height above ground** in the chart's data menu.
+- It is an estimate: terrain data is several meters off in places, and does not include buildings and trees. Do not use it to prove that a height limit was kept.
+- Over the sea it is the height above sea level.
+- It is worked out when you open a flight and is not saved, so exports, filters and reports do not have it. It is missing if `s3.amazonaws.com` is blocked or the log has no positions or heights.
 
 ### Flight Path
 

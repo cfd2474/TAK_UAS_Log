@@ -178,6 +178,8 @@
     "csvHeaderNotes": "Notes"
   },
   "flightStats": {
+    "aboveGround": "{{value}} above ground",
+    "aboveGroundNote": "Highest point above the ground directly below, from terrain data. Buildings and trees are not included.",
     "notesNotSaved": "Not saved yet",
     "duration": "Duration",
     "distance": "Distance",
@@ -719,6 +721,7 @@
     "viewDetails": "View flight details"
   },
   "telemetry": {
+    "heightAboveGround": "Height above ground",
     "batteryCurrent": "Battery current",
     "height": "Height",
     "vpsHeight": "VPS Height",

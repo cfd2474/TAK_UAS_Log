@@ -180,6 +180,8 @@
     "csvHeaderNotes": "メモ"
   },
   "flightStats": {
+    "aboveGround": "対地 {{value}}",
+    "aboveGroundNote": "地形データによる、真下の地面からの最高高度です。建物や樹木は含まれません。",
     "notesNotSaved": "未保存",
     "duration": "飛行時間",
     "distance": "距離",
@@ -716,6 +718,7 @@
     "viewDetails": "フライト詳細を表示"
   },
   "telemetry": {
+    "heightAboveGround": "対地高度",
     "batteryCurrent": "バッテリー電流",
     "height": "高度",
     "vpsHeight": "VPS 高度",

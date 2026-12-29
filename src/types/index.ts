@@ -244,6 +244,8 @@ export interface TelemetryData {
   altitude?: (number | null)[];
   height: (number | null)[];
   vpsHeight: (number | null)[];
+  /** Worked out in the browser from terrain data, in meters. */
+  heightAboveGround?: (number | null)[];
   speed: (number | null)[];
   velocityX?: (number | null)[];
   velocityY?: (number | null)[];

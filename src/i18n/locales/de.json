@@ -180,6 +180,8 @@
     "csvHeaderNotes": "Notizen"
   },
   "flightStats": {
+    "aboveGround": "{{value}} über Grund",
+    "aboveGroundNote": "Höchster Punkt über dem Boden direkt darunter, laut Geländedaten. Gebäude und Bäume sind nicht enthalten.",
     "notesNotSaved": "Noch nicht gespeichert",
     "duration": "Dauer",
     "distance": "Entfernung",
@@ -716,6 +718,7 @@
     "viewDetails": "Flugdetails anzeigen"
   },
   "telemetry": {
+    "heightAboveGround": "Höhe über Grund",
     "batteryCurrent": "Akkustrom",
     "height": "Höhe",
     "vpsHeight": "VPS-Höhe",

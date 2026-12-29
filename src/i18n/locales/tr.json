@@ -178,6 +178,8 @@
     "csvHeaderNotes": "Notlar"
   },
   "flightStats": {
+    "aboveGround": "Yerden {{value}}",
+    "aboveGroundNote": "Arazi verilerine göre, hemen altındaki zeminden en yüksek nokta. Binalar ve ağaçlar dahil değildir.",
     "notesNotSaved": "Henüz kaydedilmedi",
     "duration": "Süre",
     "distance": "Mesafe",
@@ -719,6 +721,7 @@
     "viewDetails": "Uçuş detaylarını görüntüle"
   },
   "telemetry": {
+    "heightAboveGround": "Yerden yükseklik",
     "batteryCurrent": "Pil akımı",
     "height": "Yükseklik",
     "vpsHeight": "VPS Yüksekliği",

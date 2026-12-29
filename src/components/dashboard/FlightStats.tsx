@@ -32,11 +32,17 @@ import { fetchFlightConditions } from '@/lib/weather';
 
 interface FlightStatsProps {
   data: FlightDataResponse;
+  /** In meters; loads after the flight. */
+  heightAboveGround?: (number | null)[];
 }
 
-export function FlightStats({ data }: FlightStatsProps) {
+export function FlightStats({ data, heightAboveGround }: FlightStatsProps) {
   const { t } = useTranslation();
   const { flight, telemetry } = data;
+  const maxAboveGround = useMemo(
+    () => (heightAboveGround ?? []).reduce<number | null>((max, value) => (value !== null && (max === null || value > max) ? value : max), null),
+    [heightAboveGround],
+  );
   const { unitPrefs, locale, dateLocale, appLanguage, getBatteryDisplayName, getDroneDisplayName, addTag, removeTag, allTags, getDisplaySerial, timeFormat } = useFlightStore();
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -405,7 +411,14 @@ export function FlightStats({ data }: FlightStatsProps) {
         <div className="flex-1 min-w-[120px] xl:min-w-0">
           <StatCard
             label={t('flightStats.maxHeight')}
-            value={formatAltitude(flight.maxAltitude, unitPrefs.altitude, locale)}
+            value={maxAboveGround === null ? formatAltitude(flight.maxAltitude, unitPrefs.altitude, locale) : (
+              <>
+                {formatAltitude(flight.maxAltitude, unitPrefs.altitude, locale)}
+                <span className="block text-[11px] font-normal text-gray-400" title={t('flightStats.aboveGroundNote')}>
+                  {t('flightStats.aboveGround', { value: formatAltitude(maxAboveGround, unitPrefs.altitude, locale) })}
+                </span>
+              </>
+            )}
             icon={<AltitudeIcon />}
           />
         </div>

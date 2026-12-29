@@ -180,6 +180,8 @@
     "csvHeaderNotes": "Notities"
   },
   "flightStats": {
+    "aboveGround": "{{value}} boven de grond",
+    "aboveGroundNote": "Hoogste punt boven de grond er recht onder, volgens terreingegevens. Gebouwen en bomen tellen niet mee.",
     "notesNotSaved": "Nog niet opgeslagen",
     "duration": "Duur",
     "distance": "Afstand",
@@ -716,6 +718,7 @@
     "viewDetails": "Vluchtdetails bekijken"
   },
   "telemetry": {
+    "heightAboveGround": "Hoogte boven de grond",
     "batteryCurrent": "Accustroom",
     "height": "Hoogte",
     "vpsHeight": "VPS Hoogte",

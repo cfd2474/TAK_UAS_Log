@@ -180,6 +180,8 @@
     "csvHeaderNotes": "备注"
   },
   "flightStats": {
+    "aboveGround": "离地 {{value}}",
+    "aboveGroundNote": "根据地形数据，相对于正下方地面的最高点。不包括建筑物和树木。",
     "notesNotSaved": "尚未保存",
     "duration": "飞行时长",
     "distance": "距离",
@@ -716,6 +718,7 @@
     "viewDetails": "查看飞行详情"
   },
   "telemetry": {
+    "heightAboveGround": "离地高度",
     "batteryCurrent": "电池电流",
     "height": "高度",
     "vpsHeight": "VPS 高度",

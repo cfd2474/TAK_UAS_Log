@@ -176,6 +176,8 @@
     "csvHeaderNotes": "Notas"
   },
   "flightStats": {
+    "aboveGround": "{{value}} acima do solo",
+    "aboveGroundNote": "Ponto mais alto acima do solo logo abaixo, segundo dados do terreno. Não inclui edifícios nem árvores.",
     "notesNotSaved": "Ainda não salvo",
     "duration": "Duração",
     "distance": "Distância",
@@ -710,6 +712,7 @@
     "viewDetails": "Ver detalhes do voo"
   },
   "telemetry": {
+    "heightAboveGround": "Altura acima do solo",
     "batteryCurrent": "Corrente da bateria",
     "height": "Altura",
     "vpsHeight": "Altura VPS",

@@ -28,6 +28,7 @@ import { ProfileSelector } from './ProfileSelector';
 import { PageFooter } from '@/components/ui/PageFooter';
 import { getDetailSamples } from '@/lib/flightDetailSamples';
 import type { DetailSample, EquipmentType } from '@/types';
+import { useHeightAboveGround } from './useHeightAboveGround';
 
 const ChatPanel = lazy(() => import('@/components/chat/ChatPanel').then(module => ({ default: module.ChatPanel })));
 
@@ -55,6 +56,7 @@ export function Dashboard() {
   const [equipmentTab, setEquipmentTab] = useState<EquipmentType>('aircraft');
   const activeChatProfile = useFlightStore(state => state.activeProfile);
   const [environment, setEnvironment] = useState<{ flightId: number; profile: string; rows: DetailSample[] | null }>();
+  const telemetry = useHeightAboveGround(activeView === 'flights' ? currentFlightData : null) ?? currentFlightData?.telemetry;
   const environmentFlightId = currentFlightData?.details?.capabilities.includes('environment') && activeView === 'flights'
     ? currentFlightData.flight.id : undefined;
   const environmentSamples = environment && environment.flightId === environmentFlightId && environment.profile === activeChatProfile
@@ -659,7 +661,7 @@ export function Dashboard() {
               <div key="flights" ref={flightScrollRef} className="w-full h-full min-h-0 overflow-y-auto overflow-x-hidden pb-24 md:pb-0">
                 <div className="w-full min-h-full md:min-h-[780px] flex flex-col">
                 {/* Stats Bar */}
-                <FlightStats data={currentFlightData} />
+                <FlightStats data={currentFlightData} heightAboveGround={telemetry!.heightAboveGround} />
 
                 {/* Charts and Map Grid */}
                 <div id="main-panels" className={`${shouldStackPanels ? 'flex-none' : 'flex-1'} md:min-h-[620px] flex flex-col ${shouldStackPanels ? '' : 'md:flex-row'} gap-4 p-4 overflow-visible ${shouldStackPanels ? '' : 'md:overflow-hidden'}`}>
@@ -733,7 +735,7 @@ export function Dashboard() {
                         }}
                       >
                         <TelemetryCharts
-                          data={currentFlightData!.telemetry}
+                          data={telemetry!}
                           unitPrefs={unitPrefs}
                           startTime={currentFlightData!.flight.startTime}
                         />
@@ -799,7 +801,7 @@ export function Dashboard() {
                         homeLat={currentFlightData!.flight.homeLat}
                         homeLon={currentFlightData!.flight.homeLon}
                         durationSecs={currentFlightData!.flight.durationSecs}
-                        telemetry={currentFlightData!.telemetry}
+                        telemetry={telemetry!}
                         environmentSamples={environmentSamples}
                         themeMode={themeMode}
                         messages={currentFlightData!.messages}

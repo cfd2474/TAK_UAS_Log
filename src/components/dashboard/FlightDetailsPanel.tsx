@@ -33,7 +33,8 @@ const detailFields: Record<DetailCategory, DetailField[]> = {
   vision: [['frontDistance', 'frontDistance'], ['backDistance', 'backDistance'], ['leftDistance', 'leftDistance'], ['rightDistance', 'rightDistance'], ['topDistance', 'topDistance'], ['bottomDistance', 'bottomDistance']],
 };
 const generalFields = {
-  aircraft: TELEMETRY_FIELDS.filter(field => field.group !== 'battery' && field.group !== 'gimbal' && field.group !== 'rc'),
+  // Height above ground is not part of the log; the charts above show it.
+  aircraft: TELEMETRY_FIELDS.filter(field => field.id !== 'heightAboveGround' && field.group !== 'battery' && field.group !== 'gimbal' && field.group !== 'rc'),
   rc: TELEMETRY_FIELDS.filter(field => field.group === 'rc'),
   gimbal: TELEMETRY_FIELDS.filter(field => field.group === 'gimbal'),
 };
