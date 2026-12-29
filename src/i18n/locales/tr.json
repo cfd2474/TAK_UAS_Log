@@ -656,6 +656,7 @@
     "videoSegment": "Video bölümü",
     "batteryPercent": "Batarya %",
     "rcSignal": "RC Sinyali",
+    "noReading": "Ölçüm yok",
     "satelliteCount": "GPS Uyduları",
     "noGpsData": "GPS verisi mevcut değil",
     "mapSettings": "Harita Ayarları",

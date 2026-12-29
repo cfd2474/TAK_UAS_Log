@@ -653,6 +653,7 @@
     "videoSegment": "영상 구간",
     "batteryPercent": "배터리 %",
     "rcSignal": "RC 신호",
+    "noReading": "측정값 없음",
     "satelliteCount": "GPS 위성",
     "noGpsData": "GPS 데이터가 없습니다",
     "mapSettings": "지도 설정",

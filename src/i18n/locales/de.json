@@ -653,6 +653,7 @@
     "videoSegment": "Video-Segment",
     "batteryPercent": "Batterie %",
     "rcSignal": "RC-Signal",
+    "noReading": "Kein Messwert",
     "satelliteCount": "GPS-Satelliten",
     "noGpsData": "Keine GPS-Daten verfügbar",
     "mapSettings": "Karteneinstellungen",

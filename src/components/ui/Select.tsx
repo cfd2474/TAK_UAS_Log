@@ -17,11 +17,13 @@ interface SelectProps {
   options: SelectOption[];
   className?: string;
   listMaxHeight?: string;
+  /** Width class of the list, for options longer than the button. */
+  listWidth?: string;
   id?: string;
   disabled?: boolean;
 }
 
-export function Select({ value, onChange, options, className = '', listMaxHeight = 'max-h-48', id, disabled }: SelectProps) {
+export function Select({ value, onChange, options, className = '', listMaxHeight = 'max-h-48', listWidth = 'w-full', id, disabled }: SelectProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -164,7 +166,7 @@ export function Select({ value, onChange, options, className = '', listMaxHeight
 
       {/* Dropdown */}
       {isOpen && (
-        <div className="absolute z-50 mt-1 w-full rounded-lg border shadow-xl themed-select-dropdown">
+        <div className={`absolute z-50 mt-1 ${listWidth} rounded-lg border shadow-xl themed-select-dropdown`}>
           {/* Search input */}
           <div className="px-2 py-1.5 border-b border-gray-700/50">
             <input

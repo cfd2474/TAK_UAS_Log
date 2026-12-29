@@ -656,6 +656,7 @@
     "videoSegment": "Videó Szegmens",
     "batteryPercent": "Akkumulátor %",
     "rcSignal": "RC Jel",
+    "noReading": "Nincs mérés",
     "satelliteCount": "GPS Műholdak",
     "noGpsData": "Nincs GPS adat",
     "mapSettings": "Térképbeállítások",

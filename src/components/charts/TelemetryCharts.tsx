@@ -11,6 +11,7 @@ import type { TelemetryData } from '@/types';
 import type { UnitSystem, UnitPreferences, SpeedUnit } from '@/lib/utils';
 import { ensureAmPmUpperCase, speedMultiplierFromMs } from '@/lib/utils';
 import { computeDistanceToHomeSeries } from '@/lib/exportUtils';
+import { bridgeShortNullGaps } from '@/lib/telemetryGaps';
 import { TELEMETRY_FIELDS, getFieldData, getFieldDef, getFieldUnit, resolveUnitForField, type TelemetryFieldDef } from '@/lib/telemetryFields';
 import { useFlightStore } from '@/stores/flightStore';
 import type { TFunction } from 'i18next';
@@ -21,7 +22,6 @@ import { chartFontFamily } from '@/lib/chartTheme';
 import { MapSyncToggle } from './MapSyncToggle';
 
 /** Maximum null-gap duration to visually bridge in charts (display only). */
-const MAX_DISPLAY_JOIN_GAP_SECONDS = 5.0;
 
 /** Get a descriptive category label for a unit when multiple series share it */
 function getUnitCategoryLabel(unit: string, t: TFunction): string {
@@ -38,69 +38,6 @@ function getUnitCategoryLabel(unit: string, t: TFunction): string {
     '°C': t('telemetry.tempC'),
   };
   return unitCategories[unit] || unit;
-}
-
-/**
- * Display-only interpolation for short missing runs.
- * This does not mutate source telemetry and is used only for chart rendering.
- */
-function bridgeShortNullGaps(
-  values: (number | null)[],
-  time: number[],
-  maxGapSeconds = MAX_DISPLAY_JOIN_GAP_SECONDS
-): (number | null)[] {
-  if (values.length === 0 || values.length !== time.length) {
-    return [...values];
-  }
-
-  const bridged = [...values];
-  let i = 0;
-  while (i < bridged.length) {
-    if (typeof bridged[i] === 'number' && Number.isFinite(bridged[i])) {
-      i += 1;
-      continue;
-    }
-
-    const gapStart = i;
-    while (i < bridged.length && (bridged[i] === null || !Number.isFinite(bridged[i] as number))) {
-      i += 1;
-    }
-    const gapEnd = i - 1;
-    const leftIdx = gapStart - 1;
-    const rightIdx = i;
-
-    if (leftIdx < 0 || rightIdx >= bridged.length) {
-      continue;
-    }
-
-    const leftVal = bridged[leftIdx];
-    const rightVal = bridged[rightIdx];
-    const leftTime = time[leftIdx];
-    const rightTime = time[rightIdx];
-
-    if (
-      typeof leftVal !== 'number' ||
-      !Number.isFinite(leftVal) ||
-      typeof rightVal !== 'number' ||
-      !Number.isFinite(rightVal) ||
-      !Number.isFinite(leftTime) ||
-      !Number.isFinite(rightTime) ||
-      rightTime <= leftTime ||
-      (rightTime - leftTime) > maxGapSeconds
-    ) {
-      continue;
-    }
-
-    const span = rightTime - leftTime;
-    for (let j = gapStart; j <= gapEnd; j += 1) {
-      const t = time[j];
-      if (!Number.isFinite(t)) continue;
-      const ratio = (t - leftTime) / span;
-      bridged[j] = leftVal + (rightVal - leftVal) * ratio;
-    }
-  }
-
-  return bridged;
 }
 
 /** Create a dynamic chart based on selected fields */

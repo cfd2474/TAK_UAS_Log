@@ -653,6 +653,7 @@
     "videoSegment": "视频片段",
     "batteryPercent": "电池 %",
     "rcSignal": "RC 信号",
+    "noReading": "无读数",
     "satelliteCount": "GPS 卫星",
     "noGpsData": "无可用 GPS 数据",
     "mapSettings": "地图设置",

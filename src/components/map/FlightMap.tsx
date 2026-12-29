@@ -16,6 +16,7 @@ import { latestSampleAt, windDirectionText } from '@/lib/flightDetailSamples';
 import { flightDetailUnit } from '@/lib/flightDetailUnits';
 import { fitCamera, type FitPoint } from '@/lib/cameraFit';
 import { groundHeight, TERRAIN_MAX_ZOOM, TERRAIN_TILE_SIZE, TERRAIN_TILE_URL } from '@/lib/terrain';
+import { signalKinds, signalSeries, type SignalKind } from '@/lib/signal';
 import { getMediaPoints, type MediaPoint } from '@/lib/mediaMarkers';
 import { useFlightStore } from '@/stores/flightStore';
 import { Select } from '@/components/ui/Select';
@@ -49,7 +50,7 @@ type ColorByMode =
   | 'distance'
   | 'videoSegment'
   | 'batteryPercent'
-  | 'rcSignal'
+  | SignalKind
   | 'satelliteCount';
 
 /** Aircraft listed next to the replay; the others are only counted. */
@@ -266,7 +267,25 @@ interface PathPointInfo {
   lat: number;
   lng: number;
   battery: number | null;
+  signal: number | null;
 }
+
+interface PathSegment {
+  path: [number, number, number][];
+  color: [number, number, number];
+  meta: PathPointInfo;
+}
+
+/** What the colors of the flight path stand for. */
+interface ColorScale {
+  min: number;
+  max: number;
+  ramp: [number, number, number][];
+  /** Part of the path has no value. */
+  hasGaps: boolean;
+}
+
+const isSignal = (mode: ColorByMode): mode is SignalKind => mode === 'rcSignal' || mode === 'rcUplink' || mode === 'rcDownlink';
 
 const COLOR_BY_OPTIONS: { value: ColorByMode; labelKey: string }[] = [
   { value: 'progress', labelKey: 'map.startToEnd' },
@@ -276,6 +295,8 @@ const COLOR_BY_OPTIONS: { value: ColorByMode; labelKey: string }[] = [
   { value: 'distance', labelKey: 'map.distFromHome' },
   { value: 'batteryPercent', labelKey: 'map.batteryPercent' },
   { value: 'rcSignal', labelKey: 'map.rcSignal' },
+  { value: 'rcUplink', labelKey: 'telemetry.rcUplink' },
+  { value: 'rcDownlink', labelKey: 'telemetry.rcDownlink' },
   { value: 'satelliteCount', labelKey: 'map.satelliteCount' },
   { value: 'videoSegment', labelKey: 'map.videoSegment' },
 ];
@@ -430,9 +451,13 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     }
     return 'progress';
   });
-  const colorByOptions = COLOR_BY_OPTIONS.filter(({ value }) => value !== 'heightAboveGround' || telemetry?.heightAboveGround);
-  // A choice this flight has no data for stays for the next one.
-  const colorBy = colorByOptions.some(({ value }) => value === chosenColorBy) ? chosenColorBy : 'progress';
+  const signals = useMemo(() => signalKinds(telemetry), [telemetry]);
+  const colorByOptions = COLOR_BY_OPTIONS.filter(({ value }) => (
+    isSignal(value) ? signals.includes(value) : value !== 'heightAboveGround' || telemetry?.heightAboveGround
+  ));
+  // A choice this flight has no data for stays for the next one. Logs differ in the kinds of signal they have.
+  const colorBy = colorByOptions.some(({ value }) => value === chosenColorBy) ? chosenColorBy
+    : (isSignal(chosenColorBy) && signals[signals.length - 1]) || 'progress';
   const [showTooltip, setShowTooltip] = useState(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     return getSessionBool('map:showTooltip', !isMobile);
@@ -1003,8 +1028,8 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     return smoothedTrack.slice(0, maxIdx + 1);
   }, [tracePathActive, smoothedTrack, replayProgress]);
 
-  const deckPathData = useMemo(() => {
-    if (visibleSmoothedTrack.length < 2) return [];
+  const { segments: deckPathData, scale: colorScale } = useMemo((): { segments: PathSegment[]; scale: ColorScale | null } => {
+    if (visibleSmoothedTrack.length < 2) return { segments: [], scale: null };
 
     // `n` and `rawN` intentionally describe the complete flight. `renderN`
     // only controls how many already-colored segments are drawn during replay.
@@ -1020,16 +1045,19 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     if (simplified) {
       // When 3D terrain is on, use deck.gl PathLayer for altitude.
       // When flat 2D, the MapLibre native line layer handles rendering.
-      if (!is3D) return [];
+      if (!is3D) return { segments: [], scale: null };
       const full: [number, number, number][] = visibleSmoothedTrack.map(([lng, lat, alt]) => [
         lng, lat, renderAltitude(alt),
       ]);
       const path = downsample(full, 2000);
-      return [{
-        path,
-        color: [250, 204, 21] as [number, number, number],
-        meta: { height: 0, speed: 0, distance: 0, progress: 0, lat: 0, lng: 0, battery: null, aboveGround: null },
-      }];
+      return {
+        segments: [{
+          path,
+          color: [250, 204, 21],
+          meta: { height: 0, speed: 0, distance: 0, progress: 0, lat: 0, lng: 0, battery: null, aboveGround: null, signal: null },
+        }],
+        scale: null,
+      };
     }
 
     // ── Desktop: per-segment gradient coloring ────────────────────
@@ -1070,26 +1098,12 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     const batteryAtIndex = mapTelemetrySeriesToPath(telemetry?.battery);
     const aboveGroundAtIndex = mapTelemetrySeriesToPath(telemetry?.heightAboveGround);
     const telemetrySpeedAtIndex = mapTelemetrySeriesToPath(telemetry?.speed);
-    const rcSignalAtIndex = mapTelemetrySeriesToPath(telemetry?.rcSignal).map((v) => (v === 0 ? null : v));
-    const rcSignalNearestAtIndex = [...rcSignalAtIndex];
-    let lastRcSignal: number | null = null;
-    for (let i = 0; i < rcSignalNearestAtIndex.length; i++) {
-      const value = rcSignalNearestAtIndex[i];
-      if (value !== null) {
-        lastRcSignal = value;
-      } else if (lastRcSignal !== null) {
-        rcSignalNearestAtIndex[i] = lastRcSignal;
-      }
-    }
-    let nextRcSignal: number | null = null;
-    for (let i = rcSignalNearestAtIndex.length - 1; i >= 0; i--) {
-      const value = rcSignalNearestAtIndex[i];
-      if (value !== null) {
-        nextRcSignal = value;
-      } else if (nextRcSignal !== null) {
-        rcSignalNearestAtIndex[i] = nextRcSignal;
-      }
-    }
+    // The weaker direction decides how good the link is.
+    const signalsAtIndex = signals.map((kind) => mapTelemetrySeriesToPath(telemetry && signalSeries(telemetry, kind)));
+    const signalAt = (i: number) => signalsAtIndex.reduce<number | null>((weakest, series) => {
+      const value = series[i];
+      return value !== null && (weakest === null || value < weakest) ? value : weakest;
+    }, null);
     const satelliteCountAtIndex = mapTelemetrySeriesToPath(telemetry?.satellites);
 
     if (colorBy === 'height') {
@@ -1148,8 +1162,8 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
       values = batteryAtIndex.map((v) => v ?? 0);
       minVal = 0;
       maxVal = 100;
-    } else if (colorBy === 'rcSignal') {
-      nullableValues = rcSignalNearestAtIndex;
+    } else if (isSignal(colorBy)) {
+      nullableValues = signalsAtIndex[signals.indexOf(colorBy)];
       minVal = 30;
       maxVal = 100;
     } else if (colorBy === 'satelliteCount') {
@@ -1168,6 +1182,8 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
         case 'distance': return RAMP_DISTANCE;
         case 'batteryPercent':
         case 'rcSignal':
+        case 'rcUplink':
+        case 'rcDownlink':
         case 'satelliteCount':
           return RAMP_QUALITY;
         default: return RAMP_PROGRESS;
@@ -1197,11 +1213,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     const hLon = homeLon ?? smoothedTrack[0]?.[0] ?? 0;
     const distances: number[] = smoothedTrack.map((p) => haversineM(hLat, hLon, p[1], p[0]));
 
-    const segments: {
-      path: [number, number, number][];
-      color: [number, number, number];
-      meta: PathPointInfo;
-    }[] = [];
+    const segments: PathSegment[] = [];
 
     // Batch consecutive segments whose colors are similar into multi-point
     // paths.  For gradient modes (progress/height/speed/distance) the color
@@ -1260,6 +1272,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
           lng: lng1,
           battery: batteryAtIndex[i],
           aboveGround: aboveGroundAtIndex[i],
+          signal: signalAt(i),
         };
       } else {
         batchPath.push(pt2);
@@ -1267,8 +1280,23 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     }
     flushBatch();
 
-    return segments;
-  }, [is3D, renderAltitude, smoothedTrack, visibleSmoothedTrack, track.length, colorBy, homeLat, homeLon, telemetry, durationSecs, showTooltip, simplified]);
+    const isMeasured = nullableValues || values;
+    return {
+      segments,
+      scale: isMeasured ? { min: minVal, max: maxVal, ramp, hasGaps: nullableValues?.includes(null) ?? false } : null,
+    };
+  }, [is3D, renderAltitude, smoothedTrack, visibleSmoothedTrack, track.length, colorBy, homeLat, homeLon, telemetry, signals, durationSecs, showTooltip, simplified]);
+
+  const scaleValue = (value: number) => {
+    switch (colorBy) {
+      case 'height':
+      case 'heightAboveGround': return formatAltitude(value, unitPrefs.altitude, locale);
+      case 'speed': return formatSpeed(value, unitPrefs.speed, locale);
+      case 'distance': return formatDistance(value, unitPrefs.distance, locale);
+      case 'satelliteCount': return String(value);
+      default: return `${value}%`;
+    }
+  };
 
   // ── Simplified 2D: GeoJSON for MapLibre native line layer ──────
   const simplifiedPathGeoJSON = useMemo(() => {
@@ -1949,9 +1977,28 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
                       onChange={(v) => setColorBy(v as ColorByMode)}
                       className="text-xs"
                       listMaxHeight="h-40"
+                      listWidth="w-52"
                       options={colorByOptions.map((opt) => ({ value: opt.value, label: t(opt.labelKey) }))}
                     />
                   </div>
+                </div>
+              )}
+              {colorScale && (
+                <div className="text-[10px] text-gray-300">
+                  <div
+                    className="h-1.5 rounded-full"
+                    style={{ background: `linear-gradient(to right, ${colorScale.ramp.map((color) => `rgb(${color.join()})`).join(', ')})` }}
+                  />
+                  <div className="mt-0.5 flex justify-between gap-2">
+                    <span>{isSignal(colorBy) && '≤ '}{scaleValue(colorScale.min)}</span>
+                    <span>{scaleValue(colorScale.max)}</span>
+                  </div>
+                  {colorScale.hasGaps && (
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                      <span className="h-1.5 w-3 rounded-full" style={{ background: `rgb(${COLOR_NO_VALUE.join()})` }} />
+                      {t('map.noReading')}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -2105,7 +2152,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
             {hoverInfo.aboveGround !== null && (
               <div className="flex justify-between gap-4">
                 <span className="text-gray-400">{t('telemetry.heightAboveGround')}</span>
-                <span className="font-medium text-white">{formatAltitude(hoverInfo.aboveGround, unitPrefs.altitude, locale)}</span>
+                <span className="font-medium text-white whitespace-nowrap">{formatAltitude(hoverInfo.aboveGround, unitPrefs.altitude, locale)}</span>
               </div>
             )}
             <div className="flex justify-between gap-4">
@@ -2123,6 +2170,12 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
                   hoverInfo.battery > 30 ? 'text-yellow-400' :
                     hoverInfo.battery > 15 ? 'text-orange-400' : 'text-red-400'
                   }`}>{Math.round(hoverInfo.battery)}%</span>
+              </div>
+            )}
+            {hoverInfo.signal !== null && (
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-400">{t('map.rcSignal')}</span>
+                <span className="font-medium text-white">{Math.round(hoverInfo.signal)}%</span>
               </div>
             )}
             <div className="border-t border-gray-700/60 mt-1 pt-1 flex justify-between gap-4">

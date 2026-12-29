@@ -653,6 +653,7 @@
     "videoSegment": "動画セグメント",
     "batteryPercent": "バッテリー %",
     "rcSignal": "RC 信号",
+    "noReading": "測定値なし",
     "satelliteCount": "GPS 衛星",
     "noGpsData": "GPS データがありません",
     "mapSettings": "マップ設定",

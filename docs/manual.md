@@ -740,7 +740,12 @@ All map display options are grouped in a collapsible settings panel. Click the s
 | **Height above ground** | The same, but measured from the ground directly below the aircraft. Gray where the ground height is unknown |
 | **Speed** | Color based on velocity |
 | **Dist. from Home** | Color based on distance from takeoff |
+| **Battery %** | Red = low, green = full |
+| **RC Uplink** / **RC Downlink** | Signal strength from the controller to the aircraft and back: red = 30% or less, green = 100%. Logs that do not tell them apart have **RC Signal** |
+| **GPS Satellites** | Red = few, green = many |
 | **Video Segment** | Highlights when video was recording |
+
+A scale below the choice shows which values the colors stand for. Parts of the path without a signal reading for more than 5 seconds are gray. Point at the path to see the signal at that spot; with both directions, it is the weaker one. The choice is hidden while **Simplified** is on, as it is at first on phones and tablets.
 
 #### Height Above Ground
 

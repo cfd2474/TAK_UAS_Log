@@ -656,6 +656,7 @@
     "videoSegment": "Сегмент видео",
     "batteryPercent": "Аккумулятор %",
     "rcSignal": "Сигнал RC",
+    "noReading": "Нет данных",
     "satelliteCount": "Спутники GPS",
     "noGpsData": "Данные GPS отсутствуют",
     "mapSettings": "Настройки карты",

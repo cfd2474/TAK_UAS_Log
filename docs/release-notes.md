@@ -4,6 +4,12 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.26.0 — 2026-12-29
+
+- **More reports:** by crew member, mission type and risk level, and a list of defects with how long each was or has been open. **By pilot** also shows crew flights and crew time, separate from the pilot's own flight time. See the [manual](../docs/manual.md#reports-page).
+- **Height above ground:** see how high the aircraft was over the ground directly below it, not just over the takeoff point. It is shown on the flight page, in the height chart and on the map. It is an estimate from the terrain data of the 3D map, without buildings and trees. See the [manual](../docs/manual.md#height-above-ground).
+- **Signal strength on the map:** color the flight path by the signal from the controller to the aircraft or back. Parts without a reading for more than 5 seconds are gray. A scale shows which values the colors stand for.
+
 ## v4.25.0 — 2026-12-29
 
 - **Maintenance by service type:** give propellers, motors, firmware checks or any other service its own interval by flights, flight hours or days, separately for aircraft, batteries and payloads. Recording one service restarts only that one. See the [manual](../docs/manual.md#services-with-their-own-interval).
