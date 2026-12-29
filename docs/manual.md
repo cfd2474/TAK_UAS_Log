@@ -373,14 +373,16 @@ The score appears in the HTML report, in the **Flight log** report on the Report
 
 ### Flight Crew
 
-Record who helped with a flight besides the pilot:
+The card at the top of a flight's page shows its pilot and crew, with each person's role, pilot ID and agency. To change the pilot, select **Set pilot**, or **Edit** if there is one.
 
-1. Open the flight and select **Add crew** next to the pilot at the top. If the flight already has crew, select any of the names.
+To record who helped with a flight besides the pilot:
+
+1. Open the flight and select **Add crew** in the card. If the flight already has crew, select **Edit** next to **Crew**.
 2. Select people from the pilot list, or type the name of someone who is not in it. You can add up to 50 people.
 3. Set each person's role: **Visual observer**, **Payload operator**, **Instructor** or **Other**.
 4. Select **Save**.
 
-- The crew appears on the flight page, in the HTML report and in backups. Exported flight logs and the Reports page do not contain it.
+- The crew appears on the flight page, in the HTML report, in the **By crew member** report and in backups. Exported flight logs do not contain it.
 - The [Pilots page](#pilots-page) shows the crew flights and crew time of people from the pilot list. This time is never added to their flight time as a pilot.
 - The pilot of a flight cannot be in its crew.
 - If you delete a flight and import its log again, the crew returns.

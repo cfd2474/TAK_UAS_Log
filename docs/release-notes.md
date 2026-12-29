@@ -4,6 +4,10 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.27.1 — 2026-12-29
+
+- **Pilot and crew have their own card** at the top of the flight page, with each person's role, pilot ID and agency. Set or change them there; the card replaces the small labels next to the date. See the [manual](../docs/manual.md#flight-crew).
+
 ## v4.27.0 — 2026-12-29
 
 - **Camera direction in the replay:** a white cone on the aircraft shows where the camera points, separate from the arrow for the aircraft's own heading. It gets shorter the further the camera is tilted. See the [manual](../docs/manual.md#during-replay).
