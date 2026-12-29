@@ -16,7 +16,9 @@ fn api_error(error: DatabaseError) -> ApiError {
     let status = match error {
         DatabaseError::InvalidPilot(_) => StatusCode::BAD_REQUEST,
         DatabaseError::PilotNotFound | DatabaseError::FlightNotFound(_) => StatusCode::NOT_FOUND,
-        DatabaseError::PilotExists | DatabaseError::PilotHasFlights(_) => StatusCode::CONFLICT,
+        DatabaseError::PilotExists
+        | DatabaseError::PilotHasFlights(_)
+        | DatabaseError::PilotInCrew(_) => StatusCode::CONFLICT,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
     err_response(status, error.to_string())

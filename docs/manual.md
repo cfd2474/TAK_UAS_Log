@@ -341,6 +341,20 @@ Type notes about a flight in the **Notes** field at the top of its page, up to 2
 - Everyone who uses the profile sees the notes. They are included in the CSV, JSON and HTML exports and can be shown in reports.
 - To write notes without opening the flight, right-click it in the list and select **Add notes**.
 
+### Flight Crew
+
+Record who helped with a flight besides the pilot:
+
+1. Open the flight and select **Add crew** next to the pilot at the top. If the flight already has crew, select any of the names.
+2. Select people from the pilot list, or type the name of someone who is not in it. You can add up to 50 people.
+3. Set each person's role: **Visual observer**, **Payload operator**, **Instructor** or **Other**.
+4. Select **Save**.
+
+- The crew appears on the flight page, in the HTML report and in backups. Exported flight logs and the Reports page do not contain it.
+- The [Pilots page](#pilots-page) shows the crew flights and crew time of people from the pilot list. This time is never added to their flight time as a pilot.
+- The pilot of a flight cannot be in its crew.
+- If you delete a flight and import its log again, the crew returns.
+
 ### Context Menu Actions
 
 Right-click on any flight in the list to access additional actions:
@@ -403,6 +417,12 @@ Click the **Filters** header in the sidebar to expand or collapse the filter sec
 - Filter flights by which RC was used
 - Selected controllers appear at the top of the list
 
+#### Crew Filter
+
+- Appears once a flight has [crew](#flight-crew)
+- Shows flights that any of the selected people helped with, or flights with **No crew**
+- Someone from the pilot list and a typed name are separate entries, even with the same name
+
 #### Color Filter
 
 - Dropdown to select customized assigned flight colors
@@ -433,7 +453,7 @@ Click the **Filters** header in the sidebar to expand or collapse the filter sec
 #### Saved Filter Profiles
 
 - Use the **Saved** dropdown to apply a previously saved filter preset
-- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, tags, color, duration, altitude, distance)
+- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, tags, color, duration, altitude, distance)
 - If you save with an existing name, the preset is overwritten
 - Presets can be deleted from the dropdown using inline confirmation
 - **None** and the currently selected preset cannot be deleted
@@ -891,7 +911,8 @@ Record what is wrong with an aircraft, battery, payload or controller, and what 
 
 - Pilots appear by themselves when a flight log names them. Select **Add pilot** to add one yourself.
 - Select **Edit** to set the agency, name, pilot ID, pilot type (**Part 107**, **COA/COW** or **Other**), license number, issue and expiry date, and notes. A changed name, pilot ID or agency shows on all the pilot's flights.
-- Only pilots without flights can be deleted. First give their flights to another pilot.
+- Only pilots without flights can be deleted. First give their flights to another pilot, and remove them from every crew.
+- **Crew flights** and **Crew time** count the flights a pilot helped with as [crew](#flight-crew). They are not part of the flights and flight time.
 - Pilot type, license details and notes are only shown on this page. [Alerts](#alerts-page) also shows a pilot's name and expiry date when a license is about to expire or has expired. Flights, exports and reports do not contain them. Backups do, so keep those safe.
 
 **License expiry:** enter the date to renew by. For Part 107, whose certificate itself does not expire, that is the date the next recurrent training is due. Dates within 60 days are shown in amber and past ones in red, and the top of the page counts both. A license is still valid on its expiry date.

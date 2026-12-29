@@ -11,6 +11,8 @@ mod chat;
 mod database;
 mod dronedeploy_parser;
 mod dronelogbook_parser;
+mod crew;
+mod crew_api;
 mod defects;
 mod equipment;
 mod flight_details;

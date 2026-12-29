@@ -3,7 +3,7 @@
 //! A record stays until a user deletes it: deleting flights never removes one.
 
 use super::equipment_store::in_transaction;
-use super::{Database, DatabaseError};
+use super::{crew_store, Database, DatabaseError};
 use crate::pilots::{
     Pilot, PilotCredentials, PilotDetails, PilotEdit, PilotImportRow, PilotListEntry, PilotType,
 };
@@ -196,6 +196,7 @@ pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseE
         if current.id == pilot.id {
             continue;
         }
+        crew_store::replace_pilot(conn, &pilot.id, &current.id)?;
         for table in ["flights", "flight_customizations"] {
             conn.execute(
                 &format!("UPDATE {table} SET pilot_ref = ? WHERE pilot_ref = ?"),
@@ -244,11 +245,13 @@ impl Database {
         let counts: HashMap<String, i64> = stmt
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
             .collect::<Result<_, _>>()?;
+        let crew_counts = crew_store::flights_by_pilot(&conn)?;
         let mut credentials = read_credentials(&conn, "pilots")?;
         let pilots = all(&conn)?.into_iter();
         Ok(pilots
             .map(|pilot| PilotListEntry {
                 flight_count: counts.get(&pilot.id).copied().unwrap_or(0),
+                crew_count: crew_counts.get(&pilot.id).copied().unwrap_or(0),
                 credentials: credentials.remove(&pilot.id).unwrap_or_default(),
                 pilot,
             })
@@ -360,7 +363,7 @@ impl Database {
         Ok(results)
     }
 
-    /// Remove a pilot who has no flights.
+    /// Remove a pilot who neither flew nor was in a crew.
     pub fn delete_pilot(&self, id: &str) -> Result<(), DatabaseError> {
         let conn = self.conn.lock().unwrap();
         require(&conn, id)?;
@@ -371,6 +374,9 @@ impl Database {
         )?;
         if flights > 0 {
             return Err(DatabaseError::PilotHasFlights(flights));
+        }
+        if let Some(&flights) = crew_store::flights_by_pilot(&conn)?.get(id) {
+            return Err(DatabaseError::PilotInCrew(flights));
         }
         conn.execute("DELETE FROM pilots WHERE id = ?", params![id])?;
         Ok(())

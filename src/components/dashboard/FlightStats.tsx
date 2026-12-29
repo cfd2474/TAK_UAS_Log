@@ -11,6 +11,7 @@ import { useMemo, useState, useRef, useEffect } from 'react';
 import { WeatherModal } from './WeatherModal';
 import { HtmlReportModal } from './HtmlReportModal';
 import { FlightNotes } from './FlightNotes';
+import { FlightCrew } from './FlightCrew';
 import { PilotPicker } from './PilotPicker';
 import { pilotLabel } from '@/lib/pilots';
 import weatherIcon from '@/assets/weather-icon.svg';
@@ -294,6 +295,7 @@ export function FlightStats({ data }: FlightStatsProps) {
             >
               {flight.pilot ? `${t('pilots.pilot')}: ${pilotLabel(flight.pilot)}` : t('pilots.setPilot')}
             </button>
+            <FlightCrew flight={flight} />
             {/* Flight Tags */}
             {flightTags.map((tagObj) => {
               const tagName = typeof tagObj === 'string' ? tagObj : tagObj.tag;

@@ -4,6 +4,12 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.22.0 — 2026-12-29
+
+- **Flight crew:** record who helped with a flight besides the pilot: visual observers, payload operators, instructors and others. Pick people from the pilot list or type a name. The crew appears on the flight page, in the HTML report and in backups. See the [manual](../docs/manual.md#flight-crew).
+- Filter flights by crew member. The Pilots page shows each pilot's crew flights and crew time, separate from their flight time as a pilot.
+- A pilot who is in a crew can only be deleted after being removed from it.
+
 ## v4.21.0 — 2026-12-29
 
 - **Airport weather kept with each flight:** after a log is uploaded or imported, the server saves the METAR of the nearest station within 50 km that reported within an hour of takeoff. The weather window and the HTML report show the station, its distance, the decoded values and the original text. See the [manual](../docs/manual.md#weather-data).

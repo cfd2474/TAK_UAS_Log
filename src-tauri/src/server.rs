@@ -23,6 +23,7 @@ use crate::models::{
 use crate::parser::LogParser;
 use crate::profile_auth;
 use crate::session_store::SessionStore;
+use crate::crew_api::set_crew;
 use crate::defect_api::{
     correct_defect, create_defect, delete_defect, list_defects, update_defect,
 };
@@ -3028,6 +3029,7 @@ pub(crate) fn build_router_with_mcp(
         .route("/api/flights/notes", put(update_flight_notes))
         .route("/api/flights/color", put(update_flight_color))
         .route("/api/flights/pilot", put(assign_pilot))
+        .route("/api/flights/crew", put(set_crew))
         .route("/api/pilots", get(list_pilots).post(create_pilot))
         .route("/api/pilots/import", post(import_pilots))
         .route("/api/pilots/:id", put(update_pilot).delete(delete_pilot))

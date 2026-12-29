@@ -86,6 +86,9 @@ pub struct Flight {
     pub battery_life: Option<i32>,
     #[serde(default)]
     pub pilot: Option<crate::pilots::Pilot>,
+    /// Everyone who helped besides the pilot.
+    #[serde(default)]
+    pub crew: Vec<crate::crew::CrewMember>,
     #[serde(default)]
     pub tags: Vec<FlightTag>,
     pub notes: Option<String>,

@@ -134,7 +134,10 @@ pub struct PilotListEntry {
     #[serde(flatten)]
     pub pilot: Pilot,
     pub credentials: PilotCredentials,
+    /// Flights they flew.
     pub flight_count: i64,
+    /// Flights they were in the crew of.
+    pub crew_count: i64,
 }
 
 pub(crate) fn clean(value: &str) -> String {

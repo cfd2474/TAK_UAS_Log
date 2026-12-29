@@ -3,7 +3,7 @@
  */
 
 import type {
-  AdsbSummaryPage, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
+  AdsbSummaryPage, CrewMember, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
   PilotEdit,
@@ -324,6 +324,15 @@ export async function updatePilot(id: string, pilot: PilotEdit): Promise<Pilot> 
 /** Delete a pilot who has no flights. */
 export async function deletePilot(id: string): Promise<void> {
   await fetchJson(`/pilots/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** Replace the crew of a flight. Returns it as the server saved it. */
+export async function setCrew(flightId: number, crew: CrewMember[]): Promise<CrewMember[]> {
+  const entries = crew.map(({ role, pilot, name }) => ({ role, pilot: pilot?.id ?? null, name }));
+  return fetchJson<CrewMember[]>('/flights/crew', {
+    method: 'PUT',
+    body: JSON.stringify({ flight_id: flightId, crew: entries }),
+  });
 }
 
 /** Set who flew these flights. `pilot` is a pilot record ID, or null for nobody. */

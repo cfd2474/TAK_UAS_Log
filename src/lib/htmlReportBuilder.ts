@@ -7,6 +7,7 @@
  */
 
 import appLogo from '@/assets/icon-small.png?inline';
+import { CREW_ROLE_LABEL, crewLabel } from '@/lib/crew';
 import { pilotLabel } from '@/lib/pilots';
 import type { TFunction } from 'i18next';
 import type { Flight, FlightDataResponse, TelemetryData } from '@/types';
@@ -38,6 +39,7 @@ export interface HtmlReportFieldConfig {
   takeoffCoordinates: boolean;
   notes: boolean;
   flightPilot: boolean;
+  flightCrew: boolean;
 
   // Equipment
   aircraftName: boolean;
@@ -85,6 +87,7 @@ export const DEFAULT_FIELD_CONFIG: HtmlReportFieldConfig = {
   takeoffCoordinates: true,
   notes: true,
   flightPilot: true,
+  flightCrew: true,
   aircraftName: true,
   droneModel: true,
   droneSerial: true,
@@ -128,6 +131,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       { key: 'takeoffCoordinates', label: 'Takeoff Coordinates' },
       { key: 'notes', label: 'Notes' },
       { key: 'flightPilot', label: 'Pilot' },
+      { key: 'flightCrew', label: 'Crew' },
     ],
   },
   {
@@ -456,6 +460,10 @@ function buildFlightColumns(
     generalItems.push({ label: tr('report.takeoffLocation', 'Takeoff Location'), value: lat != null && lon != null ? `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}` : '—' });
   }
   if (fc.flightPilot && fd.flight.pilot) generalItems.push({ label: tr('report.flightPilot', 'Pilot'), value: esc(pilotLabel(fd.flight.pilot)) });
+  if (fc.flightCrew && fd.flight.crew?.length) {
+    const crew = fd.flight.crew.map((member) => `${esc(crewLabel(member))} – ${esc(tr(CREW_ROLE_LABEL[member.role], member.role))}`);
+    generalItems.push({ label: tr('report.flightCrew', 'Crew'), value: crew.join('<br>') });
+  }
   if (fc.notes && fd.flight.notes) generalItems.push({ label: tr('report.notes', 'Notes'), value: esc(fd.flight.notes).replace(/\r?\n/g, '<br>') });
   if (generalItems.length > 0) columns.push({ isStacked: false, groups: [{ group: tr('report.generalInfo', 'General Info'), items: generalItems }] });
 

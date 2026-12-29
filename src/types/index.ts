@@ -65,7 +65,21 @@ export type PilotImportRow =
 
 export interface PilotListEntry extends Pilot {
   credentials: PilotCredentials;
+  /** Flights they flew. */
   flightCount: number;
+  /** Flights they were in the crew of. */
+  crewCount: number;
+}
+
+export type CrewRole = 'visualObserver' | 'payloadOperator' | 'instructor' | 'other';
+
+/** Someone who helped with a flight besides its pilot. */
+export interface CrewMember {
+  role: CrewRole;
+  /** Null for someone who is not in the pilot list. */
+  pilot: Pilot | null;
+  /** Only set without `pilot`. */
+  name: string;
 }
 
 /** What a user recorded about an item. Blank means not set. */
@@ -186,6 +200,7 @@ export interface Flight {
   rcSerial?: string | null;
   batteryLife?: number | null;
   pilot?: Pilot | null;
+  crew?: CrewMember[];
 }
 
 /** Telemetry data formatted for ECharts */

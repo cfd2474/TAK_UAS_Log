@@ -84,12 +84,13 @@ Each profile has its own pilot list. A pilot has a name, a pilot ID and an agenc
 
 | Method | Endpoint / Command | Description |
 |--------|-------------------|-------------|
-| GET | `/api/pilots` | List pilots: `{ id, name, pilotId, agency, credentials, flightCount }`. `id` is the record, `pilotId` the pilot's own ID. `credentials` is `{ type, licenseNumber, issuedOn, expiresOn, notes }` with the type `part107`, `coa_cow`, `other` or `null`. No other endpoint returns credentials, but backups contain them. |
+| GET | `/api/pilots` | List pilots: `{ id, name, pilotId, agency, credentials, flightCount, crewCount }`. `id` is the record, `pilotId` the pilot's own ID. `credentials` is `{ type, licenseNumber, issuedOn, expiresOn, notes }` with the type `part107`, `coa_cow`, `other` or `null`. No other endpoint returns credentials, but backups contain them. |
 | POST | `/api/pilots` | Add a pilot. Body: `{ name, pilotId, agency, credentials }`; a name or a pilot ID is required, `credentials` is optional. `409` if already listed. |
 | POST | `/api/pilots/import` | Add or complete up to 1,000 pilots. Body: `{ pilots, dryRun }`, with pilots as for adding. Blank fields leave a listed pilot's details unchanged. Returns one `{ result, reason }` per pilot: `added`, `updated`, `unchanged`, `repeats` (`reason` is the index of the earlier one) or `invalid` (`reason` is a text). Saves nothing with `dryRun: true` or if any pilot is `repeats` or `invalid`. |
 | PUT | `/api/pilots/{id}` | Correct a pilot. Same body and errors as adding. Without `credentials`, the current ones stay. |
-| DELETE | `/api/pilots/{id}` | Delete a pilot. `409` while they have flights. |
+| DELETE | `/api/pilots/{id}` | Delete a pilot. `409` while they have flights or are in a crew. |
 | PUT | `/api/flights/pilot` | Set the pilot of one or more flights. Body: `{ flight_ids, pilot }`, where `pilot` is a record `id` or `null` for nobody. Changes all the flights or none. |
+| PUT | `/api/flights/crew` | Replace the crew of a flight. Body: `{ flight_id, crew }`, where `crew` is a list of up to 50 `{ role, pilot, name }`. `role` is `visualObserver`, `payloadOperator`, `instructor` or `other`. `pilot` is a record `id`; without it, `name` is required. An empty list removes the crew. Returns the crew as shown with the flight. `400` if someone is listed twice or is the pilot of the flight. |
 
 ---
 
@@ -214,6 +215,7 @@ The backup archive includes:
 - `flight_messages.parquet` - Flight tips and warnings
 - `equipment_names.parquet` - Custom drone/battery names
 - `pilots.parquet` - Pilot list
+- `flight_crew.parquet` - Crew of each flight
 - `equipment.parquet` - Model, agency and notes recorded for equipment
 - `maintenance_logs.parquet` - Maintenance history
 - `defects.parquet`, `defect_events.parquet` - Equipment defects and their history
@@ -424,6 +426,11 @@ interface Flight {
   cycleCount?: number;
   rcSerial?: string;      // Remote controller serial number
   pilot: { id: string; name: string; pilotId: string; agency: string } | null; // Who flew
+  crew: {                 // Who helped besides the pilot
+    role: 'visualObserver' | 'payloadOperator' | 'instructor' | 'other';
+    pilot: { id: string; name: string; pilotId: string; agency: string } | null; // null if not in the pilot list
+    name: string;         // Only set without pilot
+  }[];
   batteryLife?: number;   // Battery capacity/life percentage
 }
 ```

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Dialog } from '@/components/ui/Dialog';
 import { SortableTable, type TableColumn, type TableSort } from '@/components/ui/SortableTable';
 import * as api from '@/lib/api';
+import { crewTime, type CrewTime } from '@/lib/crew';
 import { knownAgencies, pilotLabel } from '@/lib/pilots';
 import { EXPIRES_SOON_DAYS, licenseState, RECENT_PERIODS, recentFlying, type RecentFlying, type RecentPeriod } from '@/lib/pilotCurrency';
 import { summarizeFlights, type SummaryRow } from '@/lib/pilotSummary';
@@ -18,9 +19,11 @@ interface PilotRow {
   entry: PilotListEntry;
   usage: SummaryRow;
   recent: RecentFlying;
+  crew: CrewTime;
 }
 
 const NOT_FLOWN: RecentFlying = { flights: 0, durationSecs: 0, nightFlights: 0, unknownLight: 0 };
+const NO_CREW_TIME: CrewTime = { flights: 0, durationSecs: 0 };
 
 interface PilotsPageProps {
   flights: Flight[];
@@ -45,10 +48,11 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
   const now = useMemo(() => new Date(), [flights, pilots]);
   const rows = useMemo<PilotRow[]>(() => {
     const recent = recentFlying(flights, period, now);
+    const crew = crewTime(flights);
     const usage = new Map(summarizeFlights(flights, 'pilot', pilots ?? []).map((row) => [row.key, row]));
     return (pilots ?? []).flatMap((entry) => {
       const row = usage.get(entry.id);
-      return row ? [{ entry, usage: row, recent: recent.get(entry.id) ?? NOT_FLOWN }] : [];
+      return row ? [{ entry, usage: row, recent: recent.get(entry.id) ?? NOT_FLOWN, crew: crew.get(entry.id) ?? NO_CREW_TIME }] : [];
     });
   }, [flights, pilots, period, now]);
   const licenses = useMemo(() => {
@@ -116,6 +120,8 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
       key: 'last', label: t('pilots.lastFlight'), value: ({ usage }) => usage.lastFlight,
       render: ({ usage }) => (usage.lastFlight === null ? '—' : formatDateDisplay(new Date(usage.lastFlight), dateLocale, appLanguage)),
     },
+    { key: 'crewFlights', label: t('crew.flights'), value: ({ crew }) => crew.flights, render: ({ crew }) => crew.flights.toLocaleString(locale) },
+    { key: 'crewTime', label: t('crew.time'), value: ({ crew }) => crew.durationSecs, render: ({ crew }) => formatDuration(crew.durationSecs) },
     {
       key: 'notes', label: t('equipment.notes'), text: true, value: ({ entry }) => entry.credentials.notes || null,
       render: ({ entry: { credentials } }) => (credentials.notes
@@ -184,7 +190,7 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
             agencies={knownAgencies(pilots ?? [])}
             submitLabel={t(editing ? 'pilots.save' : 'pilots.add')}
             onSubmit={submit}
-            onDelete={editing?.flightCount === 0 ? () => remove(editing.id) : undefined}
+            onDelete={editing?.flightCount === 0 && editing.crewCount === 0 ? () => remove(editing.id) : undefined}
             onCancel={() => setOpen(null)}
           />
         </Dialog>
