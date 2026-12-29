@@ -14,6 +14,9 @@ mod defect_store;
 mod equipment_store;
 #[path = "health_store.rs"]
 mod health_store;
+#[path = "weather_store.rs"]
+mod weather_store;
+pub use weather_store::{FlightWeather, WeatherTask};
 #[path = "pilot_store.rs"]
 mod pilot_store;
 use std::collections::HashSet;
@@ -530,6 +533,7 @@ impl Database {
         conn.execute_batch(pilot_store::CREATE_TABLE)?;
         equipment_store::prepare_tables(&conn)?;
         conn.execute_batch(defect_store::CREATE_TABLES)?;
+        conn.execute_batch(weather_store::CREATE_TABLE)?;
 
         // Run type optimization migration (DOUBLE -> FLOAT for non-critical metrics)
         // Must run before column order check since it recreates the table
@@ -1869,6 +1873,7 @@ impl Database {
             )?;
         }
         health_store::forget(&conn, Some(flight_id))?;
+        weather_store::forget(&conn, Some(flight_id))?;
         conn.execute(
             "DELETE FROM telemetry WHERE flight_id = ?",
             params![flight_id],
@@ -1907,6 +1912,7 @@ impl Database {
             conn.execute(&format!("DELETE FROM {table}"), params![])?;
         }
         health_store::forget(&conn, None)?;
+        weather_store::forget(&conn, None)?;
         conn.execute("DELETE FROM telemetry", params![])?;
         let _ = conn.execute("DELETE FROM flight_tags", params![]);
         let _ = conn.execute("DELETE FROM flight_messages", params![]);
@@ -3402,6 +3408,7 @@ impl Database {
             "equipment",
             "defects",
             "defect_events",
+            "flight_weather",
         ] {
             conn.execute_batch(&format!(
                 "COPY {table} TO '{}' (FORMAT PARQUET, COMPRESSION ZSTD)",
@@ -3477,6 +3484,7 @@ impl Database {
             "equipment.parquet",
             "defects.parquet",
             "defect_events.parquet",
+            "flight_weather.parquet",
             "flights.parquet",
             "telemetry.parquet",
             "keychains.parquet",
@@ -3753,6 +3761,12 @@ impl Database {
         if defects_path.exists() {
             let events_path = temp_dir.join("defect_events.parquet");
             defect_store::restore(&conn, &defects_path, &events_path)?;
+        }
+
+        // --- Restore flight weather (backward compatible — may not exist in old backups) ---
+        let weather_path = temp_dir.join("flight_weather.parquet");
+        if weather_path.exists() {
+            weather_store::restore(&conn, &weather_path)?;
         }
 
         // --- Restore settings (backward compatible — may not exist in old backups) ---

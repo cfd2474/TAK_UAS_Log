@@ -80,6 +80,7 @@
 - **Battery Health**: Per-battery health bars with cycle count tracking, serial renaming, per-minute usage history with zoom, and battery capacity history chart with multi-select battery dropdown showing full-charge capacity trends over time.
 - **Equipment**: One page with all aircraft, batteries and payloads, their agency and use, and whether maintenance is due.
 - **Defects**: Report problems with equipment, link them to a flight and follow the repair with a full history. Equipment that must not fly is marked.
+- **Flight weather**: Each flight keeps the airport weather report (METAR) of the nearest station around takeoff, added by the server after import.
 - **Alerts**: One page, with a count on its button, for open defects, maintenance that is due, battery and aircraft health warnings, and pilot licenses about to expire.
 - **Reports**: Monthly and annual stats, use by aircraft, pilot, agency, battery and payload, a flight log and maintenance reports, for any period. Create your own or modify a ready-made one. Export as CSV, print or save as PDF.
 - **Maintenance Tracking**: Configurable thresholds with color-coded progress bars and date-based maintenance recording.

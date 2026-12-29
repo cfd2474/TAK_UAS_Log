@@ -317,6 +317,7 @@ Lists each profile's aircraft, batteries, payloads and controllers: those found 
 | Method | Endpoint / Command | Description |
 |--------|-------------------|-------------|
 | GET | `/api/flight_health?flight_id={id}` | Health in one flight, in the format below. `404` if there is no such flight. |
+| GET | `/api/flight_weather?flight_id={id}` | Airport weather report of one flight: `{ status: "found", metar }`, `{ status: "pending" }` while the server is still looking, or `{ status: "none" }`. `404` if there is no such flight. |
 | GET | `/api/equipment_health` | Health in every flight, newest first. Leaves out `balance.cells`. |
 
 ```typescript

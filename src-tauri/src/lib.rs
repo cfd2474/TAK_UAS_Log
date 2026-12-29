@@ -9,6 +9,7 @@ pub mod defects;
 pub mod equipment;
 pub mod flight_details;
 pub mod health;
+pub mod metar;
 pub mod litchi_parser;
 pub mod mcp;
 pub mod models;
@@ -21,6 +22,9 @@ pub mod pilots;
 pub mod defect_api;
 pub mod equipment_api;
 
+pub mod metar_client;
+pub mod weather_api;
+pub mod weather_worker;
 pub mod health_api;
 
 pub mod pilot_api;

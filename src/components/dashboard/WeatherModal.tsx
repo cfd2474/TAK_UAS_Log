@@ -1,22 +1,25 @@
 /**
- * Weather modal - shows historical weather conditions at flight takeoff location & time.
- * Data sourced from Open-Meteo Archive API (no API key required).
+ * Weather modal - shows the airport report kept with the flight, or else
+ * an estimate for the takeoff location & time.
  */
 
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
-import { fetchFlightWeather, fetchReverseGeocodeLocation } from '@/lib/weather';
-import type { WeatherData } from '@/lib/weather';
+import { degToCardinal, metarTexts, type MetarUnits } from '@/lib/metarText';
+import { fetchFlightConditions, fetchReverseGeocodeLocation } from '@/lib/weather';
+import type { FlightConditions, WeatherData } from '@/lib/weather';
 import { formatFlightDateTime } from '@/lib/flightTime';
 import type { SpeedUnit, UnitSystem } from '@/lib/utils';
 import { fmtNum, isImperialSpeedUnit, speedMultiplierFromMs, speedUnitLabel } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
+import type { Metar } from '@/types';
 import weatherIcon from '@/assets/weather-icon.svg';
 
 interface WeatherModalProps {
   isOpen: boolean;
   onClose: () => void;
+  flightId: number;
   lat: number;
   lon: number;
   /** ISO-8601 date-time string of flight start */
@@ -27,9 +30,9 @@ interface WeatherModalProps {
   speedUnit: SpeedUnit;
 }
 
-export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperatureUnit, speedUnit }: WeatherModalProps) {
+export function WeatherModal({ isOpen, onClose, flightId, lat, lon, startTime, temperatureUnit, speedUnit }: WeatherModalProps) {
   const { t } = useTranslation();
-  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [conditions, setConditions] = useState<FlightConditions | null>(null);
   const [locationLabel, setLocationLabel] = useState<string | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -39,12 +42,12 @@ export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperature
     if (!isOpen) return;
     setLoading(true);
     setError(null);
-    setWeather(null);
+    setConditions(null);
     setLocationLabel(null);
     setLocationLoading(true);
 
-    fetchFlightWeather(lat, lon, startTime)
-      .then(setWeather)
+    fetchFlightConditions(flightId, lat, lon, startTime)
+      .then(setConditions)
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
       .finally(() => setLoading(false));
 
@@ -52,7 +55,7 @@ export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperature
       .then(setLocationLabel)
       .catch(() => setLocationLabel(null))
       .finally(() => setLocationLoading(false));
-  }, [isOpen, lat, lon, startTime]);
+  }, [isOpen, flightId, lat, lon, startTime]);
 
   // Lock body scroll and hide all nested scrollbars while open
   useEffect(() => {
@@ -125,111 +128,25 @@ export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperature
             </div>
           )}
 
-          {weather && !loading && !error && (() => {
-            const isTempImperial = temperatureUnit === 'imperial';
-            const isSpeedImperial = isImperialSpeedUnit(speedUnit);
+          {conditions && !loading && !error && (() => {
             const { locale, dateLocale, appLanguage, timeFormat } = useFlightStore.getState();
-            const show = (value: number | null, format: (value: number) => string) =>
-              value === null ? t('weather.noData') : format(value);
-            const fmtTemp = (c: number) =>
-              isTempImperial ? `${fmtNum((c * 9) / 5 + 32, 1, locale)}\u00B0F` : `${fmtNum(c, 1, locale)}\u00B0C`;
-            const fmtSpeed = (kmh: number) =>
-              `${fmtNum((kmh / 3.6) * speedMultiplierFromMs(speedUnit), 1, locale)} ${speedUnitLabel(speedUnit)}`;
-            const fmtPercent = (value: number) => `${value}%`;
-            const fmtPrecip = (mm: number) =>
-              isSpeedImperial ? `${fmtNum(mm * 0.03937, 2, locale)} in` : `${fmtNum(mm, 1, locale)} mm`;
-            const fmtPressure = (hPa: number) =>
-              isSpeedImperial ? `${fmtNum(hPa * 0.02953, 2, locale)} inHg` : `${fmtNum(hPa, 0, locale)} hPa`;
-
+            const localTime = (time: string) =>
+              formatFlightDateTime({ startTime: time, homeLat: lat, homeLon: lon }, dateLocale, appLanguage, timeFormat !== '24h');
+            const place = (
+              <PlaceBox label={t('weather.location')}>
+                {locationLoading
+                  ? t('weather.locationFetching')
+                  : (locationLabel ?? `${fmtNum(lat, 4, locale)}, ${fmtNum(lon, 4, locale)}`)}
+              </PlaceBox>
+            );
+            const { metar, estimate } = conditions;
             return (
               <>
-                {/* Which past hour the values are for, in local time at takeoff like the flight itself */}
-                <div className="mb-5 rounded-lg bg-drone-primary/10 border border-drone-primary/40 px-3 py-2.5">
-                  <div className="flex items-start gap-2.5">
-                    <HistoryIcon className="w-5 h-5 text-drone-primary mt-0.5 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs text-gray-400">{t('weather.historic')}</p>
-                      <p className="text-base font-semibold text-white">
-                        <time dateTime={weather.time}>
-                          {formatFlightDateTime({ startTime: weather.time, homeLat: lat, homeLon: lon }, dateLocale, appLanguage, timeFormat !== '24h')}
-                        </time>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Condition summary */}
-                <div className="text-center mb-5">
-                  <p className="text-3xl font-bold text-white">{show(weather.temperature, fmtTemp)}</p>
-                  <p className="text-sm text-gray-400 mt-1">{weather.conditionLabel ?? t('weather.noData')}</p>
-                </div>
-
-                {/* Reverse-geocoded home-point location */}
-                <div className="mb-4 rounded-lg bg-drone-surface/40 border border-gray-700/50 px-3 py-2.5">
-                  <div className="flex items-start gap-2.5">
-                    <LocationPinIcon className="w-4 h-4 text-drone-primary mt-0.5 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs text-gray-500">{t('weather.location')}</p>
-                      <p className="text-sm text-gray-200 leading-snug break-words">
-                        {locationLoading
-                          ? t('weather.locationFetching')
-                          : (locationLabel ?? `${fmtNum(lat, 4, locale)}, ${fmtNum(lon, 4, locale)}`)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Stats grid */}
-                <div className="grid grid-cols-2 gap-3">
-                  <WeatherStat
-                    icon={<ThermometerIcon className="w-5 h-5 text-orange-400" />}
-                    label={t('weather.feelsLike')}
-                    value={show(weather.apparentTemperature, fmtTemp)}
-                  />
-                  <WeatherStat
-                    icon={<WindIcon className="w-5 h-5 text-drone-primary" />}
-                    label={t('weather.windSpeed')}
-                    value={show(weather.windSpeed, fmtSpeed)}
-                  />
-                  <WeatherStat
-                    icon={<WindSockIcon className="w-5 h-5 text-teal-400" />}
-                    label={t('weather.windGusts')}
-                    value={show(weather.windGusts, fmtSpeed)}
-                  />
-                  <WeatherStat
-                    icon={<DropletIcon className="w-5 h-5 text-blue-400" />}
-                    label={t('weather.humidity')}
-                    value={show(weather.humidity, fmtPercent)}
-                  />
-                  <WeatherStat
-                    icon={<CloudIcon className="w-5 h-5 text-gray-400" />}
-                    label={t('weather.cloudCover')}
-                    value={show(weather.cloudCover, fmtPercent)}
-                  />
-                  <WeatherStat
-                    icon={<RainIcon className="w-5 h-5 text-indigo-400" />}
-                    label={t('weather.precipitation')}
-                    value={show(weather.precipitation, fmtPrecip)}
-                  />
-                </div>
-
-                {/* Wind direction + pressure row */}
-                <div className="grid grid-cols-2 gap-3 mt-3">
-                  <WeatherStat
-                    icon={<CompassIcon className="w-5 h-5 text-emerald-400" />}
-                    label={t('weather.windDirection')}
-                    value={show(weather.windDirection, (deg) => `${deg}\u00B0 ${degToCardinal(deg)}`)}
-                  />
-                  <WeatherStat
-                    icon={<GaugeIcon className="w-5 h-5 text-purple-400" />}
-                    label={t('weather.pressure')}
-                    value={show(weather.pressure, fmtPressure)}
-                  />
-                </div>
-
-                {/* Footer */}
+                {metar
+                  ? <StationReport metar={metar} takeoff={startTime} units={{ temperature: temperatureUnit, speed: speedUnit }} locale={locale} localTime={localTime} place={place} />
+                  : <Estimate weather={estimate} pending={conditions.pending} temperatureUnit={temperatureUnit} speedUnit={speedUnit} locale={locale} localTime={localTime} place={place} />}
                 <p className="text-[10px] text-gray-600 text-center mt-4">
-                  {t('weather.attribution')}
+                  {t(metar ? 'weather.metarAttribution' : 'weather.attribution')}
                 </p>
                 <p className="text-[10px] text-gray-600 text-center mt-1">
                   {t('weather.locationAttribution')}
@@ -248,21 +165,132 @@ export function WeatherModal({ isOpen, onClose, lat, lon, startTime, temperature
 // Sub-components
 // ---------------------------------------------------------------------------
 
-function WeatherStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+interface DetailsProps {
+  locale: string;
+  /** A UTC time as the clock at the takeoff point showed it. */
+  localTime: (time: string) => string;
+  place: React.ReactNode;
+}
+
+/** The airport report kept with the flight. */
+function StationReport({ metar, takeoff, units, locale, localTime, place }: DetailsProps & { metar: Metar; takeoff: string; units: MetarUnits }) {
+  const { t } = useTranslation();
+  const texts = metarTexts(metar, takeoff, units, t, locale);
   return (
-    <div className="flex items-center gap-3 rounded-lg bg-drone-surface/50 border border-gray-700/50 px-3 py-2.5">
-      {icon}
-      <div className="min-w-0">
-        <p className="text-xs text-gray-500 truncate">{label}</p>
-        <p className="text-sm font-semibold text-white truncate">{value}</p>
+    <>
+      <TimeBox label={t('weather.metar')} time={metar.observedAt} localTime={localTime}>
+        <p className="text-xs text-gray-400">{texts.origin}</p>
+      </TimeBox>
+      <Summary temperature={texts.temperature} condition={texts.condition || t('weather.noData')} />
+      {place}
+      <div className="grid grid-cols-2 gap-3">
+        <WeatherStat icon={<WindIcon className="w-5 h-5 text-drone-primary" />} label={t('weather.windSpeed')} value={texts.wind} />
+        <WeatherStat icon={<WindSockIcon className="w-5 h-5 text-teal-400" />} label={t('weather.windGusts')} value={texts.gusts} />
+        <WeatherStat icon={<CompassIcon className="w-5 h-5 text-emerald-400" />} label={t('weather.windDirection')} value={texts.direction} />
+        <WeatherStat icon={<EyeIcon className="w-5 h-5 text-indigo-400" />} label={t('weather.visibility')} value={texts.visibility} />
+        <div className="col-span-2">
+          <WeatherStat icon={<CloudIcon className="w-5 h-5 text-gray-400" />} label={t('weather.clouds')} value={texts.clouds} wrap />
+        </div>
+        <WeatherStat icon={<ThermometerIcon className="w-5 h-5 text-orange-400" />} label={t('weather.dewPoint')} value={texts.dewPoint} />
+        <WeatherStat icon={<DropletIcon className="w-5 h-5 text-blue-400" />} label={t('weather.humidity')} value={texts.humidity} />
+        <div className="col-span-2">
+          <WeatherStat icon={<GaugeIcon className="w-5 h-5 text-purple-400" />} label={t('weather.qnh')} value={texts.pressure} />
+        </div>
+      </div>
+      <p className="mt-3 rounded-lg bg-drone-surface/40 border border-gray-700/50 px-3 py-2 font-mono text-xs text-gray-300 break-words">{metar.raw}</p>
+    </>
+  );
+}
+
+/** Calculated for the area by a weather model. */
+function Estimate({ weather, pending, temperatureUnit, speedUnit, locale, localTime, place }: DetailsProps & {
+  weather: WeatherData; pending: boolean; temperatureUnit: UnitSystem; speedUnit: SpeedUnit;
+}) {
+  const { t } = useTranslation();
+  const isSpeedImperial = isImperialSpeedUnit(speedUnit);
+  const show = (value: number | null, format: (value: number) => string) =>
+    value === null ? t('weather.noData') : format(value);
+  const fmtTemp = (c: number) =>
+    temperatureUnit === 'imperial' ? `${fmtNum((c * 9) / 5 + 32, 1, locale)}\u00B0F` : `${fmtNum(c, 1, locale)}\u00B0C`;
+  const fmtSpeed = (kmh: number) =>
+    `${fmtNum((kmh / 3.6) * speedMultiplierFromMs(speedUnit), 1, locale)} ${speedUnitLabel(speedUnit)}`;
+  const fmtPercent = (value: number) => `${value}%`;
+  const fmtPrecip = (mm: number) =>
+    isSpeedImperial ? `${fmtNum(mm * 0.03937, 2, locale)} in` : `${fmtNum(mm, 1, locale)} mm`;
+  const fmtPressure = (hPa: number) =>
+    isSpeedImperial ? `${fmtNum(hPa * 0.02953, 2, locale)} inHg` : `${fmtNum(hPa, 0, locale)} hPa`;
+  return (
+    <>
+      <TimeBox label={t('weather.historic')} time={weather.time} localTime={localTime}>
+        <p className="text-xs font-medium text-amber-500">{t('weather.estimated')}</p>
+        {pending && <p className="text-xs text-gray-400">{t('weather.pending')}</p>}
+      </TimeBox>
+      <Summary temperature={show(weather.temperature, fmtTemp)} condition={weather.conditionLabel ?? t('weather.noData')} />
+      {place}
+      <div className="grid grid-cols-2 gap-3">
+        <WeatherStat icon={<ThermometerIcon className="w-5 h-5 text-orange-400" />} label={t('weather.feelsLike')} value={show(weather.apparentTemperature, fmtTemp)} />
+        <WeatherStat icon={<WindIcon className="w-5 h-5 text-drone-primary" />} label={t('weather.windSpeed')} value={show(weather.windSpeed, fmtSpeed)} />
+        <WeatherStat icon={<WindSockIcon className="w-5 h-5 text-teal-400" />} label={t('weather.windGusts')} value={show(weather.windGusts, fmtSpeed)} />
+        <WeatherStat icon={<DropletIcon className="w-5 h-5 text-blue-400" />} label={t('weather.humidity')} value={show(weather.humidity, fmtPercent)} />
+        <WeatherStat icon={<CloudIcon className="w-5 h-5 text-gray-400" />} label={t('weather.cloudCover')} value={show(weather.cloudCover, fmtPercent)} />
+        <WeatherStat icon={<RainIcon className="w-5 h-5 text-indigo-400" />} label={t('weather.precipitation')} value={show(weather.precipitation, fmtPrecip)} />
+        <WeatherStat icon={<CompassIcon className="w-5 h-5 text-emerald-400" />} label={t('weather.windDirection')} value={show(weather.windDirection, (deg) => `${deg}\u00B0 ${degToCardinal(deg)}`)} />
+        <WeatherStat icon={<GaugeIcon className="w-5 h-5 text-purple-400" />} label={t('weather.pressure')} value={show(weather.pressure, fmtPressure)} />
+      </div>
+    </>
+  );
+}
+
+/** Which past time the values are for. */
+function TimeBox({ label, time, localTime, children }: { label: string; time: string; localTime: (time: string) => string; children: React.ReactNode }) {
+  return (
+    <div className="mb-5 rounded-lg bg-drone-primary/10 border border-drone-primary/40 px-3 py-2.5">
+      <div className="flex items-start gap-2.5">
+        <HistoryIcon className="w-5 h-5 text-drone-primary mt-0.5 shrink-0" />
+        <div className="min-w-0">
+          <p className="text-xs text-gray-400">{label}</p>
+          <p className="text-base font-semibold text-white"><time dateTime={time}>{localTime(time)}</time></p>
+          {children}
+        </div>
       </div>
     </div>
   );
 }
 
-function degToCardinal(deg: number): string {
-  const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-  return dirs[Math.round(deg / 22.5) % 16];
+function Summary({ temperature, condition }: { temperature: string; condition: string }) {
+  return (
+    <div className="text-center mb-5">
+      <p className="text-3xl font-bold text-white">{temperature}</p>
+      <p className="text-sm text-gray-400 mt-1">{condition}</p>
+    </div>
+  );
+}
+
+/** The reverse-geocoded home point. */
+function PlaceBox({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-4 rounded-lg bg-drone-surface/40 border border-gray-700/50 px-3 py-2.5">
+      <div className="flex items-start gap-2.5">
+        <LocationPinIcon className="w-4 h-4 text-drone-primary mt-0.5 shrink-0" />
+        <div className="min-w-0">
+          <p className="text-xs text-gray-500">{label}</p>
+          <p className="text-sm text-gray-200 leading-snug break-words">{children}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WeatherStat({ icon, label, value, wrap = false }: { icon: React.ReactNode; label: string; value: string; wrap?: boolean }) {
+  return (
+    <div className="flex items-center gap-3 rounded-lg bg-drone-surface/50 border border-gray-700/50 px-3 py-2.5">
+      {icon}
+      <div className="min-w-0">
+        <p className="text-xs text-gray-500 truncate">{label}</p>
+        <p className={`text-sm font-semibold text-white ${wrap ? 'break-words' : 'truncate'}`}>{value}</p>
+      </div>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -281,6 +309,15 @@ function HistoryIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" d="M3 12a9 9 0 109-9 9 9 0 00-7.5 4M4 3v4.5h4.5M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+function EyeIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }

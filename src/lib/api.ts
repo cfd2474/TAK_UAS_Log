@@ -3,7 +3,7 @@
  */
 
 import type {
-  AdsbSummaryPage, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, ImportResult, MaintenanceLog, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
+  AdsbSummaryPage, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
   PilotEdit,
@@ -411,6 +411,11 @@ export async function updateEquipment(type: EquipmentType, serial: string, detai
 /** Battery and aircraft health in one flight, with every battery cell. */
 export async function getFlightHealth(flightId: number, signal?: AbortSignal): Promise<FlightHealth> {
   return fetchJson<FlightHealth>(`/flight_health?flight_id=${flightId}`, { signal });
+}
+
+/** The airport weather report the server keeps with a flight. */
+export async function getFlightWeather(flightId: number): Promise<FlightWeather> {
+  return fetchJson<FlightWeather>(`/flight_weather?flight_id=${flightId}`);
 }
 
 /** Health of the equipment in every flight, newest first, without the single cells. */

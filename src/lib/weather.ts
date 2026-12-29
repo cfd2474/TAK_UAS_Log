@@ -1,9 +1,12 @@
 /**
- * Open-Meteo Historical Weather API client.
+ * Weather of a flight: the airport report kept with it, or else an estimate.
  *
- * Uses the free archive-api.open-meteo.com endpoint (no API key required).
- * A single request fetches all needed hourly variables for the flight hour.
+ * Estimates come from the free archive-api.open-meteo.com endpoint (no API key
+ * required). One request fetches all needed variables for the flight hour.
  */
+
+import { getFlightWeather } from '@/lib/api';
+import type { Metar } from '@/types';
 
 /** Weather for one past hour. A value the archive does not have is null, never 0. */
 export interface WeatherData {
@@ -19,6 +22,23 @@ export interface WeatherData {
   precipitation: number | null;
   pressure: number | null;
   conditionLabel: string | null;
+}
+
+/** With a report, `estimate` is null. `pending` means that a report may still come. */
+export type FlightConditions =
+  | { metar: Metar; estimate: null }
+  | { metar: null; estimate: WeatherData; pending: boolean };
+
+/** The airport report if the flight has one, otherwise an estimate for the area. */
+export async function fetchFlightConditions(
+  flightId: number,
+  lat: number,
+  lon: number,
+  startTime: string,
+): Promise<FlightConditions> {
+  const kept = await getFlightWeather(flightId);
+  if (kept.status === 'found') return { metar: kept.metar, estimate: null };
+  return { metar: null, estimate: await fetchFlightWeather(lat, lon, startTime), pending: kept.status === 'pending' };
 }
 
 interface ReverseGeocodeResponse {
@@ -87,7 +107,7 @@ function wmoCodeToLabel(code: number): string {
  * Requests hourly data for the flight date and picks the hour matching
  * the flight start time.
  */
-export async function fetchFlightWeather(
+async function fetchFlightWeather(
   lat: number,
   lon: number,
   startTime: string,

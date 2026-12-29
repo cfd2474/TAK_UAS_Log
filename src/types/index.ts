@@ -119,6 +119,36 @@ export interface NewDefect extends DefectDetails, DefectUpdate {
   serial: string;
 }
 
+/** An airport weather report, kept with the flight. */
+export interface Metar {
+  station: string;
+  name: string;
+  /** From the takeoff point. */
+  distanceM: number;
+  /** ISO 8601 in UTC */
+  observedAt: string;
+  /** The report as it was issued. */
+  raw: string;
+  temperatureC: number | null;
+  dewPointC: number | null;
+  /** Null when calm, variable or not reported. */
+  windDirectionDeg: number | null;
+  windVariable: boolean;
+  windSpeedKt: number | null;
+  windGustKt: number | null;
+  visibilityMiles: number | null;
+  /** The visibility is at least the given one. */
+  visibilityOrMore: boolean;
+  pressureHpa: number | null;
+  /** Codes such as "-RA BR". */
+  weather: string | null;
+  clouds: { cover: string; baseFt: number | null }[];
+  flightCategory: string | null;
+}
+
+/** `none` is final; with `pending`, the server is still looking for a report. */
+export type FlightWeather = { status: 'found'; metar: Metar } | { status: 'pending' } | { status: 'none' };
+
 /** Something wrong with an item of equipment. */
 export interface Defect extends DefectDetails {
   id: string;

@@ -32,7 +32,7 @@ import { DatePickerPopover } from '@/components/ui/DatePickerPopover';
 import { MultiSelectFilter } from '@/components/ui/MultiSelectFilter';
 import { agencyFilterKey, agencyOptions, commonPilot, pilotFilterKey, pilotOptions } from '@/lib/pilots';
 import { buildHtmlReport, type HtmlReportFieldConfig, type FlightReportData } from '@/lib/htmlReportBuilder';
-import { fetchFlightWeather } from '@/lib/weather';
+import { fetchFlightConditions } from '@/lib/weather';
 import {
   getBatteryGroupKey,
   getBatteryGroupMembers,
@@ -2096,7 +2096,7 @@ export function FlightList({
             const lon = flight.homeLon ?? data.telemetry.longitude?.find((v) => v !== null) ?? null;
             if (lat != null && lon != null && flight.startTime) {
               try {
-                weather = await fetchFlightWeather(lat as number, lon as number, flight.startTime);
+                weather = await fetchFlightConditions(flight.id, lat as number, lon as number, flight.startTime);
               } catch {
                 // Weather fetch failed; leave as null
               }
@@ -2358,7 +2358,7 @@ export function FlightList({
         const lon = flight.homeLon ?? data.telemetry.longitude?.find((v) => v !== null) ?? null;
         if (lat != null && lon != null && flight.startTime) {
           try {
-            weather = await fetchFlightWeather(lat as number, lon as number, flight.startTime);
+            weather = await fetchFlightConditions(flight.id, lat as number, lon as number, flight.startTime);
           } catch {
             // Weather fetch failed; leave as null
           }

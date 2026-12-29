@@ -10,7 +10,8 @@ import appLogo from '@/assets/icon-small.png?inline';
 import { pilotLabel } from '@/lib/pilots';
 import type { TFunction } from 'i18next';
 import type { Flight, FlightDataResponse, TelemetryData } from '@/types';
-import type { WeatherData } from '@/lib/weather';
+import { metarTexts } from '@/lib/metarText';
+import type { FlightConditions } from '@/lib/weather';
 import {
   type UnitSystem,
   type UnitPreferences,
@@ -400,7 +401,7 @@ function fmtPressure(hPa: number, speedUnit: SpeedUnit, locale?: string): string
 export interface FlightReportData {
   flight: Flight;
   data: FlightDataResponse;
-  weather?: WeatherData | null;
+  weather?: FlightConditions | null;
   getDroneDisplayName?: (serial: string, fallback: string) => string;
   getBatteryDisplayName?: (serial: string) => string;
   getDisplaySerial?: (serial: string) => string;
@@ -571,18 +572,34 @@ function buildFlightColumns(
 
   // 4. Weather Column
   const wxItems: { label: string; value: string }[] = [];
-  const wx = fd.weather;
+  const metar = fd.weather?.metar;
+  const wx = fd.weather?.estimate;
   const wxNoData = esc(tr('weather.noData', 'No data'));
   const wxValue = (value: number | null | undefined, format: (v: number) => string) =>
     !wx ? '—' : value == null ? wxNoData : esc(format(value));
-  if (fc.weatherCondition) wxItems.push({ label: tr('report.condition', 'Condition'), value: !wx ? '—' : wx.conditionLabel ? esc(wx.conditionLabel) : wxNoData });
-  if (fc.temperature) wxItems.push({ label: tr('report.temperature', 'Temperature'), value: wxValue(wx?.temperature, v => fmtTemp(v, unitPrefs.temperature, locale)) });
-  if (fc.windSpeed) wxItems.push({ label: tr('report.wind', 'Wind'), value: wxValue(wx?.windSpeed, v => fmtWindSpeed(v, unitPrefs.speed, locale)) });
-  if (fc.windGusts) wxItems.push({ label: tr('report.gusts', 'Gusts'), value: wxValue(wx?.windGusts, v => fmtWindSpeed(v, unitPrefs.speed, locale)) });
-  if (fc.humidity) wxItems.push({ label: tr('report.humidity', 'Humidity'), value: wxValue(wx?.humidity, v => `${v}%`) });
-  if (fc.cloudCover) wxItems.push({ label: tr('report.clouds', 'Clouds'), value: wxValue(wx?.cloudCover, v => `${v}%`) });
-  if (fc.precipitation) wxItems.push({ label: tr('report.precipitation', 'Precipitation'), value: wxValue(wx?.precipitation, v => fmtPrecip(v, unitPrefs.speed, locale)) });
-  if (fc.pressure) wxItems.push({ label: tr('report.pressure', 'Pressure'), value: wxValue(wx?.pressure, v => fmtPressure(v, unitPrefs.speed, locale)) });
+  if (metar && t) {
+    const texts = metarTexts(metar, fd.flight.startTime ?? metar.observedAt, { temperature: unitPrefs.temperature, speed: unitPrefs.speed }, t, locale);
+    const add = (shown: boolean, label: string, value: string) => { if (shown) wxItems.push({ label, value: esc(value) }); };
+    add(fc.weatherCondition, tr('report.condition', 'Condition'), texts.condition || t('weather.noData'));
+    add(fc.temperature, tr('report.temperature', 'Temperature'), texts.temperature);
+    add(fc.windSpeed, tr('report.wind', 'Wind'), `${texts.wind}, ${texts.direction}`);
+    add(fc.windGusts, tr('report.gusts', 'Gusts'), texts.gusts);
+    add(fc.humidity, tr('report.humidity', 'Humidity'), texts.humidity);
+    add(fc.cloudCover, tr('report.clouds', 'Clouds'), texts.clouds);
+    add(fc.weatherCondition, t('weather.visibility'), texts.visibility);
+    add(fc.pressure, t('weather.qnh'), texts.pressure);
+    add(true, t('weather.source'), `${texts.origin}: ${metar.raw}`);
+  } else {
+    if (fc.weatherCondition) wxItems.push({ label: tr('report.condition', 'Condition'), value: !wx ? '—' : wx.conditionLabel ? esc(wx.conditionLabel) : wxNoData });
+    if (fc.temperature) wxItems.push({ label: tr('report.temperature', 'Temperature'), value: wxValue(wx?.temperature, v => fmtTemp(v, unitPrefs.temperature, locale)) });
+    if (fc.windSpeed) wxItems.push({ label: tr('report.wind', 'Wind'), value: wxValue(wx?.windSpeed, v => fmtWindSpeed(v, unitPrefs.speed, locale)) });
+    if (fc.windGusts) wxItems.push({ label: tr('report.gusts', 'Gusts'), value: wxValue(wx?.windGusts, v => fmtWindSpeed(v, unitPrefs.speed, locale)) });
+    if (fc.humidity) wxItems.push({ label: tr('report.humidity', 'Humidity'), value: wxValue(wx?.humidity, v => `${v}%`) });
+    if (fc.cloudCover) wxItems.push({ label: tr('report.clouds', 'Clouds'), value: wxValue(wx?.cloudCover, v => `${v}%`) });
+    if (fc.precipitation) wxItems.push({ label: tr('report.precipitation', 'Precipitation'), value: wxValue(wx?.precipitation, v => fmtPrecip(v, unitPrefs.speed, locale)) });
+    if (fc.pressure) wxItems.push({ label: tr('report.pressure', 'Pressure'), value: wxValue(wx?.pressure, v => fmtPressure(v, unitPrefs.speed, locale)) });
+    if (wx) wxItems.push({ label: tr('weather.source', 'Source'), value: esc(tr('weather.estimated', 'Estimated, not a station report')) });
+  }
   if (wxItems.length > 0 && wxItems.some((i) => i.value !== '—')) columns.push({ isStacked: false, groups: [{ group: tr('report.weatherGroup', 'Weather'), items: wxItems }] });
 
   // 5. Stacked Column (Tags over Media)

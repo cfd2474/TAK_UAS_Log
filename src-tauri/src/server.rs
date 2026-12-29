@@ -105,6 +105,12 @@ impl WebAppState {
             })
     }
 
+    /// The databases that are open now, without keeping them open.
+    pub fn open_databases(&self) -> Vec<std::sync::Weak<Database>> {
+        let databases = self.databases.read().unwrap();
+        databases.values().map(Arc::downgrade).collect()
+    }
+
     /// Remove a cached connection (used after profile deletion).
     pub fn evict_profile(&self, profile: &str) {
         self.databases.write().unwrap().remove(profile);
@@ -3084,6 +3090,10 @@ pub(crate) fn build_router_with_mcp(
             "/api/equipment/:type/:serial",
             put(update_equipment).delete(delete_equipment),
         )
+        .route(
+            "/api/flight_weather",
+            get(crate::weather_api::flight_weather),
+        )
         .route("/api/defects", get(list_defects).post(create_defect))
         .route(
             "/api/defects/:id",
@@ -3245,6 +3255,7 @@ pub async fn start_server(data_dir: PathBuf) -> Result<(), Box<dyn std::error::E
         log::info!("SYNC_LOGS_PATH configured but SYNC_INTERVAL not set. Sync is manual-only (via Sync button in web interface).");
     }
 
+    crate::weather_worker::start(state.clone());
     let router = build_router(state);
 
     let host = std::env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());

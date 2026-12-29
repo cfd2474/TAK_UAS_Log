@@ -540,17 +540,23 @@ When a flight is selected, the stats bar shows key metrics:
 
 ### Weather Data
 
-Click the **Weather** button to fetch historical weather data for the flight:
+Each flight keeps the airport weather report (METAR) that fits it best. The server adds it by itself after a log is uploaded or imported, or a flight is entered by hand. Click the **Weather** button to see it:
 
-- Temperature
-- Wind speed and direction
-- Humidity
-- Weather conditions
+- Station, its distance from the takeoff point, and how long before or after takeoff it reported
+- Flight category (VFR, MVFR, IFR or LIFR), worked out from cloud base and visibility
+- Wind, gusts, visibility, clouds, temperature, dew point, humidity and pressure
+- The original text of the report
+
+**Which report:** the nearest station within 50 km that reported within an hour of takeoff, and its report closest to takeoff. Right after a flight, the server takes what is there and checks once more about an hour later, in case a closer report has come in. After that, the report no longer changes. Backups include it.
+
+**When there is none:** the window shows an estimate, marked **Estimated, not a station report**. That happens at places without a station nearby, or while the report has not arrived yet. If the weather service does not answer, the server tries again later. Estimates are calculated for the area with wind at 10 m above ground, and are fetched from the Open-Meteo archive each time.
+
+**Older flights** get their report too. The server works through them in the background, one every 30 seconds or so, newest first. With many flights this takes hours. A profile is covered once it has been opened since the server started.
 
 > [!NOTE]
-> This is the weather at the time of the flight, not the current weather. The date and time at the top of the window show the hour the values are for, in local time at the takeoff location. They are model estimates for the area with wind at 10 m above ground, not measurements from the site. **No data** means the archive has no value.
->
-> The values are fetched from the Open-Meteo archive each time, so you need to be online.
+> A report describes the weather at the airport, which can differ from the takeoff site. Times are local time at the takeoff location. Cloud heights are above the station.
+
+**What is sent:** for each flight, the server asks a public weather service for the reports in an area of at least 100 km across around the takeoff point, and gives the time. For flights older than 29 days, it also asks for up to 4 nearby stations by name. It sends no pilot, aircraft, serial number or exact position. The services are [aviationweather.gov](https://aviationweather.gov) (US National Weather Service) and, for older flights, the [archive of Iowa State University](https://mesonet.agron.iastate.edu). The server needs internet access for this. An estimate is fetched by your browser, which sends the takeoff position to Open-Meteo.
 
 ---
 
@@ -1013,7 +1019,7 @@ Generate a configurable, print-ready flight regulation report:
 The generated report features:
 - A4-width layout optimized for printing
 - Flights grouped by day with subtotals and a grand total
-- Weather data for each flight (if available)
+- Weather data for each flight (if available), with its source: the airport report, or an estimate
 
 > [!TIP]
 > The HTML report is print-ready. Open it in any browser and press **Ctrl+P** (or Cmd+P on Mac) to print or save as PDF.
@@ -1235,6 +1241,7 @@ When a dropdown is open:
 - All data stays on your device
 - Decryption keys are cached locally after first use
 - No telemetry or tracking
+- The server looks up the weather for each flight with a rough area and time, see [Weather Data](#weather-data)
 - Use "Hide Serial Numbers" for screenshots
 
 ---

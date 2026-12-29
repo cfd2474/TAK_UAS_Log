@@ -25,7 +25,7 @@ import { formatFlightDateTime } from '@/lib/flightTime';
 import { useFlightStore } from '@/stores/flightStore';
 import { getFlightBatterySerials, getPairedBatteryDisplayName, useBatteryPairIndex } from '@/lib/batteryPairs';
 import { buildHtmlReport, type HtmlReportFieldConfig, type FlightReportData } from '@/lib/htmlReportBuilder';
-import { fetchFlightWeather } from '@/lib/weather';
+import { fetchFlightConditions } from '@/lib/weather';
 
 interface FlightStatsProps {
   data: FlightDataResponse;
@@ -197,7 +197,7 @@ export function FlightStats({ data }: FlightStatsProps) {
         const lon = flight.homeLon ?? fullData.telemetry.longitude?.find((v) => v !== null) ?? null;
         if (lat != null && lon != null && flight.startTime) {
           try {
-            weather = await fetchFlightWeather(lat as number, lon as number, flight.startTime);
+            weather = await fetchFlightConditions(flight.id, lat as number, lon as number, flight.startTime);
           } catch {
             // Weather fetch failed; leave as null
           }
@@ -498,6 +498,7 @@ export function FlightStats({ data }: FlightStatsProps) {
         <WeatherModal
           isOpen={isWeatherOpen}
           onClose={() => setIsWeatherOpen(false)}
+          flightId={flight.id}
           lat={flight.homeLat}
           lon={flight.homeLon}
           startTime={flight.startTime}

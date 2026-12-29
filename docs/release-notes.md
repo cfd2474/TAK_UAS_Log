@@ -4,6 +4,13 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.21.0 — 2026-12-29
+
+- **Airport weather kept with each flight:** after a log is uploaded or imported, the server saves the METAR of the nearest station within 50 km that reported within an hour of takeoff. The weather window and the HTML report show the station, its distance, the decoded values and the original text. See the [manual](../docs/manual.md#weather-data).
+- Without a station report, the weather is estimated as before and now marked **Estimated, not a station report**.
+- **Older flights** get their report in the background, about one every 30 seconds. Flights older than 29 days depend on the archive of Iowa State University, which does not always answer; the server keeps trying.
+- The server now contacts aviationweather.gov and, for older flights, mesonet.agron.iastate.edu by itself. It sends a rough area and time, but no pilot, aircraft, serial number or exact position.
+
 ## v4.20.0 — 2026-12-29
 
 - **Alerts page:** one list of everything that needs attention: open defects, maintenance that is due or due soon, battery and aircraft health warnings, and pilot licenses that have expired or expire within 60 days. The new **Alerts** button shows how many there are. An alert disappears once its cause is resolved. See the [manual](../docs/manual.md#alerts-page).
