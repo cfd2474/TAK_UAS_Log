@@ -1206,6 +1206,13 @@
     "importSave": "Importálás"
   },
   "reports": {
+    "byCrew": "Személyzet szerint",
+    "byMission": "Küldetéstípus szerint",
+    "byRisk": "Kockázati szint szerint",
+    "reportedBy": "Jelentette",
+    "closedOn": "Lezárva",
+    "daysOpen": "Nyitva (nap)",
+    "crewNote": "A több személyzeti taggal végzett repülés mindegyiküknél szerepel, de az összesítésben egyszer számít.",
     "title": "Jelentések",
     "month": "Hónap",
     "year": "Év",

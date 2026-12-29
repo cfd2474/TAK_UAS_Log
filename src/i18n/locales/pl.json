@@ -1201,6 +1201,13 @@
     "importSave": "Importuj"
   },
   "reports": {
+    "byCrew": "Według członka załogi",
+    "byMission": "Według typu misji",
+    "byRisk": "Według poziomu ryzyka",
+    "reportedBy": "Zgłosił(a)",
+    "closedOn": "Zamknięto",
+    "daysOpen": "Dni otwarte",
+    "crewNote": "Lot z kilkoma członkami załogi jest widoczny przy każdym z nich, ale w sumie liczy się raz.",
     "title": "Raporty",
     "month": "Miesiąc",
     "year": "Rok",

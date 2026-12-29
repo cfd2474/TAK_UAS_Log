@@ -4,9 +4,10 @@ import appLogo from '@/assets/icon-small.png?inline';
 import { Dialog } from '@/components/ui/Dialog';
 import { sortRows, SortableTable, type TableColumn } from '@/components/ui/SortableTable';
 import { downloadFile, listPilots } from '@/lib/api';
+import { CREW_ROLE_LABEL } from '@/lib/crew';
 import { missionLabel } from '@/lib/mission';
 import { serviceName } from '@/lib/maintenance';
-import { RISK_LEVEL_LABEL } from '@/lib/risk';
+import { RISK_FILTER_LABEL, RISK_LEVEL_LABEL } from '@/lib/risk';
 import { agencyKey, NO_PILOT, pilotLabel, type FilterOption } from '@/lib/pilots';
 import type { NamedEquipmentRow } from '@/lib/equipment';
 import { buildReport, type ReportRow } from '@/lib/reports/buildReport';
@@ -25,6 +26,7 @@ import { useFlightStore } from '@/stores/flightStore';
 import type { Flight, Pilot } from '@/types';
 import { PeriodPicker } from './PeriodPicker';
 import { FILTER_LABEL, ReportEditor } from './ReportEditor';
+import { useDefects } from './useDefects';
 import { useEquipmentRows } from './useEquipmentRows';
 
 const TYPE_NAME = { aircraft: 'equipment.aircraft', battery: 'reports.battery', payload: 'reports.payload', controller: 'flightList.controller' } as const;
@@ -93,6 +95,7 @@ export function ReportsPage({ flights, unitPrefs }: { flights: Flight[]; unitPre
   const services = useFlightStore((state) => state.maintenanceServices);
   const maintenanceStatus = useFlightStore((state) => state.maintenanceLogsStatus);
   const { rows: equipment, items, failed: equipmentFailed, componentLabel } = useEquipmentRows(flights);
+  const { defects, failed: defectsFailed } = useDefects(flights);
   const { pilots, failed: pilotsFailed } = usePilots(flights);
   const [reportId, setReportId] = useState(STANDARD_REPORTS[0].id);
   // What was changed on screen, by report, so going back to a report finds it as it was left.
@@ -113,16 +116,18 @@ export function ReportsPage({ flights, unitPrefs }: { flights: Flight[]; unitPre
   const title = titleOf(report);
 
   const result = useMemo(() => buildReport({ grouping: report.grouping, filters: report.filters, columns: report.columns, period }, {
-    flights, pilots, equipment, maintenance, displaySerial: getDisplaySerial,
+    flights, pilots, equipment, maintenance, defects: defects ?? [], displaySerial: getDisplaySerial,
     text: {
       noPilot: t('pilots.noPilot'), noAgency: t('pilots.noAgency'), noDate: t('reports.noDate'),
+      noMission: t('mission.none'), crewRole: (role) => t(CREW_ROLE_LABEL[role]),
+      riskGroup: (key) => t(RISK_FILTER_LABEL.find(([value]) => value === key)![1]),
       mission: (mission) => missionLabel(mission, t), riskLevel: (level) => t(RISK_LEVEL_LABEL[level]),
       service: (service) => serviceName(service, services) || t('services.general'),
       type: (type, component) => componentLabel(component) || t(TYPE_NAME[type]),
     },
   }, new Date()),
   // getDisplaySerial reads hideSerialNumbers.
-  [report, period, flights, pilots, equipment, maintenance, services, getDisplaySerial, hideSerialNumbers, componentLabel, t]);
+  [report, period, flights, pilots, equipment, maintenance, defects, services, getDisplaySerial, hideSerialNumbers, componentLabel, t]);
   const format = useMemo(
     () => reportFormat({ t, locale, dateLocale, language, hour12, units: unitPrefs }),
     [t, locale, dateLocale, language, hour12, unitPrefs],
@@ -155,9 +160,10 @@ export function ReportsPage({ flights, unitPrefs }: { flights: Flight[]; unitPre
     total: t('pilots.total'), empty: t('reports.empty'), language,
   }, appLogo), `${title} ${range.from ?? today}`);
 
-  const loadingFailed = equipmentFailed || pilotsFailed || maintenanceStatus === 'error';
+  const loadingFailed = equipmentFailed || pilotsFailed || maintenanceStatus === 'error'
+    || (report.grouping === 'defect' && defectsFailed);
   // An export must not leave out what is still loading.
-  const ready = !loadingFailed && items !== null && maintenanceStatus === 'ready';
+  const ready = !loadingFailed && items !== null && maintenanceStatus === 'ready' && (report.grouping !== 'defect' || defects !== null);
   const button = 'px-2 py-1 text-xs rounded border border-gray-600 text-gray-300 hover:text-white transition-colors disabled:opacity-50';
   const select = (id: string) => { setReportId(id); setDeletingId(null); setError(''); };
   // Copies and edits start from what is on screen, including the period and order.
@@ -244,6 +250,7 @@ export function ReportsPage({ flights, unitPrefs }: { flights: Flight[]; unitPre
         <p className="text-xs text-gray-500 mb-3">
           {t(report.grouping === 'maintenanceStatus' ? 'reports.statusNote' : 'reports.scope')}
           {(report.grouping === 'battery' || report.grouping === 'payload') && ` ${t('reports.sharedFlights')}`}
+          {report.grouping === 'crew' && ` ${t('reports.crewNote')}`}
         </p>
         {filterLines.length > 0 && <p className="text-xs text-gray-300 mb-3">{filterLines.join(' · ')}</p>}
         {loadingFailed && <p role="alert" className="mb-3 text-xs text-red-400">{t('reports.loadFailed')}</p>}

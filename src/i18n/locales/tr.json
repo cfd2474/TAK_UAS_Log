@@ -1206,6 +1206,13 @@
     "importSave": "İçe aktar"
   },
   "reports": {
+    "byCrew": "Ekip üyesine göre",
+    "byMission": "Görev türüne göre",
+    "byRisk": "Risk düzeyine göre",
+    "reportedBy": "Bildiren",
+    "closedOn": "Kapanış tarihi",
+    "daysOpen": "Açık gün sayısı",
+    "crewNote": "Birden fazla ekip üyesi olan uçuş her birinde listelenir, ancak toplamda bir kez sayılır.",
     "title": "Raporlar",
     "month": "Ay",
     "year": "Yıl",

@@ -1,11 +1,15 @@
 import type { NamedEquipmentRow } from '@/lib/equipment';
+import { CREW_ROLES, crewKey, crewTime } from '@/lib/crew';
+import { currentState, DEFECT_SEVERITIES, DEFECT_STAGES, equipmentKey, isClosed } from '@/lib/defects';
 import { mostUrgent, STATE_URGENCY } from '@/lib/maintenance';
+import { missionFilterKey } from '@/lib/mission';
 import { flightLocalTime } from '@/lib/flightTime';
 import { agencyFilterKey, agencyKey, pilotFilterKey, pilotName } from '@/lib/pilots';
+import { RISK_FILTER_LABEL, riskFilterKey } from '@/lib/risk';
 import { summaryTotal } from '@/lib/pilotSummary';
 import { normalizeSerial } from '@/lib/utils';
-import type { EquipmentType, Flight, MaintenanceLog, Mission, Pilot, RiskLevel, ServiceRef } from '@/types';
-import { hasPeriod, type ReportColumn, type ReportDefinition, type ReportFilters, type ReportGrouping } from './definition';
+import type { CrewMember, CrewRole, Defect, EquipmentType, Flight, MaintenanceLog, Mission, Pilot, RiskLevel, ServiceRef } from '@/types';
+import { hasPeriod, NO_FILTERS, type ReportColumn, type ReportDefinition, type ReportFilters, type ReportGrouping } from './definition';
 import { inRange, periodRange, periodsBetween, toDay, type DayRange } from './period';
 
 export type ReportCells = Partial<Record<ReportColumn, string | number | null>>;
@@ -19,7 +23,7 @@ export interface ReportRow {
 
 export interface ReportResult {
   rows: ReportRow[];
-  /** Counts every flight once, even one listed under two batteries. Null for maintenance. */
+  /** Counts every flight once, even one listed under two batteries. Null for maintenance and defects. */
   total: ReportCells | null;
   range: DayRange;
 }
@@ -30,13 +34,18 @@ export interface ReportSource {
   /** Worked out from all flights. */
   equipment: NamedEquipmentRow[];
   maintenance: MaintenanceLog[];
+  defects: Defect[];
   displaySerial: (serial: string) => string;
   text: {
     noPilot: string;
     noAgency: string;
     noDate: string;
+    noMission: string;
     mission: (mission: Mission) => string;
     riskLevel: (level: RiskLevel) => string;
+    /** Of a value of `riskFilterKey`. */
+    riskGroup: (key: string) => string;
+    crewRole: (role: CrewRole) => string;
     service: (service: ServiceRef | null) => string;
     type: (type: EquipmentType, component?: string | null) => string;
   };
@@ -105,15 +114,59 @@ function byCalendar(flights: DatedFlight[], column: 'month' | 'year', noDate: st
 }
 
 /** Registered pilots without flights are listed too, with zeros. */
-function byPilot(flights: DatedFlight[], { pilots, text }: ReportSource): Group[] {
+function byPilot(flights: DatedFlight[], crewed: DatedFlight[], { pilots, text }: ReportSource): Group[] {
+  const helped = crewTime(crewed.map(({ flight }) => flight));
   const groups = groupBy(flights, ({ flight }) => pilotFilterKey(flight));
   for (const pilot of pilots) if (!groups.has(pilot.id)) groups.set(pilot.id, []);
   const known = new Map(pilots.map((pilot) => [pilot.id, pilot]));
   return Array.from(groups, ([key, items]) => {
     const pilot = items[0]?.flight.pilot ?? known.get(key);
     return pilot
-      ? { key, cells: { pilot: pilot.name, pilotId: pilot.pilotId, agency: pilot.agency }, flights: items }
+      ? {
+        key, flights: items,
+        cells: {
+          pilot: pilot.name, pilotId: pilot.pilotId, agency: pilot.agency,
+          crewFlights: helped.get(key)?.flights ?? 0, crewTime: helped.get(key)?.durationSecs ?? 0,
+        },
+      }
       : { key, cells: { pilot: text.noPilot }, flights: items, last: true };
+  });
+}
+
+/** Everyone who helped, with the flights they helped with. A flight can belong to several people. */
+function byCrew(flights: DatedFlight[], { text }: ReportSource): Group[] {
+  const people = new Map<string, { member: CrewMember; roles: Set<CrewRole>; flights: DatedFlight[] }>();
+  for (const item of flights) {
+    for (const member of item.flight.crew ?? []) {
+      const person = people.get(crewKey(member)) ?? { member, roles: new Set(), flights: [] };
+      people.set(crewKey(member), person);
+      person.roles.add(member.role);
+      person.flights.push(item);
+    }
+  }
+  return Array.from(people, ([key, { member, roles, flights: own }]) => ({
+    key, flights: own,
+    cells: {
+      name: member.pilot?.name ?? member.name, pilotId: member.pilot?.pilotId ?? null, agency: member.pilot?.agency ?? null,
+      roles: CREW_ROLES.filter((role) => roles.has(role)).map(text.crewRole).join(', '),
+    },
+  }));
+}
+
+function byMission(flights: DatedFlight[], { text }: ReportSource): Group[] {
+  return Array.from(groupBy(flights, ({ flight }) => missionFilterKey(flight)), ([key, items]) => {
+    const { mission } = items[0].flight;
+    return mission
+      ? { key, cells: { mission: text.mission(mission) }, flights: items }
+      : { key, cells: { mission: text.noMission }, flights: items, last: true };
+  });
+}
+
+function byRisk(flights: DatedFlight[], { text }: ReportSource): Group[] {
+  const groups = groupBy(flights, ({ flight }) => riskFilterKey(flight));
+  return RISK_FILTER_LABEL.flatMap(([key]) => {
+    const items = groups.get(key);
+    return items ? [{ key, cells: { fratLevel: text.riskGroup(key) }, flights: items, last: key === 'none' }] : [];
   });
 }
 
@@ -185,11 +238,15 @@ function eachFlight(flights: DatedFlight[], source: ReportSource): Group[] {
   });
 }
 
-function groupFlights(flights: DatedFlight[], grouping: ReportGrouping, source: ReportSource): Group[] {
+/** `crewed` also has the flights of other pilots, which someone may have helped with. */
+function groupFlights(flights: DatedFlight[], crewed: DatedFlight[], grouping: ReportGrouping, source: ReportSource): Group[] {
   switch (grouping) {
     case 'month':
     case 'year': return byCalendar(flights, grouping, source.text.noDate);
-    case 'pilot': return byPilot(flights, source);
+    case 'pilot': return byPilot(flights, crewed, source);
+    case 'crew': return byCrew(flights, source);
+    case 'mission': return byMission(flights, source);
+    case 'risk': return byRisk(flights, source);
     case 'agency': return byAgency(flights, source);
     case 'aircraft':
     case 'battery':
@@ -242,6 +299,38 @@ function maintenanceStatusRows(agencies: string[], byService: boolean, source: R
   });
 }
 
+/** Defects noticed in the period, as they stand now. */
+function defectRows(range: DayRange, agencies: string[], source: ReportSource, today: Date): ReportRow[] {
+  const items = new Map(source.equipment.map((row) => [row.key, row]));
+  const flights = new Map(source.flights.map((flight) => [flight.id, flight]));
+  return source.defects.filter((defect) => inRange(defect.occurredOn, range)).flatMap((defect) => {
+    const row = items.get(equipmentKey(defect));
+    if (!allows(agencies, agencyKey({ agency: row?.agency ?? '' }))) return [];
+    const { severity, stage, recordedAt } = currentState(defect);
+    const flight = defect.flightId === null ? undefined : flights.get(defect.flightId);
+    const closedOn = isClosed(defect) ? toDay(new Date(recordedAt)) : null;
+    const days = (Date.parse(closedOn ?? toDay(today)) - Date.parse(defect.occurredOn)) / 86_400_000;
+    return [{
+      key: defect.id,
+      cells: {
+        occurredOn: defect.occurredOn,
+        type: source.text.type(defect.type, row?.item?.component),
+        // Equipment that was deleted since is not listed any more.
+        name: row?.name ?? source.displaySerial(defect.serial),
+        serial: source.displaySerial(defect.serial),
+        agency: row?.agency ?? null,
+        defect: defect.title,
+        severity: DEFECT_SEVERITIES.indexOf(severity),
+        stage: DEFECT_STAGES.indexOf(stage),
+        flight: flight ? flight.displayName || flight.fileName : null,
+        reportedBy: defect.events[0].author || null,
+        closedOn,
+        daysOpen: Math.max(0, days),
+      },
+    }];
+  });
+}
+
 /** An empty list allows everything. */
 const allows = (list: string[], value: string) => list.length === 0 || list.includes(value);
 
@@ -264,14 +353,19 @@ export function buildReport(
   const range = periodRange(hasPeriod(grouping) ? period : { preset: 'all' }, today);
   if (grouping === 'maintenance') return { rows: maintenanceRows(range, filters.agencies, source), total: null, range };
   if (grouping === 'maintenanceStatus') return { rows: maintenanceStatusRows(filters.agencies, columns.includes('service'), source), total: null, range };
+  if (grouping === 'defect') return { rows: defectRows(range, filters.agencies, source, today), total: null, range };
   const dated = source.flights
     .map((flight): DatedFlight => ({ flight, start: flightLocalTime(flight) }))
     .filter(({ start }) => inRange(start?.slice(0, 10) ?? null, range));
   const flights = matchingFlights(dated, filters, source.equipment);
+  const crewed = matchingFlights(dated, { ...NO_FILTERS, aircraft: filters.aircraft }, source.equipment);
   // Pilots and equipment without flights would only distract from what was asked for. Empty months stay.
   const isFiltered = Object.values(filters).some((list) => list.length > 0);
-  const groups = groupFlights(flights, grouping, source)
-    .filter((group) => !isFiltered || group.flights.length > 0 || grouping === 'month' || grouping === 'year');
+  // Pilots who were asked for and only helped still have crew time to show.
+  const onlyHelped = ({ key, cells }: Group) => Boolean(cells.crewFlights)
+    && allows(filters.pilots, key) && allows(filters.agencies, agencyKey({ agency: String(cells.agency ?? '') }));
+  const groups = groupFlights(flights, crewed, grouping, source)
+    .filter((group) => !isFiltered || group.flights.length > 0 || grouping === 'month' || grouping === 'year' || onlyHelped(group));
   return {
     rows: groups.map(({ key, cells, flights: own, last }) => ({ key, cells: { ...figures(own), ...cells }, last })),
     total: figures(Array.from(new Set(groups.flatMap((group) => group.flights)))),

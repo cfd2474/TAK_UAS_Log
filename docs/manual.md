@@ -973,7 +973,7 @@ A row belongs to a listed pilot when the agency and pilot ID match, or, when nei
 
 ### Reports page
 
-**Reports**, next to Pilots, has ready-made reports: monthly and annual stats, by aircraft, pilot, agency, battery and payload, a flight log, maintenance done and maintenance status.
+**Reports**, next to Pilots, has ready-made reports: monthly and annual stats, by aircraft, pilot, crew member, agency, battery, payload, mission type and risk level, a flight log, maintenance done, maintenance status and defects.
 
 - Choose a report, then a **Period**: a preset, or **Custom** with a first and last day. Reports count all flights in the period, whatever the sidebar filters.
 - A flight belongs to the day it was where it took off. Flights without a date are only included in **All time**.
@@ -981,6 +981,9 @@ A row belongs to a listed pilot when the agency and pilot ID match, or, when nei
 - **Download CSV** gives plain numbers, with the unit in the column title and time in hours. The total is left out so a spreadsheet can add up the column.
 - **Print / PDF** opens the browser's print window, where you can also save the report as a PDF.
 - A flight with two batteries or payloads is listed under each of them, but counted once in the total.
+- **By crew member** lists everyone who helped with a flight, with their roles. A flight with several crew members is listed under each of them, but counted once in the total. **By pilot** also shows each pilot's crew flights and crew time, which are never part of the pilot's own flight time.
+- **By risk level** uses the level each flight got when its FRAT score was entered. Flights without a level or score have their own rows.
+- **Defects** lists the defects noticed in the period as they stand now, with the day they were closed and how many days they were or have been open.
 - Pilots and equipment without flights in the period are listed with zeros. Retired equipment is left out unless it flew.
 - With **Hide serial numbers** on, exports hide them too.
 
@@ -989,7 +992,7 @@ A row belongs to a listed pilot when the agency and pilot ID match, or, when nei
 - **New report** starts from scratch. **Modify** on a ready-made report saves your version as a new report and leaves the original as it is.
 - Choose a name, the type of report, the period, the columns and their order, and optionally only some agencies, pilots or aircraft.
 - A new or edited report takes over the period and sort order that are on screen. Changing them later without saving does not change the report.
-- With a filter, pilots and equipment without matching flights are left out. Maintenance reports can only be filtered by the agency of the equipment. **Maintenance status** has one row for each item and service; without the **Service** column, it has one row for each item, with its most urgent service.
+- With a filter, pilots and equipment without matching flights are left out. Maintenance and defect reports can only be filtered by the agency of the equipment. **Maintenance status** has one row for each item and service; without the **Service** column, it has one row for each item, with its most urgent service.
 - Saved reports belong to the profile: everyone who uses it can see, change and delete them, and backups include them.
 
 ### Maintenance Tracking

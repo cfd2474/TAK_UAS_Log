@@ -1203,6 +1203,13 @@
     "importSave": "导入"
   },
   "reports": {
+    "byCrew": "按机组成员",
+    "byMission": "按任务类型",
+    "byRisk": "按风险等级",
+    "reportedBy": "报告人",
+    "closedOn": "关闭日期",
+    "daysOpen": "未解决天数",
+    "crewNote": "有多名机组成员的飞行会列在每个人名下，但在合计中只计算一次。",
     "title": "报告",
     "month": "月份",
     "year": "年份",

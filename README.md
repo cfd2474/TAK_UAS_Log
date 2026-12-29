@@ -82,7 +82,7 @@
 - **Defects**: Report problems with equipment, link them to a flight and follow the repair with a full history. Equipment that must not fly is marked.
 - **Flight weather**: Each flight keeps the airport weather report (METAR) of the nearest station around takeoff, added by the server after import.
 - **Alerts**: One page, with a count on its button, for open defects, maintenance that is due, battery and aircraft health warnings, and pilot licenses about to expire.
-- **Reports**: Monthly and annual stats, use by aircraft, pilot, agency, battery and payload, a flight log and maintenance reports, for any period. Create your own or modify a ready-made one. Export as CSV, print or save as PDF.
+- **Reports**: Monthly and annual stats, use by aircraft, pilot, crew member, agency, battery, payload, mission type and risk level, a flight log, maintenance and defect reports, for any period. Create your own or modify a ready-made one. Export as CSV, print or save as PDF.
 - **Maintenance Tracking**: Separate intervals for each kind of service, such as propellers, motors or firmware checks, by flights, hours or days, with color-coded progress bars and date-based maintenance recording.
 - **Exports**: CSV, JSON, GPX, KML, and Summary CSV export. FlyCard generator for shareable 1080x1080 social media images.
 - **HTML Report**: Generate a configurable, print-ready flight regulation report (A4 layout) with selectable field groups, weather data, and day-by-day grouping. Can be printed as PDF via Ctrl+P. Pilot name and field preferences can be customized and will persist across sessions.

@@ -1,7 +1,8 @@
 /** What a report shows. Ready-made and saved reports are both described this way. */
 
 export const REPORT_GROUPINGS = [
-  'month', 'year', 'aircraft', 'pilot', 'agency', 'battery', 'payload', 'flight', 'maintenance', 'maintenanceStatus',
+  'month', 'year', 'aircraft', 'pilot', 'crew', 'agency', 'battery', 'payload', 'mission', 'risk', 'flight',
+  'maintenance', 'maintenanceStatus', 'defect',
 ] as const;
 export type ReportGrouping = typeof REPORT_GROUPINGS[number];
 
@@ -14,7 +15,7 @@ export type ReportPeriod = { preset: PeriodPreset } | { preset: 'custom'; from: 
 /** How a value is written on screen, in print and in CSV. */
 export type ColumnKind =
   | 'text' | 'count' | 'duration' | 'hours' | 'distance' | 'altitude' | 'speed'
-  | 'month' | 'date' | 'dateTime' | 'maintenanceState';
+  | 'month' | 'date' | 'dateTime' | 'maintenanceState' | 'severity' | 'stage';
 
 export const REPORT_COLUMNS = {
   // Who, what and when
@@ -50,6 +51,17 @@ export const REPORT_COLUMNS = {
   pilotCount: { label: 'pilots.pilots', kind: 'count' },
   aircraftCount: { label: 'reports.aircraftUsed', kind: 'count' },
   lastFlight: { label: 'pilots.lastFlight', kind: 'date' },
+  crewFlights: { label: 'crew.flights', kind: 'count' },
+  crewTime: { label: 'crew.time', kind: 'duration' },
+  roles: { label: 'crew.role', kind: 'text' },
+  // Defects
+  occurredOn: { label: 'defects.occurred', kind: 'date' },
+  defect: { label: 'defects.what', kind: 'text' },
+  severity: { label: 'defects.severity', kind: 'severity' },
+  stage: { label: 'defects.stage', kind: 'stage' },
+  reportedBy: { label: 'reports.reportedBy', kind: 'text' },
+  closedOn: { label: 'reports.closedOn', kind: 'date' },
+  daysOpen: { label: 'reports.daysOpen', kind: 'count' },
   // Maintenance
   date: { label: 'flightList.date', kind: 'date' },
   service: { label: 'services.service', kind: 'text' },
@@ -89,9 +101,9 @@ export interface ReportDefinition {
 /** The maintenance status is always as of now, so a period does not apply. */
 export const hasPeriod = (grouping: ReportGrouping) => grouping !== 'maintenanceStatus';
 
-/** Maintenance belongs to equipment, which has an agency but no pilot. */
+/** Maintenance and defects belong to equipment, which has an agency but no pilot. */
 export function filtersFor(grouping: ReportGrouping): (keyof ReportFilters)[] {
-  return grouping === 'maintenance' || grouping === 'maintenanceStatus' ? ['agencies'] : ['agencies', 'pilots', 'aircraft'];
+  return grouping === 'maintenance' || grouping === 'maintenanceStatus' || grouping === 'defect' ? ['agencies'] : ['agencies', 'pilots', 'aircraft'];
 }
 
 const FLIGHT_FIGURES: ReportColumn[] = ['flightTime', 'distance', 'maxAltitude', 'maxSpeed', 'photos', 'videos'];
@@ -104,12 +116,16 @@ const COLUMNS_BY_GROUPING: Record<ReportGrouping, ReportColumn[]> = {
   month: ['month', ...FIGURES],
   year: ['year', ...FIGURES],
   aircraft: ['name', 'model', 'serial', 'agency', ...FIGURES],
-  pilot: ['pilot', 'pilotId', 'agency', ...FIGURES],
+  pilot: ['pilot', 'pilotId', 'agency', ...FIGURES, 'crewFlights', 'crewTime'],
+  crew: ['name', 'pilotId', 'agency', 'roles', 'flights', 'flightTime', 'average', 'longest', 'distance', 'lastFlight'],
   agency: ['agency', ...FIGURES],
   battery: ['name', 'model', 'serial', 'agency', 'cycles', ...FIGURES],
   payload: ['name', 'type', 'model', 'serial', 'agency', ...FIGURES],
+  mission: ['mission', ...FIGURES],
+  risk: ['fratLevel', ...FIGURES],
   flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'mission', 'fratScore', 'fratLevel', ...FLIGHT_FIGURES, 'notes'],
   maintenance: ['date', 'service', 'type', 'name', 'serial', 'agency', 'comment'],
+  defect: ['occurredOn', 'type', 'name', 'serial', 'agency', 'defect', 'severity', 'stage', 'flight', 'reportedBy', 'closedOn', 'daysOpen'],
   maintenanceStatus: ['type', 'name', 'model', 'serial', 'agency', 'cycles', 'service', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],
 };
 

@@ -3,7 +3,8 @@ import {
   fmtNum, formatAltitude, formatDateDisplay, formatDateTime, formatDistance, formatDuration, formatSpeed,
   speedMultiplierFromMs, speedUnitLabel, type UnitPreferences,
 } from '@/lib/utils';
-import { REPORT_COLUMNS, type ReportColumn } from './definition';
+import { DEFECT_SEVERITIES, DEFECT_STAGES } from '@/lib/defects';
+import { REPORT_COLUMNS, type ColumnKind, type ReportColumn } from './definition';
 
 type Value = string | number | null | undefined;
 
@@ -25,17 +26,27 @@ export interface ReportFormat {
   csvValue: (column: ReportColumn, value: Value) => string | number;
 }
 
-export const isTextColumn = (column: ReportColumn) =>
-  ['text', 'month', 'date', 'dateTime', 'maintenanceState'].includes(REPORT_COLUMNS[column].kind);
+/** Values that are numbers to sort them, and words to show. */
+const CHOICES: Partial<Record<ColumnKind, string[]>> = {
+  maintenanceState: ['equipment.ok', 'equipment.soon', 'equipment.due'],
+  severity: DEFECT_SEVERITIES.map((severity) => `defects.${severity}`),
+  stage: DEFECT_STAGES.map((stage) => `defects.${stage}`),
+};
 
-const STATES = ['ok', 'soon', 'due'];
+export const isTextColumn = (column: ReportColumn) => {
+  const { kind } = REPORT_COLUMNS[column];
+  return ['text', 'month', 'date', 'dateTime'].includes(kind) || kind in CHOICES;
+};
 
 /** Report dates are already local to the flight; reading them as UTC keeps them as they are. */
 const asUtc = (local: string) => new Date(`${local}Z`);
 
 export function reportFormat({ t, locale, dateLocale, language, hour12, units }: FormatOptions): ReportFormat {
   const label = (column: ReportColumn) => t(REPORT_COLUMNS[column].label);
-  const state = (value: number) => t(`equipment.${STATES[value]}`);
+  const choice = (column: ReportColumn, value: number) => {
+    const label = CHOICES[REPORT_COLUMNS[column].kind]?.[value];
+    return label && t(label);
+  };
 
   const displayNumber = (column: ReportColumn, value: number): string => {
     switch (REPORT_COLUMNS[column].kind) {
@@ -44,8 +55,7 @@ export function reportFormat({ t, locale, dateLocale, language, hour12, units }:
       case 'distance': return formatDistance(value, units.distance, locale);
       case 'altitude': return formatAltitude(value, units.altitude, locale);
       case 'speed': return formatSpeed(value, units.speed, locale);
-      case 'maintenanceState': return state(value);
-      default: return fmtNum(value, 0, locale);
+      default: return choice(column, value) ?? fmtNum(value, 0, locale);
     }
   };
   const displayText = (column: ReportColumn, value: string): string => {
@@ -76,8 +86,7 @@ export function reportFormat({ t, locale, dateLocale, language, hour12, units }:
       case 'distance': return rounded(value / (units.distance === 'imperial' ? 1609.344 : 1000), 3);
       case 'altitude': return rounded(value * (units.altitude === 'imperial' ? 3.28084 : 1), 1);
       case 'speed': return rounded(value * speedMultiplierFromMs(units.speed), 1);
-      case 'maintenanceState': return state(value);
-      default: return value;
+      default: return choice(column, value) ?? value;
     }
   };
 

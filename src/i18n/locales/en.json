@@ -1206,6 +1206,13 @@
     "importSave": "Import"
   },
   "reports": {
+    "byCrew": "By crew member",
+    "byMission": "By mission type",
+    "byRisk": "By risk level",
+    "reportedBy": "Reported by",
+    "closedOn": "Closed on",
+    "daysOpen": "Days open",
+    "crewNote": "A flight with several crew members is listed under each, but counted once in the total.",
     "title": "Reports",
     "month": "Month",
     "year": "Year",

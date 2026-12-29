@@ -1203,6 +1203,13 @@
     "importSave": "Importeren"
   },
   "reports": {
+    "byCrew": "Per crewlid",
+    "byMission": "Per missietype",
+    "byRisk": "Per risiconiveau",
+    "reportedBy": "Gemeld door",
+    "closedOn": "Gesloten op",
+    "daysOpen": "Dagen open",
+    "crewNote": "Een vlucht met meerdere crewleden staat bij elk van hen, maar telt één keer mee in het totaal.",
     "title": "Rapporten",
     "month": "Maand",
     "year": "Jaar",

@@ -44,7 +44,8 @@ export function riskFilterKey({ risk }: Flight): string {
   return risk ? risk.level ?? 'unrated' : 'none';
 }
 
-const FILTER_LABEL: [string, string][] = [
+/** What a value of `riskFilterKey` stands for, most serious first. */
+export const RISK_FILTER_LABEL: readonly [key: string, label: string][] = [
   ['high', RISK_LEVEL_LABEL.high], ['medium', RISK_LEVEL_LABEL.medium], ['low', RISK_LEVEL_LABEL.low],
   ['unrated', 'risk.unrated'], ['none', 'risk.none'],
 ];
@@ -52,7 +53,7 @@ const FILTER_LABEL: [string, string][] = [
 /** The levels that occur in these flights. */
 export function riskOptions(flights: Flight[], t: (key: string) => string): FilterOption[] {
   const present = new Set(flights.map(riskFilterKey));
-  return FILTER_LABEL.filter(([value]) => present.has(value)).map(([value, label]) => ({ value, label: t(label) }));
+  return RISK_FILTER_LABEL.filter(([value]) => present.has(value)).map(([value, label]) => ({ value, label: t(label) }));
 }
 
 /** Everyone who approved or piloted these flights, for suggestions. */

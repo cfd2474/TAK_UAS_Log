@@ -1203,6 +1203,13 @@
     "importSave": "가져오기"
   },
   "reports": {
+    "byCrew": "승무원별",
+    "byMission": "임무 유형별",
+    "byRisk": "위험 수준별",
+    "reportedBy": "보고자",
+    "closedOn": "종료일",
+    "daysOpen": "미해결 일수",
+    "crewNote": "승무원이 여러 명인 비행은 각 승무원에 표시되지만 합계에는 한 번만 계산됩니다.",
     "title": "보고서",
     "month": "월",
     "year": "연도",

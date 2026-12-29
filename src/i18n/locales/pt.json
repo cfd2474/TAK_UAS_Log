@@ -1198,6 +1198,13 @@
     "importSave": "Importar"
   },
   "reports": {
+    "byCrew": "Por tripulante",
+    "byMission": "Por tipo de missão",
+    "byRisk": "Por nível de risco",
+    "reportedBy": "Relatado por",
+    "closedOn": "Fechado em",
+    "daysOpen": "Dias em aberto",
+    "crewNote": "Um voo com vários tripulantes aparece em cada um, mas conta apenas uma vez no total.",
     "title": "Relatórios",
     "month": "Mês",
     "year": "Ano",

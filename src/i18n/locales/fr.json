@@ -1204,6 +1204,13 @@
     "importSave": "Importer"
   },
   "reports": {
+    "byCrew": "Par membre d’équipage",
+    "byMission": "Par type de mission",
+    "byRisk": "Par niveau de risque",
+    "reportedBy": "Signalé par",
+    "closedOn": "Clos le",
+    "daysOpen": "Jours ouverts",
+    "crewNote": "Un vol avec plusieurs membres d’équipage figure sous chacun, mais compte une seule fois dans le total.",
     "title": "Rapports",
     "month": "Mois",
     "year": "Année",

@@ -1203,6 +1203,13 @@
     "importSave": "Importieren"
   },
   "reports": {
+    "byCrew": "Nach Crewmitglied",
+    "byMission": "Nach Einsatzart",
+    "byRisk": "Nach Risikostufe",
+    "reportedBy": "Gemeldet von",
+    "closedOn": "Geschlossen am",
+    "daysOpen": "Tage offen",
+    "crewNote": "Ein Flug mit mehreren Crewmitgliedern steht bei jedem, zählt in der Summe aber nur einmal.",
     "title": "Berichte",
     "month": "Monat",
     "year": "Jahr",

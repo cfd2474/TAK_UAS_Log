@@ -1203,6 +1203,13 @@
     "importSave": "インポート"
   },
   "reports": {
+    "byCrew": "クルー別",
+    "byMission": "ミッション種別",
+    "byRisk": "リスクレベル別",
+    "reportedBy": "報告者",
+    "closedOn": "完了日",
+    "daysOpen": "未解決日数",
+    "crewNote": "複数のクルーがいるフライトは各人に表示されますが、合計では1回だけ数えます。",
     "title": "レポート",
     "month": "月",
     "year": "年",
