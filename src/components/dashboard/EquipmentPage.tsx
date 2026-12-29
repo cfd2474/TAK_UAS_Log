@@ -6,7 +6,7 @@ import * as api from '@/lib/api';
 import { latestApp, latestFirmware } from '@/lib/equipmentHealth';
 import { openDefects } from '@/lib/defects';
 import { equipmentAgencies, type EquipmentRow, type NamedEquipmentRow } from '@/lib/equipment';
-import type { MaintenanceState } from '@/lib/maintenance';
+import { mostUrgent, STATE_URGENCY } from '@/lib/maintenance';
 import { formatDateDisplay, formatDistance, formatDuration, resolveThemeMode, type UnitPreferences } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
 import type { EquipmentType, Flight, NewEquipment } from '@/types';
@@ -14,25 +14,20 @@ import { OpenDefectsBadge } from './DefectBadge';
 import { DefectSection } from './DefectSection';
 import { EquipmentForm, TYPE_LABEL } from './EquipmentForm';
 import { EquipmentHealthSection } from './EquipmentHealthSection';
+import { MaintenanceBadge } from './MaintenanceBadge';
 import type { MaintainedRow } from './MaintenancePanel';
 import { MaintenanceSection } from './MaintenanceSection';
 import { useDefects } from './useDefects';
 import { useEquipmentHealth } from './useEquipmentHealth';
 import { useEquipmentRows } from './useEquipmentRows';
 
-const URGENCY: Record<MaintenanceState, number> = { ok: 0, soon: 1, due: 2 };
-const STATE_STYLE: Record<MaintenanceState, string> = {
-  ok: 'bg-green-500/15 text-green-500',
-  soon: 'bg-amber-500/15 text-amber-500',
-  due: 'bg-red-500/15 text-red-500',
-};
 const EMPTY_TEXT: Record<EquipmentType, string> = {
   aircraft: 'equipment.noAircraft', battery: 'equipment.noBatteries', payload: 'equipment.noPayloads',
   controller: 'equipment.noControllers',
 };
 const MOST_FLOWN: TableSort = { key: 'time', descending: true };
 const isRetired = (row: EquipmentRow) => row.retired;
-const isMaintained = (row: NamedEquipmentRow): row is MaintainedRow & NamedEquipmentRow => row.progress !== null && !row.retired;
+const isMaintained = (row: NamedEquipmentRow): row is MaintainedRow & NamedEquipmentRow => row.maintenance.length > 0 && !row.retired;
 
 interface EquipmentPageProps {
   flights: Flight[];
@@ -49,7 +44,6 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
   const appLanguage = useFlightStore((state) => state.appLanguage);
   const getDisplaySerial = useFlightStore((state) => state.getDisplaySerial);
   const loadEquipmentNames = useFlightStore((state) => state.loadEquipmentNames);
-  const thresholds = useFlightStore((state) => state.maintenanceThresholds);
   const isLight = resolveThemeMode(useFlightStore((state) => state.themeMode)) === 'light';
   const { rows, items, failed, reload, pairs, componentLabel } = useEquipmentRows(flights);
   const { health, failed: healthFailed, reload: reloadHealth } = useEquipmentHealth(flights);
@@ -119,19 +113,11 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
     },
   ];
   const maintenanceColumn: TableColumn<NamedEquipmentRow> = {
-    key: 'maintenance', label: t('overview.maintenance'), value: (row) => (row.state ? URGENCY[row.state] : null),
+    key: 'maintenance', label: t('overview.maintenance'), value: (row) => (row.state ? STATE_URGENCY[row.state] : null),
     render: (row) => {
       if (row.retired) return t('equipment.retired');
-      if (!row.state || !isMaintained(row)) return '—';
-      const limits = thresholds[row.type];
-      return (
-        <span
-          className={`px-1.5 py-0.5 rounded font-medium ${STATE_STYLE[row.state]}`}
-          title={`${row.progress.flights}/${limits.flights} · ${row.progress.airtime.toFixed(1)}/${limits.airtime} h`}
-        >
-          {t(`equipment.${row.state}`)}
-        </span>
-      );
+      const status = mostUrgent(row.maintenance);
+      return status ? <MaintenanceBadge status={status} /> : '—';
     },
   };
   const ownColumns: Record<EquipmentType, TableColumn<NamedEquipmentRow>[]> = {

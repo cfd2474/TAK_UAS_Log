@@ -1,7 +1,7 @@
 import { getBatteryGroupMembers, getFlightBatteries, type BatteryPairIndex } from '@/lib/batteryPairs';
 import {
-  latestReset, maintenanceState, progressSince,
-  type MaintenanceLimits, type MaintenanceProgress, type MaintenanceResets, type MaintenanceState,
+  mostUrgent, servicesOf, serviceStatus,
+  type MaintenanceLimits, type MaintenanceResets, type MaintenanceService, type MaintenanceState, type ServiceStatus,
 } from '@/lib/maintenance';
 import { normalizeSerial } from '@/lib/utils';
 import type { Equipment, EquipmentType, Flight } from '@/types';
@@ -27,8 +27,9 @@ export interface EquipmentRow extends EquipmentUsage {
   /** Serials maintained together: both batteries of a pair, otherwise just this one. */
   members: string[];
   retired: boolean;
-  progress: MaintenanceProgress | null;
-  /** Null when no maintenance applies: retired, no serial, or a controller. */
+  /** One entry per service, general maintenance first. Empty for controllers and without a serial. */
+  maintenance: ServiceStatus[];
+  /** The most urgent of them; null when no maintenance applies: retired, no serial, or a controller. */
   state: MaintenanceState | null;
 }
 
@@ -63,6 +64,7 @@ export function equipmentRows(
   flights: Flight[],
   resets: MaintenanceResets,
   limits: MaintenanceLimits,
+  services: MaintenanceService[],
   pairs: BatteryPairIndex,
 ): EquipmentRow[] {
   const flightById = new Map(flights.map((flight) => [flight.id, flight]));
@@ -80,7 +82,9 @@ export function equipmentRows(
     const group = members.map((member) => itemByKey.get(itemKey(type, member)));
     // A pair is out of use as soon as one of its batteries is.
     const retired = item.retired || group.some((member) => member?.retired);
-    const progress = type === 'controller' ? null : progressSince(flightsOf(group), latestReset(resets[type], members));
+    const groupFlights = flightsOf(group);
+    const maintenance = type === 'controller' ? []
+      : servicesOf(type, limits, services).map((service) => serviceStatus(service, groupFlights, resets, members));
     return {
       key: itemKey(type, serial),
       type,
@@ -91,8 +95,8 @@ export function equipmentRows(
       cycles: type === 'battery' ? batteryCycles(serial, own) : null,
       members,
       retired,
-      progress,
-      state: retired || type === 'controller' || !progress ? null : maintenanceState(progress, limits[type]),
+      maintenance,
+      state: retired ? null : mostUrgent(maintenance)?.state ?? null,
       ...usageOf(own),
     };
   });
@@ -116,7 +120,7 @@ function aircraftWithoutSerial(flights: Flight[]): EquipmentRow[] {
     cycles: null,
     members: [],
     retired: false,
-    progress: null,
+    maintenance: [],
     state: null,
     ...usageOf(own),
   }));

@@ -5,7 +5,7 @@
 
 import { create } from 'zustand';
 import * as api from '@/lib/api';
-import { parseLimits, type MaintenanceLimits, type MaintenanceThresholds } from '@/lib/maintenance';
+import { parseLimits, parseServices, type MaintenanceLimits, type MaintenanceService, type MaintenanceThresholds } from '@/lib/maintenance';
 import { withoutCredentials } from '@/lib/pilots';
 import type { CrewMember, MaintainedType, Flight, FlightDataResponse, Pilot, PilotEdit, ImportResult, MaintenanceLog, Mission, NewMaintenanceLog, OverviewStats, RiskEntry } from '@/types';
 import {
@@ -20,6 +20,7 @@ import {
 import i18n from '@/i18n';
 
 const MAINTENANCE_THRESHOLDS_SETTING = 'maintenance_thresholds';
+const MAINTENANCE_SERVICES_SETTING = 'maintenance_services';
 const CHAT_ENABLED_SETTING = 'chat_enabled';
 
 /** Keep saved limits in the browser too, so they show at once on the next visit. */
@@ -167,11 +168,16 @@ interface FlightState {
     battery: Record<string, string>;  // batterySerial -> ISO timestamp
     aircraft: Record<string, string>; // droneSerial -> ISO timestamp
   };
+  /** What is maintained at its own interval, besides the general maintenance. */
+  maintenanceServices: MaintenanceService[];
   maintenanceLogs: MaintenanceLog[];
+  /** Of the history and the services; neither makes sense without the other. */
   maintenanceLogsStatus: 'loading' | 'ready' | 'error';
   loadMaintenanceThresholds: () => Promise<void>;
   /** Saves for everyone using the profile. Rejects when that fails. */
   saveMaintenanceThresholds: (type: MaintainedType, thresholds: MaintenanceThresholds) => Promise<void>;
+  /** Changes the saved services for everyone using the profile. Rejects when that fails. */
+  updateMaintenanceServices: (change: (services: MaintenanceService[]) => MaintenanceService[]) => Promise<void>;
   addMaintenanceLog: (entry: NewMaintenanceLog) => Promise<void>;
   loadMaintenanceLogs: () => Promise<void>;
 
@@ -378,6 +384,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
       return { battery: {}, aircraft: {} };
     }
   })(),
+  maintenanceServices: [],
   maintenanceLogs: [],
   maintenanceLogsStatus: 'loading',
 
@@ -403,6 +410,12 @@ export const useFlightStore = create<FlightState>((set, get) => ({
     await api.setSettingValue(MAINTENANCE_THRESHOLDS_SETTING, text);
     set({ maintenanceThresholds: cacheThresholds(text) });
   },
+  updateMaintenanceServices: async (change) => {
+    // Start from the saved ones, so another user's change is kept.
+    const services = change(parseServices(await api.getSettingValue(MAINTENANCE_SERVICES_SETTING)));
+    await api.setSettingValue(MAINTENANCE_SERVICES_SETTING, JSON.stringify(services));
+    set({ maintenanceServices: services });
+  },
   addMaintenanceLog: async (entry) => {
     const log = await api.addMaintenanceLog(entry);
     set((state) => ({
@@ -414,11 +427,15 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   loadMaintenanceLogs: async () => {
     set({ maintenanceLogsStatus: 'loading' });
     try {
-      const logs = await api.getMaintenanceLogs();
+      const [logs, services] = await Promise.all([
+        api.getMaintenanceLogs(), api.getSettingValue(MAINTENANCE_SERVICES_SETTING),
+      ]);
       set((state) => {
         // A save can finish while the history request is in flight.
         const byId = new Map([...state.maintenanceLogs, ...logs].map((log) => [log.id, log]));
-        return { maintenanceLogs: Array.from(byId.values()), maintenanceLogsStatus: 'ready' };
+        return {
+          maintenanceLogs: Array.from(byId.values()), maintenanceServices: parseServices(services), maintenanceLogsStatus: 'ready',
+        };
       });
     } catch (error) {
       console.warn('Failed to load maintenance history:', error);

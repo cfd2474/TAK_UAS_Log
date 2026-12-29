@@ -24,7 +24,9 @@ const CREATE_MAINTENANCE_LOGS: &str = "CREATE TABLE IF NOT EXISTS maintenance_lo
     maintenance_date DATE NOT NULL,
     reset_at         BIGINT NOT NULL,         -- End of the chosen day, in UTC milliseconds
     recorded_at      BIGINT NOT NULL,         -- UTC milliseconds when the entry was saved
-    comment          VARCHAR CHECK (length(comment) <= 200)
+    comment          VARCHAR CHECK (length(comment) <= 200),
+    service_id       VARCHAR,                 -- NULL for general maintenance
+    service_name     VARCHAR                  -- As it was named when the entry was saved
 );";
 
 /// Every item used in every flight, oldest flight first.
@@ -57,7 +59,12 @@ type Items = BTreeMap<EquipmentKey, Equipment>;
 pub(super) fn prepare_tables(conn: &Connection) -> Result<(), DatabaseError> {
     conn.execute_batch(CREATE_EQUIPMENT)?;
     conn.execute_batch(CREATE_MAINTENANCE_LOGS)?;
-    allow_payload_maintenance(conn)
+    allow_payload_maintenance(conn)?;
+    conn.execute_batch(
+        "ALTER TABLE maintenance_logs ADD COLUMN IF NOT EXISTS service_id VARCHAR;
+         ALTER TABLE maintenance_logs ADD COLUMN IF NOT EXISTS service_name VARCHAR;",
+    )?;
+    Ok(())
 }
 
 /// Older databases only accept maintenance for aircraft and batteries. DuckDB
@@ -280,7 +287,7 @@ impl Database {
 mod tests {
     use super::*;
     use crate::flight_details::FlightDetails;
-    use crate::models::{FlightMetadata, NewMaintenanceLog};
+    use crate::models::{FlightMetadata, NewMaintenanceLog, ServiceRef};
     use serde_json::{json, Value};
     use EquipmentType::{Aircraft, Battery, Controller, Payload};
 
@@ -328,6 +335,14 @@ mod tests {
             maintenance_date: chrono::NaiveDate::from_ymd_opt(2026, 1, 5).unwrap(),
             reset_at: 1_767_657_599_999,
             comment: None,
+            service: None,
+        }
+    }
+
+    fn propellers() -> ServiceRef {
+        ServiceRef {
+            id: "p1".into(),
+            name: "Propellers".into(),
         }
     }
 
@@ -475,6 +490,41 @@ mod tests {
     }
 
     #[test]
+    fn maintenance_names_its_service() {
+        let (dir, source) = open();
+        let entry = |service| NewMaintenanceLog {
+            service: Some(service),
+            ..maintenance("aircraft", &["A"])
+        };
+        let padded = ServiceRef {
+            id: " p1 ".into(),
+            name: " Propellers ".into(),
+        };
+        let saved = source.add_maintenance_log(entry(padded)).unwrap();
+        assert_eq!(saved.service, Some(propellers()));
+        for (id, name) in [
+            ("", "x"),
+            ("p1", " "),
+            ("p1", &*"x".repeat(101)),
+            (&*"i".repeat(65), "x"),
+        ] {
+            let service = ServiceRef {
+                id: id.into(),
+                name: name.into(),
+            };
+            assert!(matches!(
+                source.add_maintenance_log(entry(service)),
+                Err(DatabaseError::InvalidMaintenance(_))
+            ));
+        }
+        let backup = dir.path().join("test.backup");
+        source.export_backup(&backup).unwrap();
+        let (_target_dir, target) = open();
+        target.import_backup(&backup).unwrap();
+        assert_eq!(target.get_maintenance_logs().unwrap(), [saved]);
+    }
+
+    #[test]
     fn a_backup_restores_records_without_duplicates() {
         let (dir, source) = open();
         let details = EquipmentDetails {
@@ -507,8 +557,16 @@ mod tests {
     #[test]
     fn upgrades_a_database_from_before_the_equipment_list() {
         let (dir, db) = open();
-        let old_check = CREATE_MAINTENANCE_LOGS.replace(", 'payload'", "");
-        assert_ne!(old_check, CREATE_MAINTENANCE_LOGS);
+        let old_check = "CREATE TABLE maintenance_logs (
+            id UUID PRIMARY KEY,
+            equipment_type VARCHAR NOT NULL CHECK (equipment_type IN ('battery', 'aircraft')),
+            serials VARCHAR[] NOT NULL CHECK (len(serials) > 0),
+            maintenance_date DATE NOT NULL, reset_at BIGINT NOT NULL,
+            recorded_at BIGINT NOT NULL, comment VARCHAR CHECK (length(comment) <= 200)
+        );
+        INSERT INTO maintenance_logs VALUES (
+            '6f1f2f0e-0000-4000-8000-000000000001', 'battery', ['A', 'B'],
+            '2026-01-05', 1767657599999, 1767657599999, 'Old');";
         db.conn
             .lock()
             .unwrap()
@@ -516,20 +574,22 @@ mod tests {
                 "DROP TABLE equipment; DROP TABLE maintenance_logs; {old_check}"
             ))
             .unwrap();
-        let old = db
-            .add_maintenance_log(maintenance("battery", &["A", "B"]))
-            .unwrap();
-        assert!(db
-            .add_maintenance_log(maintenance("payload", &["CAM1"]))
-            .is_err());
         drop(db);
 
         // The second start must leave the migrated table alone.
         for _ in 0..2 {
             let db = Database::new(dir.path().to_path_buf(), "default").unwrap();
-            assert!(db.get_maintenance_logs().unwrap().contains(&old));
-            db.add_maintenance_log(maintenance("payload", &["CAM1"]))
-                .unwrap();
+            let logs = db.get_maintenance_logs().unwrap();
+            let old = logs
+                .iter()
+                .find(|log| log.comment.as_deref() == Some("Old"));
+            assert_eq!(old.unwrap().serials, ["A", "B"]);
+            assert_eq!(old.unwrap().service, None);
+            db.add_maintenance_log(NewMaintenanceLog {
+                service: Some(propellers()),
+                ..maintenance("payload", &["CAM1"])
+            })
+            .unwrap();
             assert!(db.list_equipment().unwrap().is_empty());
         }
         let db = Database::new(dir.path().to_path_buf(), "default").unwrap();

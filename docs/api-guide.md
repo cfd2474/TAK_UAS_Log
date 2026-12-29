@@ -316,6 +316,21 @@ Lists each profile's aircraft, batteries, payloads and controllers: those found 
 
 `POST /api/maintenance_logs` accepts aircraft, batteries and payloads. Aircraft and payload entries have one serial, battery entries one or two.
 
+`resetAt` is the end of the chosen day in UTC milliseconds; later flights count toward the next maintenance. An entry can name the service that was done; without `service` it is general maintenance:
+
+```json
+{
+  "equipmentType": "aircraft",
+  "serials": ["SERIAL"],
+  "maintenanceDate": "2026-12-29",
+  "resetAt": 1798617599999,
+  "comment": null,
+  "service": { "id": "3f0c…", "name": "Propellers" }
+}
+```
+
+The services and their limits are in the profile setting `maintenance_services`, a JSON list of `{ "id", "name", "type", "limits": { "flights", "airtime", "days" } }`. `type` is `aircraft`, `battery` or `payload`, `airtime` is in hours, and a limit that does not apply is `null`.
+
 ---
 
 ## Equipment Health

@@ -52,6 +52,7 @@ export const REPORT_COLUMNS = {
   lastFlight: { label: 'pilots.lastFlight', kind: 'date' },
   // Maintenance
   date: { label: 'flightList.date', kind: 'date' },
+  service: { label: 'services.service', kind: 'text' },
   comment: { label: 'overview.maintenanceComment', kind: 'text' },
   status: { label: 'overview.maintenance', kind: 'maintenanceState' },
   flightsSince: { label: 'reports.flightsSince', kind: 'count' },
@@ -108,8 +109,8 @@ const COLUMNS_BY_GROUPING: Record<ReportGrouping, ReportColumn[]> = {
   battery: ['name', 'model', 'serial', 'agency', 'cycles', ...FIGURES],
   payload: ['name', 'type', 'model', 'serial', 'agency', ...FIGURES],
   flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'mission', 'fratScore', 'fratLevel', ...FLIGHT_FIGURES, 'notes'],
-  maintenance: ['date', 'type', 'name', 'serial', 'agency', 'comment'],
-  maintenanceStatus: ['type', 'name', 'model', 'serial', 'agency', 'cycles', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],
+  maintenance: ['date', 'service', 'type', 'name', 'serial', 'agency', 'comment'],
+  maintenanceStatus: ['type', 'name', 'model', 'serial', 'agency', 'cycles', 'service', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],
 };
 
 /** The columns a report of this type can show. */

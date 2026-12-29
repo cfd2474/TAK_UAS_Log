@@ -13,6 +13,12 @@ export type EquipmentType = 'aircraft' | 'battery' | 'payload' | 'controller';
 /** Equipment with maintenance limits and records. */
 export type MaintainedType = Exclude<EquipmentType, 'controller'>;
 
+/** A kind of maintenance besides the general one, such as "Propellers". */
+export interface ServiceRef {
+  id: string;
+  name: string;
+}
+
 export interface MaintenanceLog {
   id: string;
   equipmentType: MaintainedType;
@@ -21,6 +27,8 @@ export interface MaintenanceLog {
   resetAt: number;
   recordedAt: number;
   comment: string | null;
+  /** As it was named then; null for general maintenance. */
+  service: ServiceRef | null;
 }
 
 export type NewMaintenanceLog = Omit<MaintenanceLog, 'id' | 'recordedAt'>;

@@ -1,9 +1,10 @@
 import type { NamedEquipmentRow } from '@/lib/equipment';
+import { mostUrgent, STATE_URGENCY } from '@/lib/maintenance';
 import { flightLocalTime } from '@/lib/flightTime';
 import { agencyFilterKey, agencyKey, pilotFilterKey, pilotName } from '@/lib/pilots';
 import { summaryTotal } from '@/lib/pilotSummary';
 import { normalizeSerial } from '@/lib/utils';
-import type { EquipmentType, Flight, MaintenanceLog, Mission, Pilot, RiskLevel } from '@/types';
+import type { EquipmentType, Flight, MaintenanceLog, Mission, Pilot, RiskLevel, ServiceRef } from '@/types';
 import { hasPeriod, type ReportColumn, type ReportDefinition, type ReportFilters, type ReportGrouping } from './definition';
 import { inRange, periodRange, periodsBetween, toDay, type DayRange } from './period';
 
@@ -36,6 +37,7 @@ export interface ReportSource {
     noDate: string;
     mission: (mission: Mission) => string;
     riskLevel: (level: RiskLevel) => string;
+    service: (service: ServiceRef | null) => string;
     type: (type: EquipmentType, component?: string | null) => string;
   };
 }
@@ -55,7 +57,6 @@ interface Group {
 
 /** Longer gaps come from a wrong clock in a log, so they are not filled with empty months. */
 const MAX_FILLED_PERIODS = 120;
-const STATE_ORDER = { ok: 0, soon: 1, due: 2 } as const;
 
 const highest = (values: (number | null)[]) =>
   values.reduce<number | null>((max, value) => (value !== null && (max === null || value > max) ? value : max), null);
@@ -215,23 +216,30 @@ function maintenanceRows(range: DayRange, agencies: string[], source: ReportSour
           name: list(rows.map((row, index) => row?.name ?? source.displaySerial(log.serials[index]))),
           serial: list(log.serials.map(source.displaySerial)),
           agency: list(rows.map((row) => row?.agency)),
+          service: source.text.service(log.service),
           comment: log.comment,
         },
       }];
     });
 }
 
-function maintenanceStatusRows(agencies: string[], source: ReportSource): ReportRow[] {
-  return source.equipment.flatMap((row) => (row.state && row.progress && allows(agencies, agencyKey(row)) ? [{
-    key: row.key,
-    cells: {
-      ...equipmentCells(row, source),
-      status: STATE_ORDER[row.state],
-      flightsSince: row.progress.flights,
-      hoursSince: row.progress.airtime,
-      lastMaintenance: row.progress.lastReset && toDay(row.progress.lastReset),
-    },
-  }] : []));
+/** One row per item and service, or per item with its most urgent one if the report does not name the service. */
+function maintenanceStatusRows(agencies: string[], byService: boolean, source: ReportSource): ReportRow[] {
+  return source.equipment.filter((row) => !row.retired && allows(agencies, agencyKey(row))).flatMap((row) => {
+    const urgent = mostUrgent(row.maintenance);
+    const statuses = byService ? row.maintenance : urgent ? [urgent] : [];
+    return statuses.map(({ service, state, progress }) => ({
+      key: `${row.key} ${service.id}`,
+      cells: {
+        ...equipmentCells(row, source),
+        service: source.text.service(service),
+        status: STATE_URGENCY[state],
+        flightsSince: progress.flights,
+        hoursSince: progress.airtime,
+        lastMaintenance: progress.lastReset && toDay(progress.lastReset),
+      },
+    }));
+  });
 }
 
 /** An empty list allows everything. */
@@ -249,13 +257,13 @@ function matchingFlights(flights: DatedFlight[], filters: ReportFilters, equipme
 }
 
 export function buildReport(
-  { grouping, period, filters }: Pick<ReportDefinition, 'grouping' | 'period' | 'filters'>,
+  { grouping, period, filters, columns }: Pick<ReportDefinition, 'grouping' | 'period' | 'filters' | 'columns'>,
   source: ReportSource,
   today: Date,
 ): ReportResult {
   const range = periodRange(hasPeriod(grouping) ? period : { preset: 'all' }, today);
   if (grouping === 'maintenance') return { rows: maintenanceRows(range, filters.agencies, source), total: null, range };
-  if (grouping === 'maintenanceStatus') return { rows: maintenanceStatusRows(filters.agencies, source), total: null, range };
+  if (grouping === 'maintenanceStatus') return { rows: maintenanceStatusRows(filters.agencies, columns.includes('service'), source), total: null, range };
   const dated = source.flights
     .map((flight): DatedFlight => ({ flight, start: flightLocalTime(flight) }))
     .filter(({ start }) => inRange(start?.slice(0, 10) ?? null, range));

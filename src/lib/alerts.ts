@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import { currentState, equipmentKey, isClosed } from '@/lib/defects';
 import type { NamedEquipmentRow } from '@/lib/equipment';
 import { aircraftSummary, alertText, batteryFindings, batterySummary, type HealthBySerial } from '@/lib/equipmentHealth';
-import { daysSince, type MaintenanceLimits } from '@/lib/maintenance';
+import { daysSince } from '@/lib/maintenance';
 import { licenseState } from '@/lib/pilotCurrency';
 import { pilotLabel } from '@/lib/pilots';
 import type { Defect, EquipmentType, PilotListEntry } from '@/types';
@@ -50,19 +50,20 @@ export function defectAlerts(defects: Defect[], rows: NamedEquipmentRow[], { t, 
   });
 }
 
-/** Batteries maintained as a pair give one alert. */
-export function maintenanceAlerts(rows: NamedEquipmentRow[], limits: MaintenanceLimits, { t, locale }: AlertWording): Alert[] {
+/** One alert per service. Batteries maintained as a pair share theirs. */
+export function maintenanceAlerts(rows: NamedEquipmentRow[], { t, locale }: AlertWording): Alert[] {
   const alerts = new Map<string, Alert>();
-  for (const { type, state, progress, members, name } of rows) {
-    if (type === 'controller' || !progress || !state || state === 'ok') continue;
-    const key = `maintenance:${type}:${members.join('|')}`;
+  const due = rows.filter((row) => !row.retired)
+    .flatMap(({ type, members, name, maintenance }) => maintenance.map((status) => ({ type, members, name, ...status })));
+  for (const { type, members, name, service: { id, name: service, limits }, progress, state } of due) {
+    if (state === 'ok') continue;
+    const key = `maintenance:${type}:${members.join('|')}:${id}`;
     const partner = alerts.get(key);
     if (partner) {
       if (partner.name !== name) partner.name += ` + ${name}`;
       continue;
     }
-    const limit = limits[type];
-    const days = daysSince(progress.lastReset);
+    const days = daysSince(progress.countedFrom);
     const number = (value: number) => value.toLocaleString(locale, { maximumFractionDigits: 1 });
     alerts.set(key, {
       key, name,
@@ -70,10 +71,11 @@ export function maintenanceAlerts(rows: NamedEquipmentRow[], limits: Maintenance
       level: state === 'due' ? 'warning' : 'caution',
       equipment: type,
       text: [
+        ...(service ? [service] : []),
         t(`equipment.${state}`),
-        `${t('pilots.flights')}: ${number(progress.flights)}/${number(limit.flights)}`,
-        `${t('pilots.flightTime')}: ${number(progress.airtime)}/${number(limit.airtime)}\u00a0h`,
-        ...(days === null ? [] : [t('pilots.days', { n: `${number(days)}/${number(limit.days)}` })]),
+        ...(limits.flights === null ? [] : [`${t('pilots.flights')}: ${number(progress.flights)}/${number(limits.flights)}`]),
+        ...(limits.airtime === null ? [] : [`${t('pilots.flightTime')}: ${number(progress.airtime)}/${number(limits.airtime)}\u00a0h`]),
+        ...(limits.days === null || days === null ? [] : [t('pilots.days', { n: `${number(days)}/${number(limits.days)}` })]),
       ].join(' · '),
     });
   }

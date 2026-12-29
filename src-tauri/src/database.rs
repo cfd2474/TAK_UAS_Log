@@ -6,12 +6,12 @@
 //! - Optimized bulk inserts using Appender
 //! - Downsampled query retrieval for large datasets
 
-#[path = "flight_details_db.rs"]
-mod details_store;
 #[path = "crew_store.rs"]
 mod crew_store;
 #[path = "defect_store.rs"]
 mod defect_store;
+#[path = "flight_details_db.rs"]
+mod details_store;
 #[path = "equipment_store.rs"]
 mod equipment_store;
 #[path = "health_store.rs"]
@@ -38,8 +38,8 @@ use thiserror::Error;
 
 use crate::models::{
     BatteryHealthPoint, BatteryUsage, DroneUsage, Flight, FlightDateCount, FlightMessage,
-    FlightMetadata, FlightTag, MaintenanceLog, NewMaintenanceLog, OverviewStats, TelemetryPoint,
-    TelemetryRecord, TopDistanceFlight, TopFlight,
+    FlightMetadata, FlightTag, MaintenanceLog, NewMaintenanceLog, OverviewStats, ServiceRef,
+    TelemetryPoint, TelemetryRecord, TopDistanceFlight, TopFlight,
 };
 
 #[derive(Error, Debug)]
@@ -2830,6 +2830,15 @@ impl Database {
         if chrono::DateTime::from_timestamp_millis(input.reset_at).is_none() {
             return Err(DatabaseError::InvalidMaintenance("invalid reset time"));
         }
+        let service = input.service.map(|service| ServiceRef {
+            id: service.id.trim().to_owned(),
+            name: service.name.trim().to_owned(),
+        });
+        if service.as_ref().is_some_and(|ServiceRef { id, name }| {
+            id.is_empty() || id.len() > 64 || name.is_empty() || name.encode_utf16().count() > 100
+        }) {
+            return Err(DatabaseError::InvalidMaintenance("invalid service"));
+        }
         let comment = input
             .comment
             .as_deref()
@@ -2843,13 +2852,14 @@ impl Database {
             reset_at: input.reset_at,
             recorded_at: Utc::now().timestamp_millis(),
             comment: comment.map(str::to_owned),
+            service,
         };
         let serials_json = serde_json::to_string(&entry.serials)
             .map_err(|error| DatabaseError::Worker(error.to_string()))?;
         let conn = self.conn.lock().unwrap();
         conn.execute(
-            "INSERT INTO maintenance_logs (id, equipment_type, serials, maintenance_date, reset_at, recorded_at, comment)
-             VALUES (?::UUID, ?, ?::JSON::VARCHAR[], ?::DATE, ?, ?, ?)",
+            "INSERT INTO maintenance_logs (id, equipment_type, serials, maintenance_date, reset_at, recorded_at, comment, service_id, service_name)
+             VALUES (?::UUID, ?, ?::JSON::VARCHAR[], ?::DATE, ?, ?, ?, ?, ?)",
             params![
                 entry.id,
                 entry.equipment_type,
@@ -2858,6 +2868,8 @@ impl Database {
                 entry.reset_at,
                 entry.recorded_at,
                 entry.comment,
+                entry.service.as_ref().map(|service| &service.id),
+                entry.service.as_ref().map(|service| &service.name),
             ],
         )?;
         Ok(entry)
@@ -2867,7 +2879,7 @@ impl Database {
         let conn = self.conn.lock().unwrap();
         let mut stmt = conn.prepare(
             "SELECT id::VARCHAR, equipment_type, to_json(serials)::VARCHAR, maintenance_date::VARCHAR,
-                    reset_at, recorded_at, comment FROM maintenance_logs",
+                    reset_at, recorded_at, comment, service_id, service_name FROM maintenance_logs",
         )?;
         let entries = stmt
             .query_map([], |row| {
@@ -2887,6 +2899,10 @@ impl Database {
                     reset_at: row.get(4)?,
                     recorded_at: row.get(5)?,
                     comment: row.get(6)?,
+                    service: match (row.get(7)?, row.get(8)?) {
+                        (Some(id), Some(name)) => Some(ServiceRef { id, name }),
+                        _ => None,
+                    },
                 })
             })?
             .collect::<DuckResult<Vec<_>>>()?;
@@ -4089,6 +4105,7 @@ mod tests {
             maintenance_date: chrono::NaiveDate::from_ymd_opt(2025, 11, 5).unwrap(),
             reset_at: 1_762_387_199_999,
             comment,
+            service: None,
         };
         assert!(matches!(
             source.add_maintenance_log(new_entry(Some("a".repeat(201)))),

@@ -4,6 +4,14 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.25.0 — 2026-12-29
+
+- **Maintenance by service type:** give propellers, motors, firmware checks or any other service its own interval by flights, flight hours or days, separately for aircraft, batteries and payloads. Recording one service restarts only that one. See the [manual](../docs/manual.md#services-with-their-own-interval).
+- Existing limits and history stay as **General maintenance**.
+- Alerts, the maintenance history and both maintenance reports name the service.
+- Each item now shows whether maintenance is OK, due soon or due, with a bar for the days. The label before gave the days since the last maintenance as days overdue.
+- A new service counts from the first flight of each item, so it can be due right away. If it was done before, record it with its date.
+
 ## v4.24.0 — 2026-12-29
 
 - **FRAT score:** record the total of your own flight risk assessment on the flight page, with what was done to lower the risk and who approved the flight. The app adds when it was entered. See the [manual](../docs/manual.md#frat-score).

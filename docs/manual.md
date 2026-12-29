@@ -905,14 +905,14 @@ View per-minute charge usage over time:
 | Reason | Warning (red) | Caution (amber) |
 |--------|---------------|-----------------|
 | **Defect** | Open and marked **Do not fly** | Any other open defect |
-| **Maintenance** | Due | Due soon: 75% of a limit is reached |
+| **Maintenance** | A service or the general maintenance is due | Due soon: 75% of a limit is reached |
 | **Health** | A battery or aircraft with the status Warning | Status Caution |
 | **License** | Expired | Expires within 60 days |
 
 - Select a name to go to the Equipment or Pilots page, where you can take care of it.
 - Alerts cannot be dismissed. An alert disappears once its cause is resolved, such as when a defect is closed, maintenance is recorded or a new expiry date is entered.
 - Health is based on the latest 5 flights with health data, so its alert goes away after 5 flights without a finding, or when the item is marked as retired.
-- Retired equipment gives no alerts. Both batteries of a pair share one maintenance alert.
+- Retired equipment gives no alerts. Both batteries of a pair share their maintenance alerts.
 - Alerts are only shown in the app. No e-mail or other message is sent.
 
 ### Equipment page
@@ -989,7 +989,7 @@ A row belongs to a listed pilot when the agency and pilot ID match, or, when nei
 - **New report** starts from scratch. **Modify** on a ready-made report saves your version as a new report and leaves the original as it is.
 - Choose a name, the type of report, the period, the columns and their order, and optionally only some agencies, pilots or aircraft.
 - A new or edited report takes over the period and sort order that are on screen. Changing them later without saving does not change the report.
-- With a filter, pilots and equipment without matching flights are left out. Maintenance reports can only be filtered by the agency of the equipment.
+- With a filter, pilots and equipment without matching flights are left out. Maintenance reports can only be filtered by the agency of the equipment. **Maintenance status** has one row for each item and service; without the **Service** column, it has one row for each item, with its most urgent service.
 - Saved reports belong to the profile: everyone who uses it can see, change and delete them, and backups include them.
 
 ### Maintenance Tracking
@@ -1003,7 +1003,23 @@ Set up maintenance reminders for batteries, aircraft and payloads.
    - Flight count (e.g., "every 50 flights")
    - Flight time (e.g., "every 10 hours")
    - Days since the last maintenance
-3. Click **Apply**. The thresholds are saved for everyone who uses the profile
+3. Click **Apply Thresholds**. The thresholds are saved for everyone who uses the profile
+
+These thresholds are for **General maintenance**, which all equipment has.
+
+#### Services With Their Own Interval
+
+Propellers, motors or a firmware check rarely follow the same interval. Give each its own:
+
+1. Under batteries, aircraft or payloads, select **Add service**
+2. Enter a name and at least one limit: flights, flight hours or days. Leave the others empty. The service is due at whichever limit comes first
+3. Select **Save**. The service applies to all equipment of that type, for everyone who uses the profile
+
+- Each service counts on its own. Recording new propellers does not reset the general maintenance or any other service.
+- A service that was never recorded for an item counts from the item's first flight. If it was done before you added it, record it with its date.
+- General maintenance counts its days only after it was recorded once.
+- **Edit** changes the name, also in the history, and the limits. Deleting a service keeps its entries in the history.
+- The Equipment list shows the status of the most urgent service; point at it to see which one. The Alerts page lists every service that is due.
 
 #### Progress Indicators
 
@@ -1016,9 +1032,11 @@ Set up maintenance reminders for batteries, aircraft and payloads.
 
 #### Recording Maintenance
 
-1. Click **Perform Maintenance** when you have serviced equipment
-2. Select a date (defaults to today)
-3. Counters reset from that date
+1. Select the item and, if the type has services, choose the one that was done
+2. Add a comment if you like, and select a date (defaults to today)
+3. Click **Maintenance Done**. The counters of that service restart after that date
+
+**Maintenance history** lists all entries of the item with their service.
 
 ---
 

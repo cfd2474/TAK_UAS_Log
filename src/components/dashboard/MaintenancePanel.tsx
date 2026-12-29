@@ -2,10 +2,14 @@ import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DatePickerPopover } from '@/components/ui/DatePickerPopover';
 import type { EquipmentRow } from '@/lib/equipment';
-import { daysSince, type MaintenanceProgress, type MaintenanceThresholds } from '@/lib/maintenance';
+import {
+  daysSince, GENERAL_SERVICE, serviceName, usedShare, type MaintenanceThresholds, type ServiceStatus,
+} from '@/lib/maintenance';
 import { formatDateDisplay, formatDateNumeric, formatDateTime } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
 import type { MaintainedType } from '@/types';
+import { MaintenanceBadge } from './MaintenanceBadge';
+import { MaintenanceServices } from './MaintenanceServices';
 
 const MAINTENANCE_COMMENT_LIMIT = 200;
 const FIELDS = [
@@ -22,7 +26,7 @@ const surface = (isLight: boolean) => ({
   progressBg: isLight ? 'bg-gray-200' : 'bg-gray-700/50',
 });
 
-export type MaintainedRow = EquipmentRow & { type: MaintainedType; progress: MaintenanceProgress; name: string };
+export type MaintainedRow = EquipmentRow & { type: MaintainedType; name: string };
 
 interface MaintenancePanelProps {
   type: MaintainedType;
@@ -39,11 +43,13 @@ interface MaintenancePanelProps {
 export function MaintenancePanel({ type, title, icon, searchLabel, emptyText, rows, isLight }: MaintenancePanelProps) {
   const { t } = useTranslation();
   const thresholds = useFlightStore((state) => state.maintenanceThresholds[type]);
+  const allServices = useFlightStore((state) => state.maintenanceServices);
+  const services = allServices.filter((service) => service.type === type);
   const [search, setSearch] = useState('');
   const { textPrimary, textMuted, inputBg } = surface(isLight);
 
-  const used = ({ progress }: MaintainedRow) =>
-    Math.min(progress.flights / thresholds.flights, 1) + Math.min(progress.airtime / thresholds.airtime, 1);
+  const used = ({ maintenance }: MaintainedRow) =>
+    Math.max(...maintenance.map(({ progress, service }) => usedShare(progress, service.limits)));
   const shown = rows
     .filter((row) => row.name.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => used(b) - used(a));
@@ -54,7 +60,9 @@ export function MaintenancePanel({ type, title, icon, searchLabel, emptyText, ro
         {icon}
         <h4 className={`text-sm font-semibold ${textPrimary}`}>{title}</h4>
       </div>
+      {services.length > 0 && <h5 className={`mb-2 text-xs font-semibold ${textPrimary}`}>{t('services.general')}</h5>}
       <ThresholdForm type={type} thresholds={thresholds} isLight={isLight} />
+      <MaintenanceServices type={type} title={title} services={services} isLight={isLight} />
       <div className="relative mb-3">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`absolute left-2.5 top-1/2 -translate-y-1/2 ${textMuted}`}><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
         <input
@@ -69,7 +77,7 @@ export function MaintenancePanel({ type, title, icon, searchLabel, emptyText, ro
       {shown.length > 0 ? (
         <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
           {shown.map((row) => (
-            <MaintenanceItem key={row.key} type={type} name={row.name} serials={row.members} progress={row.progress} thresholds={thresholds} isLight={isLight} />
+            <MaintenanceItem key={row.key} type={type} name={row.name} serials={row.members} statuses={row.maintenance} isLight={isLight} />
           ))}
         </div>
       ) : (
@@ -159,24 +167,26 @@ interface MaintenanceItemProps {
   name: string;
   /** Maintained together. */
   serials: string[];
-  progress: MaintenanceProgress;
-  thresholds: MaintenanceThresholds;
+  /** General maintenance first. */
+  statuses: ServiceStatus[];
   isLight: boolean;
 }
 
 /** Use since the last maintenance; opens to record maintenance and see its history. */
-function MaintenanceItem({ type, name, serials, progress, thresholds, isLight }: MaintenanceItemProps) {
+function MaintenanceItem({ type, name, serials, statuses, isLight }: MaintenanceItemProps) {
   const { t } = useTranslation();
   const id = useId();
   const dateLocale = useFlightStore((state) => state.dateLocale);
   const appLanguage = useFlightStore((state) => state.appLanguage);
   const timeFormat = useFlightStore((state) => state.timeFormat);
+  const services = useFlightStore((state) => state.maintenanceServices);
   const maintenanceLogs = useFlightStore((state) => state.maintenanceLogs);
   const maintenanceLogsStatus = useFlightStore((state) => state.maintenanceLogsStatus);
   const addMaintenanceLog = useFlightStore((state) => state.addMaintenanceLog);
   const loadMaintenanceLogs = useFlightStore((state) => state.loadMaintenanceLogs);
   const [isExpanded, setIsExpanded] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [serviceId, setServiceId] = useState(GENERAL_SERVICE);
   const [comment, setComment] = useState('');
   /** Null means today. */
   const [pickedDate, setPickedDate] = useState<Date | null>(null);
@@ -184,18 +194,19 @@ function MaintenanceItem({ type, name, serials, progress, thresholds, isLight }:
   const [datePickerAnchor, setDatePickerAnchor] = useState<{ top: number; left: number } | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'error'>('idle');
 
-  const { textPrimary, textMuted, textError, inputBg, progressBg } = surface(isLight);
+  const { textPrimary, textMuted, textError, inputBg } = surface(isLight);
   const date = pickedDate ?? new Date();
   const today = new Date();
   today.setHours(23, 59, 59, 999);
   const isSaving = saveState === 'saving';
-  const flightPercent = Math.min((progress.flights / thresholds.flights) * 100, 100);
-  const airtimePercent = Math.min((progress.airtime / thresholds.airtime) * 100, 100);
+  // The chosen service may have been deleted since.
+  const { service, progress } = statuses.find((status) => status.service.id === serviceId) ?? statuses[0];
   const fmtDate = (value: Date) => formatDateDisplay(value, dateLocale, appLanguage);
   const history = isExpanded && isHistoryOpen
     ? maintenanceLogs.filter((log) => log.equipmentType === type && log.serials.some((serial) => serials.includes(serial)))
       .sort((a, b) => b.maintenanceDate.localeCompare(a.maintenanceDate) || b.recordedAt - a.recordedAt)
     : [];
+  const showsService = statuses.length > 1 || history.some((log) => log.service);
 
   const pickDate = (value: Date | undefined) => {
     if (value) setPickedDate(value);
@@ -212,6 +223,7 @@ function MaintenanceItem({ type, name, serials, progress, thresholds, isLight }:
         maintenanceDate: formatDateNumeric(date, 'YYYY-MM-DD'),
         resetAt: cutoff.getTime(),
         comment: comment.trim() || null,
+        service: service.id === GENERAL_SERVICE ? null : { id: service.id, name: service.name },
       });
       setPickedDate(null);
       setComment('');
@@ -250,43 +262,41 @@ function MaintenanceItem({ type, name, serials, progress, thresholds, isLight }:
             </svg>
           </div>
           <span className={`text-xs font-medium ${textPrimary} truncate`}>{name}</span>
-          <OverdueBadge lastReset={progress.lastReset} thresholds={thresholds} isLight={isLight} />
+          {statuses.length === 1 && <span className="text-[10px]"><MaintenanceBadge status={statuses[0]} /></span>}
         </div>
         {/* Progress bars (always visible) */}
-        <div className="grid grid-cols-2 gap-3 pl-[18px]">
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <span className={`text-[10px] ${textMuted}`}>{t('overview.flights')}</span>
-              <span className={`text-[10px] ${getProgressTextColor(flightPercent)}`}>
-                {progress.flights}/{thresholds.flights}
-              </span>
+        <div className="pl-[18px] space-y-2.5">
+          {statuses.map((status) => (
+            <div key={status.service.id}>
+              {statuses.length > 1 && (
+                <div className={`mb-1 flex items-center justify-between gap-2 text-[11px] ${textPrimary}`}>
+                  <span className="truncate">{status.service.name || t('services.general')}</span>
+                  <span className="text-[10px]"><MaintenanceBadge status={status} /></span>
+                </div>
+              )}
+              <ServiceProgress status={status} isLight={isLight} />
             </div>
-            <div className={`relative h-1.5 ${progressBg} rounded-full overflow-hidden`}>
-              <div
-                className="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
-                style={{ width: `${flightPercent}%`, backgroundColor: getProgressBarColor(flightPercent) }}
-              />
-            </div>
-          </div>
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <span className={`text-[10px] ${textMuted}`}>{t('overview.airtime')}</span>
-              <span className={`text-[10px] ${getProgressTextColor(airtimePercent)}`}>
-                {progress.airtime.toFixed(1)}/{thresholds.airtime}h
-              </span>
-            </div>
-            <div className={`relative h-1.5 ${progressBg} rounded-full overflow-hidden`}>
-              <div
-                className="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
-                style={{ width: `${airtimePercent}%`, backgroundColor: getProgressBarColor(airtimePercent) }}
-              />
-            </div>
-          </div>
+          ))}
         </div>
       </button>
 
       {isExpanded && (
         <div id={`${id}-actions`} className={`px-3 pb-3 pt-1 border-t ${isLight ? 'border-gray-200' : 'border-gray-600/30'}`}>
+          {statuses.length > 1 && (
+            <label className={`block mt-1 mb-1 text-xs ${textPrimary}`}>
+              {t('services.service')}
+              <select
+                value={service.id}
+                disabled={isSaving}
+                onChange={(e) => setServiceId(e.target.value)}
+                className={`mt-1 block w-full h-9 px-2 text-xs rounded-lg border focus:outline-none focus:ring-1 focus:ring-drone-primary disabled:opacity-60 ${inputBg} ${textPrimary}`}
+              >
+                {statuses.map(({ service: { id: value, name: label } }) => (
+                  <option key={value} value={value}>{label || t('services.general')}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-x-3 mb-2">
             <span className={`text-[10px] ${textMuted}`}>
               {t('overview.lastMaintenance', { date: progress.lastReset ? fmtDate(progress.lastReset) : t('overview.never') })}
@@ -392,6 +402,7 @@ function MaintenanceItem({ type, name, serials, progress, thresholds, isLight }:
                     <tr>
                       <th scope="col" className="w-[26%] pr-2 pb-1 font-medium wrap-anywhere">{t('overview.maintenanceDate')}</th>
                       <th scope="col" className="w-[30%] pr-2 pb-1 font-medium wrap-anywhere">{t('overview.maintenanceRecordedAt')}</th>
+                      {showsService && <th scope="col" className="pr-2 pb-1 font-medium wrap-anywhere">{t('services.service')}</th>}
                       <th scope="col" className="pb-1 font-medium wrap-anywhere">{t('overview.maintenanceComment')}</th>
                     </tr>
                   </thead>
@@ -406,6 +417,7 @@ function MaintenanceItem({ type, name, serials, progress, thresholds, isLight }:
                           <td className="py-2 pr-2 tabular-nums">
                             <time dateTime={recordedAt}>{formatDateTime(recordedAt, dateLocale, appLanguage, timeFormat !== '24h')}</time>
                           </td>
+                          {showsService && <td className="py-2 pr-2 wrap-anywhere">{serviceName(log.service, services) || t('services.general')}</td>}
                           <td className="py-2 whitespace-pre-wrap wrap-anywhere">{log.comment ?? '—'}</td>
                         </tr>
                       );
@@ -421,23 +433,36 @@ function MaintenanceItem({ type, name, serials, progress, thresholds, isLight }:
   );
 }
 
-/** Green while within the limit of days, amber when overdue, nothing when never maintained. */
-function OverdueBadge({ lastReset, thresholds, isLight }: { lastReset: Date | null; thresholds: MaintenanceThresholds; isLight: boolean }) {
+/** One bar for each limit of the service. */
+function ServiceProgress({ status: { service: { limits }, progress }, isLight }: { status: ServiceStatus; isLight: boolean }) {
   const { t } = useTranslation();
-  const days = daysSince(lastReset);
-  if (days === null) return null;
-  if (days > thresholds.days) {
-    return (
-      <span className={`ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${isLight ? 'bg-amber-100 text-amber-700' : 'bg-amber-500/20 text-amber-400'}`}>
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
-        {t('overview.maintenanceOverdue', { days })}
-      </span>
-    );
-  }
+  const { textMuted, progressBg } = surface(isLight);
+  const days = daysSince(progress.countedFrom);
+  const bars = [
+    { label: t('overview.flights'), used: progress.flights, limit: limits.flights, text: String(progress.flights), unit: '' },
+    { label: t('overview.airtime'), used: progress.airtime, limit: limits.airtime, text: progress.airtime.toFixed(1), unit: 'h' },
+    { label: t('services.days'), used: days ?? 0, limit: limits.days, text: days === null ? '–' : String(days), unit: '' },
+  ];
   return (
-    <span className={`ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${isLight ? 'bg-green-100 text-green-700' : 'bg-green-500/20 text-green-400'}`}>
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0"><polyline points="20 6 9 17 4 12" /></svg>
-      {t('overview.maintenanceOk')}
-    </span>
+    <div className="grid grid-cols-3 items-end gap-3">
+      {bars.map(({ label, used, limit, text, unit }) => {
+        if (limit === null) return null;
+        const percent = Math.min((used / limit) * 100, 100);
+        return (
+          <div key={label} className="min-w-0">
+            <div className="flex flex-wrap justify-between gap-x-1 mb-1 text-[10px]">
+              <span className={textMuted}>{label}</span>
+              <span className={getProgressTextColor(percent)}>{text}/{limit}{unit}</span>
+            </div>
+            <div className={`relative h-1.5 ${progressBg} rounded-full overflow-hidden`}>
+              <div
+                className="absolute inset-y-0 left-0 rounded-full transition-all duration-300"
+                style={{ width: `${percent}%`, backgroundColor: getProgressBarColor(percent) }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

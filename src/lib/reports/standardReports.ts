@@ -46,11 +46,11 @@ const REPORTS: Omit<StandardReport, 'filters'>[] = [
   },
   {
     id: 'maintenance', title: 'reports.maintenanceDone', grouping: 'maintenance', period: LAST_12_MONTHS,
-    columns: ['date', 'type', 'name', 'serial', 'agency', 'comment'], sort: { key: 'date', descending: true },
+    columns: ['date', 'type', 'name', 'serial', 'agency', 'service', 'comment'], sort: { key: 'date', descending: true },
   },
   {
     id: 'maintenanceStatus', title: 'reports.maintenanceStatus', grouping: 'maintenanceStatus', period: { preset: 'all' },
-    columns: ['type', 'name', 'serial', 'agency', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],
+    columns: ['type', 'name', 'serial', 'agency', 'service', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],
     sort: { key: 'status', descending: true },
   },
 ];

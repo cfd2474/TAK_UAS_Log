@@ -6,6 +6,14 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+/// A kind of maintenance with its own interval. The intervals are in the
+/// profile's `maintenance_services` setting; only the web app uses them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ServiceRef {
+    pub id: String,
+    pub name: String,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewMaintenanceLog {
@@ -14,6 +22,8 @@ pub struct NewMaintenanceLog {
     pub maintenance_date: chrono::NaiveDate,
     pub reset_at: i64,
     pub comment: Option<String>,
+    /// `None` for general maintenance.
+    pub service: Option<ServiceRef>,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -26,6 +36,7 @@ pub struct MaintenanceLog {
     pub reset_at: i64,
     pub recorded_at: i64,
     pub comment: Option<String>,
+    pub service: Option<ServiceRef>,
 }
 
 /// Flight metadata stored in the flights table

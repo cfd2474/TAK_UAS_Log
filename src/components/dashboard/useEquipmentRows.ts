@@ -30,6 +30,7 @@ export function useEquipmentRows(flights: Flight[]) {
   const hideSerialNumbers = useFlightStore((state) => state.hideSerialNumbers);
   const getDisplaySerial = useFlightStore((state) => state.getDisplaySerial);
   const thresholds = useFlightStore((state) => state.maintenanceThresholds);
+  const services = useFlightStore((state) => state.maintenanceServices);
   const legacyResets = useFlightStore((state) => state.legacyMaintenanceResets);
   const logs = useFlightStore((state) => state.maintenanceLogs);
   const pairs = useBatteryPairIndex();
@@ -49,10 +50,10 @@ export function useEquipmentRows(flights: Flight[]) {
       payload: (row) => row.model || componentLabel(row.item?.component) || serialOf(row),
       controller: (row) => row.model || serialOf(row),
     };
-    return equipmentRows(items ?? [], flights, resets, thresholds, pairs)
+    return equipmentRows(items ?? [], flights, resets, thresholds, services, pairs)
       .map((row) => ({ ...row, name: row.item?.name || fallback[row.type](row) || '—' }));
   // getDisplaySerial reads hideSerialNumbers.
-  }, [items, flights, resets, thresholds, pairs, getDisplaySerial, hideSerialNumbers, componentLabel]);
+  }, [items, flights, resets, thresholds, services, pairs, getDisplaySerial, hideSerialNumbers, componentLabel]);
 
   return { rows, items, failed, reload, pairs, componentLabel };
 }

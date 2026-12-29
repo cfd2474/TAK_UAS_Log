@@ -18,7 +18,6 @@ export function useAlerts(flights: Flight[]) {
   const appLanguage = useFlightStore((state) => state.appLanguage);
   const hideSerialNumbers = useFlightStore((state) => state.hideSerialNumbers);
   const displaySerial = useFlightStore((state) => state.getDisplaySerial);
-  const limits = useFlightStore((state) => state.maintenanceThresholds);
   const logsStatus = useFlightStore((state) => state.maintenanceLogsStatus);
   const reloadLogs = useFlightStore((state) => state.loadMaintenanceLogs);
 
@@ -49,12 +48,12 @@ export function useAlerts(flights: Flight[]) {
     return [
       ...defectAlerts(defects ?? [], rows, wording),
       // Without its history, all maintenance would look due.
-      ...(logsStatus === 'ready' ? maintenanceAlerts(rows, limits, wording) : []),
+      ...(logsStatus === 'ready' ? maintenanceAlerts(rows, wording) : []),
       ...(health ? healthAlerts(rows, health, wording) : []),
       ...licenseAlerts(pilots ?? [], new Date(), wording),
     ];
   // displaySerial reads hideSerialNumbers.
-  }, [loaded, defects, rows, logsStatus, limits, health, pilots, t, locale, displaySerial, hideSerialNumbers, dateLocale, appLanguage]);
+  }, [loaded, defects, rows, logsStatus, health, pilots, t, locale, displaySerial, hideSerialNumbers, dateLocale, appLanguage]);
 
   return {
     /** Null until everything has loaded. */

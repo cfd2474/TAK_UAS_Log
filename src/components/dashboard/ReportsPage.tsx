@@ -5,6 +5,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { sortRows, SortableTable, type TableColumn } from '@/components/ui/SortableTable';
 import { downloadFile, listPilots } from '@/lib/api';
 import { missionLabel } from '@/lib/mission';
+import { serviceName } from '@/lib/maintenance';
 import { RISK_LEVEL_LABEL } from '@/lib/risk';
 import { agencyKey, NO_PILOT, pilotLabel, type FilterOption } from '@/lib/pilots';
 import type { NamedEquipmentRow } from '@/lib/equipment';
@@ -89,6 +90,7 @@ export function ReportsPage({ flights, unitPrefs }: { flights: Flight[]; unitPre
   const hideSerialNumbers = useFlightStore((state) => state.hideSerialNumbers);
   const getDisplaySerial = useFlightStore((state) => state.getDisplaySerial);
   const maintenance = useFlightStore((state) => state.maintenanceLogs);
+  const services = useFlightStore((state) => state.maintenanceServices);
   const maintenanceStatus = useFlightStore((state) => state.maintenanceLogsStatus);
   const { rows: equipment, items, failed: equipmentFailed, componentLabel } = useEquipmentRows(flights);
   const { pilots, failed: pilotsFailed } = usePilots(flights);
@@ -110,16 +112,17 @@ export function ReportsPage({ flights, unitPrefs }: { flights: Flight[]; unitPre
   const titleOf = useCallback((item: StandardReport | CustomReport) => ('name' in item ? item.name : t(item.title)), [t]);
   const title = titleOf(report);
 
-  const result = useMemo(() => buildReport({ grouping: report.grouping, filters: report.filters, period }, {
+  const result = useMemo(() => buildReport({ grouping: report.grouping, filters: report.filters, columns: report.columns, period }, {
     flights, pilots, equipment, maintenance, displaySerial: getDisplaySerial,
     text: {
       noPilot: t('pilots.noPilot'), noAgency: t('pilots.noAgency'), noDate: t('reports.noDate'),
       mission: (mission) => missionLabel(mission, t), riskLevel: (level) => t(RISK_LEVEL_LABEL[level]),
+      service: (service) => serviceName(service, services) || t('services.general'),
       type: (type, component) => componentLabel(component) || t(TYPE_NAME[type]),
     },
   }, new Date()),
   // getDisplaySerial reads hideSerialNumbers.
-  [report, period, flights, pilots, equipment, maintenance, getDisplaySerial, hideSerialNumbers, componentLabel, t]);
+  [report, period, flights, pilots, equipment, maintenance, services, getDisplaySerial, hideSerialNumbers, componentLabel, t]);
   const format = useMemo(
     () => reportFormat({ t, locale, dateLocale, language, hour12, units: unitPrefs }),
     [t, locale, dateLocale, language, hour12, unitPrefs],
