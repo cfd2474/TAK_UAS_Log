@@ -67,7 +67,8 @@ interface FlightState {
   importLogBatch: (files: File[]) => Promise<{ processed: number; skipped: number; lastFlightId: number | null }>;
   deleteFlight: (flightId: number) => Promise<void>;
   updateFlightName: (flightId: number, displayName: string) => Promise<void>;
-  updateFlightNotes: (flightId: number, notes: string | null) => Promise<void>;
+  /** Resolves to whether the notes were saved; a failure is shown as the app's error. */
+  updateFlightNotes: (flightId: number, notes: string | null) => Promise<boolean>;
   updateFlightColor: (flightId: number, color: string) => Promise<void>;
   /** Rejects on failure, so the picker can show the reason. */
   assignPilot: (flightIds: number[], pilot: Pilot | null) => Promise<void>;
@@ -674,8 +675,10 @@ export const useFlightStore = create<FlightState>((set, get) => ({
           _flightDataCache: cache,
         });
       }
+      return true;
     } catch (err) {
       set({ error: `Failed to update flight notes: ${err}` });
+      return false;
     }
   },
 

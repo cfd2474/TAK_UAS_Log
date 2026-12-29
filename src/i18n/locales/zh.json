@@ -182,6 +182,7 @@
     "csvHeaderNotes": "备注"
   },
   "flightStats": {
+    "notesNotSaved": "尚未保存",
     "duration": "飞行时长",
     "distance": "距离",
     "maxHeight": "最大高度",
@@ -373,7 +374,7 @@
     "latRange": "必须在 -90 到 90 之间",
     "lonRange": "必须在 -180 到 180 之间",
     "hint24h": "24小时制（本地时间）",
-    "charCount": "{{n}}/500",
+    "charCount": "{{n}}/{{max}}",
     "cancel": "取消",
     "createFlight": "创建飞行",
     "successToast": "飞行记录创建成功！",

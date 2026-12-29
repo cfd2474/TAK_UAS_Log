@@ -182,6 +182,7 @@
     "csvHeaderNotes": "メモ"
   },
   "flightStats": {
+    "notesNotSaved": "未保存",
     "duration": "飛行時間",
     "distance": "距離",
     "maxHeight": "最大高度",
@@ -373,7 +374,7 @@
     "latRange": "-90 から 90 の範囲",
     "lonRange": "-180 から 180 の範囲",
     "hint24h": "24時間表記（ローカルタイム）",
-    "charCount": "{{n}}/500",
+    "charCount": "{{n}}/{{max}}",
     "cancel": "キャンセル",
     "createFlight": "フライトを作成",
     "successToast": "フライトエントリーが正常に作成されました！",

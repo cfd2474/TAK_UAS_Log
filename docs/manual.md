@@ -333,6 +333,14 @@ The flight list displays all imported flights with the following information:
 > [!WARNING]
 > Deleted flights cannot be recovered unless you have a database backup. However, custom flight names, notes, colors, and manual tags are preserved and will be automatically restored if the same log file is re-imported.
 
+### Flight Notes
+
+Type notes about a flight in the **Notes** field at the top of its page, up to 2,000 characters, and select **Save** (or press Ctrl+Enter). **Cancel** returns to the saved text.
+
+- Until you save, the page shows **Not saved yet**. The text stays there while you look at other flights, but is lost when you reload or close the page.
+- Everyone who uses the profile sees the notes. They are included in the CSV, JSON and HTML exports and can be shown in reports.
+- To write notes without opening the flight, right-click it in the list and select **Add notes**.
+
 ### Context Menu Actions
 
 Right-click on any flight in the list to access additional actions:
@@ -340,6 +348,7 @@ Right-click on any flight in the list to access additional actions:
 | Action | Description |
 |--------|-------------|
 | **Rename** | Edit the flight name |
+| **Add notes** / **Edit notes** | Write or change the [notes](#flight-notes) of this flight |
 | **Delete** | Remove the flight from the database |
 | **Regenerate Smart Tags** | Re-apply automatic tags to this flight |
 | **Generate FlyCard** | Create a shareable image with flight stats (disabled in Overview mode) |

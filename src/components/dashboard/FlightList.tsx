@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { addToBlacklist } from './FlightImporter';
 import { FlyCardGenerator } from './FlyCardGenerator';
 import { HtmlReportModal } from './HtmlReportModal';
+import { MAX_FLIGHT_NOTES_CHARS } from '@/lib/flightNotes';
 import { PilotPicker } from './PilotPicker';
 import ColorPickerModal from './ColorPickerModal';
 import { DatePickerPopover } from '@/components/ui/DatePickerPopover';
@@ -2477,7 +2478,7 @@ export function FlightList({
   const handleSaveNotes = async () => {
     if (notesModalFlightId === null) return;
     const trimmed = notesInput.trim();
-    await updateFlightNotes(notesModalFlightId, trimmed.length > 0 ? trimmed : null);
+    if (!await updateFlightNotes(notesModalFlightId, trimmed.length > 0 ? trimmed : null)) return;
     setNotesModalFlightId(null);
     setNotesInput('');
   };
@@ -4609,13 +4610,14 @@ export function FlightList({
             </h3>
             <textarea
               value={notesInput}
-              onChange={(e) => setNotesInput(e.target.value.slice(0, 500))}
+              onChange={(e) => setNotesInput(e.target.value)}
+              maxLength={MAX_FLIGHT_NOTES_CHARS}
               placeholder={t('flightList.addNotePlaceholder')}
               className={`w-full h-32 px-3 py-2 rounded-lg bg-drone-surface border border-gray-700 text-sm placeholder-gray-500 resize-none focus:outline-none focus:border-drone-primary ${isLight ? 'text-gray-800' : 'text-gray-200'}`}
               autoFocus
             />
             <div className="flex items-center justify-between mt-2">
-              <span className="text-xs text-gray-500">{notesInput.length}/500</span>
+              <span className="text-xs text-gray-500">{t('manual.charCount', { n: notesInput.length, max: MAX_FLIGHT_NOTES_CHARS })}</span>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {

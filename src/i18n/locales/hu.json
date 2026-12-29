@@ -178,6 +178,7 @@
     "csvHeaderNotes": "Megjegyzések"
   },
   "flightStats": {
+    "notesNotSaved": "Még nincs mentve",
     "duration": "Időtartam",
     "distance": "Távolság",
     "maxHeight": "Max Magasság",
@@ -376,7 +377,7 @@
     "latRange": "-90 és 90 között kell lennie",
     "lonRange": "-180 és 180 között kell lennie",
     "hint24h": "24 órás formátum (helyi idő)",
-    "charCount": "{{n}}/500",
+    "charCount": "{{n}}/{{max}}",
     "cancel": "Mégse",
     "createFlight": "Repülés Létrehozása",
     "successToast": "Repülés bejegyzés sikeresen létrehozva!",

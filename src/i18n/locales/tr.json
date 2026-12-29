@@ -178,6 +178,7 @@
     "csvHeaderNotes": "Notlar"
   },
   "flightStats": {
+    "notesNotSaved": "Henüz kaydedilmedi",
     "duration": "Süre",
     "distance": "Mesafe",
     "maxHeight": "Maksimum Yükseklik",
@@ -376,7 +377,7 @@
     "latRange": "-90 ile 90 arasında olmalı",
     "lonRange": "-180 ile 180 arasında olmalıdır",
     "hint24h": "24 saat formatı (yerel saat)",
-    "charCount": "{{n}}/500",
+    "charCount": "{{n}}/{{max}}",
     "cancel": "İptal",
     "createFlight": "Uçuş Oluştur",
     "successToast": "Uçuş kaydı başarıyla oluşturuldu!",

@@ -5,6 +5,7 @@
 
 import { PilotPicker } from './PilotPicker';
 import { pilotLabel } from '@/lib/pilots';
+import { MAX_FLIGHT_NOTES_CHARS } from '@/lib/flightNotes';
 import type { Pilot } from '@/types';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -566,10 +567,10 @@ export function ManualEntryModal({ isOpen, onClose }: ManualEntryModalProps) {
                 onChange={(e) => handleFieldChange('notes', e.target.value)}
                 placeholder={t('manual.placeholderNotes')}
                 rows={2}
-                maxLength={500}
+                maxLength={MAX_FLIGHT_NOTES_CHARS}
                 className="w-full px-3 py-2 bg-drone-dark border border-gray-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-drone-primary resize-none"
               />
-              <p className="mt-1 text-xs text-gray-500">{t('manual.charCount', { n: formData.notes.length })}</p>
+              <p className="mt-1 text-xs text-gray-500">{t('manual.charCount', { n: formData.notes.length, max: MAX_FLIGHT_NOTES_CHARS })}</p>
             </div>
           </div>
         </div>

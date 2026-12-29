@@ -182,6 +182,7 @@
     "csvHeaderNotes": "Notities"
   },
   "flightStats": {
+    "notesNotSaved": "Nog niet opgeslagen",
     "duration": "Duur",
     "distance": "Afstand",
     "maxHeight": "Maximale Hoogte",
@@ -373,7 +374,7 @@
     "latRange": "Moet -90 tot 90 zijn",
     "lonRange": "Moet -180 tot 180 zijn",
     "hint24h": "24u formaat (lokale tijd)",
-    "charCount": "{{n}}/500",
+    "charCount": "{{n}}/{{max}}",
     "cancel": "Annuleren",
     "createFlight": "Vlucht Aanmaken",
     "successToast": "Vluchtinvoer succesvol aangemaakt!",

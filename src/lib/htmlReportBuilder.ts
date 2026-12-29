@@ -455,7 +455,7 @@ function buildFlightColumns(
     generalItems.push({ label: tr('report.takeoffLocation', 'Takeoff Location'), value: lat != null && lon != null ? `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}` : '—' });
   }
   if (fc.flightPilot && fd.flight.pilot) generalItems.push({ label: tr('report.flightPilot', 'Pilot'), value: esc(pilotLabel(fd.flight.pilot)) });
-  if (fc.notes && fd.flight.notes) generalItems.push({ label: tr('report.notes', 'Notes'), value: esc(fd.flight.notes) });
+  if (fc.notes && fd.flight.notes) generalItems.push({ label: tr('report.notes', 'Notes'), value: esc(fd.flight.notes).replace(/\r?\n/g, '<br>') });
   if (generalItems.length > 0) columns.push({ isStacked: false, groups: [{ group: tr('report.generalInfo', 'General Info'), items: generalItems }] });
 
   // 2. Equipment Column

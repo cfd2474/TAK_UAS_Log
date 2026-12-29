@@ -182,6 +182,7 @@
     "csvHeaderNotes": "Notatki"
   },
   "flightStats": {
+    "notesNotSaved": "Jeszcze nie zapisano",
     "duration": "Czas trwania",
     "distance": "Odległość",
     "maxHeight": "Maks. Wysokość",
@@ -371,7 +372,7 @@
     "latRange": "Musi być od -90 do 90",
     "lonRange": "Musi być od -180 do 180",
     "hint24h": "Format 24h (czas lokalny)",
-    "charCount": "{{n}}/500",
+    "charCount": "{{n}}/{{max}}",
     "cancel": "Anuluj",
     "createFlight": "Utwórz Lot",
     "successToast": "Wpis lotu utworzony pomyślnie!",

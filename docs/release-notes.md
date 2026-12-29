@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.17.0 — 2026-12-28
+
+- **Notes on every flight page:** type notes about a flight in the new field near the top of its page. Notes you already wrote from the flight list appear there too. See the [manual](../docs/manual.md#flight-notes).
+- Flight notes can have up to 2,000 characters instead of 500, and the HTML report keeps their line breaks.
+
 ## v4.16.0 — 2026-12-28
 
 - **Pilots page:** a new button at the top opens the list of pilots with their flights, flight time and distance. Add, edit and delete pilots there; it replaces the **Manage pilots** window. See the [manual](../docs/manual.md#pilots-page).

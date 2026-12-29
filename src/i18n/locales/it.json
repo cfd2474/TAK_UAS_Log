@@ -182,6 +182,7 @@
     "csvHeaderNotes": "Note"
   },
   "flightStats": {
+    "notesNotSaved": "Non ancora salvato",
     "duration": "Durata",
     "distance": "Distanza",
     "maxHeight": "Altezza Massima",
@@ -373,7 +374,7 @@
     "latRange": "Deve essere tra -90 e 90",
     "lonRange": "Deve essere tra -180 e 180",
     "hint24h": "Formato 24h (ora locale)",
-    "charCount": "{{n}}/500",
+    "charCount": "{{n}}/{{max}}",
     "cancel": "Annulla",
     "createFlight": "Crea Volo",
     "successToast": "Voce di volo creata con successo!",

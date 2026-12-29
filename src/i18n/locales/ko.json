@@ -182,6 +182,7 @@
     "csvHeaderNotes": "메모"
   },
   "flightStats": {
+    "notesNotSaved": "아직 저장되지 않음",
     "duration": "비행 시간",
     "distance": "거리",
     "maxHeight": "최대 높이",
@@ -373,7 +374,7 @@
     "latRange": "-90에서 90 사이여야 합니다",
     "lonRange": "-180에서 180 사이여야 합니다",
     "hint24h": "24시간 형식 (현지 시간)",
-    "charCount": "{{n}}/500",
+    "charCount": "{{n}}/{{max}}",
     "cancel": "취소",
     "createFlight": "비행 생성",
     "successToast": "비행 항목이 성공적으로 생성되었습니다!",
