@@ -778,7 +778,9 @@ The flight path is displayed as a 3D ribbon following the GPS track:
 
 #### During Replay
 
-The 3D aircraft model follows the flight path at the correct altitude.
+The 3D aircraft model follows the flight path at the correct altitude. Its arrow shows where the aircraft points.
+
+The white cone shows where the camera points, which can differ from the aircraft. It gets shorter the further the camera is tilted. It is not the exact field of view. The cone is missing if the log has no gimbal heading. With several gimbals, the log has the heading of only one.
 
 **Telemetry Overlay** shows real-time data:
 
@@ -787,6 +789,7 @@ The 3D aircraft model follows the flight path at the correct altitude.
 - Battery level
 - Distance from home
 - Attitude (pitch/roll/yaw)
+- Camera heading and tilt (0° is level, -90° straight down), and how far the camera is turned left or right of the aircraft
 
 **RC Joystick Overlay** visualizes controller inputs:
 

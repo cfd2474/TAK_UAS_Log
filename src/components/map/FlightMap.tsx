@@ -12,6 +12,7 @@ import { MapLibreOverlay } from '@deck.gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { fmtNum, formatAltitude, formatSpeed, formatDistance } from '@/lib/utils';
 import { getFlightData } from '@/lib/api';
+import { hasReadings, headingDifference, interpolateHeading } from '@/lib/heading';
 import { latestSampleAt, windDirectionText } from '@/lib/flightDetailSamples';
 import { flightDetailUnit } from '@/lib/flightDetailUnits';
 import { fitCamera, type FitPoint } from '@/lib/cameraFit';
@@ -25,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { flightEventText } from '@/lib/flightEventText';
 import { type MapType, MAP_TYPE_OPTIONS, getMapStyle } from '@/lib/mapStyles';
 import { aircraftPositionAt, aircraftTrail, closestPosition, type AircraftPosition } from '@/lib/nearbyAircraft';
+import { cameraViewLayers } from './cameraViewLayer';
 import { nearbyAircraftLayers } from './nearbyAircraftLayers';
 import { useNearbyAircraft } from './useNearbyAircraft';
 
@@ -762,33 +764,35 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     }
   }, [mapSyncEnabled, setMapReplayProgress]);
 
+  const hasCameraHeading = useMemo(() => hasReadings(telemetry?.gimbalYaw), [telemetry?.gimbalYaw]);
+  const hasCameraTilt = useMemo(() => hasReadings(telemetry?.gimbalPitch), [telemetry?.gimbalPitch]);
+
+  // Direction of the aircraft and its camera at the current replay position
+  const replayAttitude = useMemo(() => {
+    const reading = (values: (number | null)[] | undefined, between: typeof interpolateHeading) => {
+      if (!values?.length) return null;
+      const idx = replayProgress * (values.length - 1);
+      const lo = Math.floor(idx);
+      return between(values[lo] ?? null, values[Math.min(lo + 1, values.length - 1)] ?? null, idx - lo);
+    };
+    const yaw = reading(telemetry?.yaw, interpolateHeading);
+    const cameraHeading = hasCameraHeading ? reading(telemetry?.gimbalYaw, interpolateHeading) : null;
+    const cameraTilt = hasCameraTilt
+      ? reading(telemetry?.gimbalPitch, (from, to, fraction) =>
+        from === null || to === null ? from ?? to : from + (to - from) * fraction)
+      : null;
+    return {
+      yaw,
+      cameraHeading,
+      cameraTilt,
+      cameraOffset: yaw !== null && cameraHeading !== null ? headingDifference(yaw, cameraHeading) : null,
+    };
+  }, [telemetry?.yaw, telemetry?.gimbalYaw, telemetry?.gimbalPitch, hasCameraHeading, hasCameraTilt, replayProgress]);
+
   // Build DeckGL replay marker layers (3D-aware)
   const replayDeckLayers = useMemo(() => {
     if (!showAircraft || !replayMarkerPos || (!isPlaying && replayProgress === 0)) return [];
     const pos: [number, number, number] = [replayMarkerPos.lng, replayMarkerPos.lat, replayMarkerPos.alt];
-
-    // Interpolate yaw at current replay position
-    let yaw = 0;
-    if (telemetry?.yaw && telemetry.yaw.length > 0) {
-      const n = telemetry.yaw.length;
-      const idx = replayProgress * (n - 1);
-      const lo = Math.floor(idx);
-      const hi = Math.min(lo + 1, n - 1);
-      const frac = idx - lo;
-      const yawLo = telemetry.yaw[lo];
-      const yawHi = telemetry.yaw[hi];
-      if (yawLo !== null && yawHi !== null) {
-        // Handle angle wrap-around (e.g., 350° to 10°)
-        let diff = yawHi - yawLo;
-        if (diff > 180) diff -= 360;
-        if (diff < -180) diff += 360;
-        yaw = yawLo + diff * frac;
-      } else if (yawLo !== null) {
-        yaw = yawLo;
-      } else if (yawHi !== null) {
-        yaw = yawHi;
-      }
-    }
 
     return [
       // Outer glow ring (kept for visual effect)
@@ -804,10 +808,13 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
         billboard: true,
         parameters: { depthTest: false },
       }),
+      ...(replayAttitude.cameraHeading !== null
+        ? cameraViewLayers({ position: pos, heading: replayAttitude.cameraHeading, tilt: replayAttitude.cameraTilt })
+        : []),
       // Arrow icon showing heading direction (fixed pixel size)
       ...(arrowAtlasCanvas ? [new IconLayer({
         id: 'replay-marker-arrow',
-        data: [{ position: pos, angle: yaw }],
+        data: [{ position: pos, angle: replayAttitude.yaw ?? 0 }],
         getPosition: (d: { position: [number, number, number] }) => d.position,
         iconAtlas: arrowAtlasCanvas as any,
         iconMapping: ARROW_ICON_MAPPING,
@@ -819,7 +826,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
         parameters: { depthTest: false },
       })] : []),
     ];
-  }, [showAircraft, replayMarkerPos, isPlaying, replayProgress, telemetry?.yaw]);
+  }, [showAircraft, replayMarkerPos, isPlaying, replayProgress, replayAttitude]);
 
   // Whether the replay is actively showing (playing or scrubbed away from 0)
   const replayActive = showAircraft && (isPlaying || replayProgress > 0);
@@ -862,7 +869,6 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
     const vpsHeight = lerp(telemetry.vpsHeight);
     const pitch = lerp(telemetry.pitch);
     const roll = lerp(telemetry.roll);
-    const yaw = lerp(telemetry.yaw);
     const rcSignalRaw = telemetry.rcSignal?.[lo] ?? null;
     const rcSignal = rcSignalRaw === 0 ? null : rcSignalRaw;
     const batteryVoltage = lerp(telemetry.batteryVoltage);
@@ -888,11 +894,17 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
 
     return {
       height, aboveGround, speed, battery, satellites, windSpeed, windDirection: wind?.windDirection, altitude, vpsHeight,
-      pitch, roll, yaw, rcSignal, batteryVoltage, batteryTemp,
+      pitch, roll, rcSignal, batteryVoltage, batteryTemp,
       rcAileron, rcElevator, rcThrottle, rcRudder,
       distHome, timeSecs, lat, lng,
     };
   }, [telemetry, track, replayProgress, homeLat, homeLon, durationSecs, environmentSamples]);
+
+  const cameraOffsetText = (offset: number) => {
+    const degrees = Math.round(Math.abs(offset));
+    if (degrees === 0 || degrees === 180) return `${degrees}°`;
+    return t(offset > 0 ? 'map.degreesRight' : 'map.degreesLeft', { degrees });
+  };
 
   const windUnit = flightDetailUnit('windSpeed', unitPrefs);
   const windDirection = windDirectionText(replayTelemetry?.windDirection, t);
@@ -2249,7 +2261,7 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
             )}
 
             {/* Attitude */}
-            {(replayTelemetry.pitch != null || replayTelemetry.roll != null || replayTelemetry.yaw != null) && (
+            {(replayTelemetry.pitch != null || replayTelemetry.roll != null || replayAttitude.yaw !== null) && (
               <div className="mt-2 pt-2 border-t border-gray-700/50 space-y-1">
                 {replayTelemetry.pitch != null && (
                   <ReplayStatRow label={t('map.pitch')} value={`${replayTelemetry.pitch!.toFixed(1)}°`} />
@@ -2257,8 +2269,23 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
                 {replayTelemetry.roll != null && (
                   <ReplayStatRow label={t('map.roll')} value={`${replayTelemetry.roll!.toFixed(1)}°`} />
                 )}
-                {replayTelemetry.yaw != null && (
-                  <ReplayStatRow label={t('map.yaw')} value={`${replayTelemetry.yaw!.toFixed(1)}°`} />
+                {replayAttitude.yaw !== null && (
+                  <ReplayStatRow label={t('map.yaw')} value={`${replayAttitude.yaw.toFixed(1)}°`} />
+                )}
+              </div>
+            )}
+
+            {/* Camera */}
+            {(replayAttitude.cameraHeading !== null || replayAttitude.cameraTilt !== null) && (
+              <div className="mt-2 pt-2 border-t border-gray-700/50 space-y-1">
+                {replayAttitude.cameraHeading !== null && (
+                  <ReplayStatRow label={t('map.cameraHeading')} value={`${replayAttitude.cameraHeading.toFixed(1)}°`} />
+                )}
+                {replayAttitude.cameraTilt !== null && (
+                  <ReplayStatRow label={t('map.cameraTilt')} value={`${replayAttitude.cameraTilt.toFixed(1)}°`} />
+                )}
+                {replayAttitude.cameraOffset !== null && (
+                  <ReplayStatRow label={t('map.cameraOffset')} value={cameraOffsetText(replayAttitude.cameraOffset)} />
                 )}
               </div>
             )}

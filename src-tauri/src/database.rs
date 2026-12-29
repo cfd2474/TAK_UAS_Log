@@ -1801,7 +1801,7 @@ impl Database {
         let duration_ms = max_ts - min_ts;
         let bucket_size_ms = (duration_ms / target_points as i64).max(1000); // At least 1 second
 
-        let mut stmt = conn.prepare(
+        let mut stmt = conn.prepare(&format!(
             r#"
             WITH bucketed AS (
                 SELECT 
@@ -1821,10 +1821,10 @@ impl Database {
                     FIRST(cell_voltages ORDER BY timestamp_ms) AS cell_voltages,
                     AVG(pitch) AS pitch,
                     AVG(roll) AS roll,
-                    AVG(yaw) AS yaw,
+                    {yaw} AS yaw,
                     AVG(gimbal_pitch) AS gimbal_pitch,
                     AVG(gimbal_roll) AS gimbal_roll,
-                    AVG(gimbal_yaw) AS gimbal_yaw,
+                    {gimbal_yaw} AS gimbal_yaw,
                     ROUND(AVG(satellites))::INTEGER AS satellites,
                     FIRST(flight_mode ORDER BY timestamp_ms) AS flight_mode,
                     AVG(rc_signal)::INTEGER AS rc_signal,
@@ -1846,7 +1846,9 @@ impl Database {
             )
             SELECT * FROM bucketed
             "#,
-        )?;
+            yaw = mean_heading_sql("yaw"),
+            gimbal_yaw = mean_heading_sql("gimbal_yaw"),
+        ))?;
 
         let records = stmt
             .query_map(params![bucket_size_ms, bucket_size_ms, flight_id], |row| {
@@ -4057,6 +4059,13 @@ pub fn delete_profile(data_dir: &std::path::Path, profile: &str) -> Result<(), S
     Ok(())
 }
 
+/// SQL for the mean of a heading in degrees. A plain average of 179 and -179 would point north
+/// instead of south. Logs use 0 to 360 or -180 to 180 degrees; the result keeps their range.
+fn mean_heading_sql(column: &str) -> String {
+    let mean = format!("DEGREES(ATAN2(AVG(SIN(RADIANS({column}))), AVG(COS(RADIANS({column})))))");
+    format!("CASE WHEN MAX({column}) > 180 AND {mean} < 0 THEN {mean} + 360 ELSE {mean} END")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4132,6 +4141,33 @@ mod tests {
         assert_eq!(restored.len(), 2);
         assert!(restored.contains(&with_comment));
         assert!(restored.contains(&without_comment));
+    }
+
+    #[test]
+    fn mean_heading_crosses_south_and_north() {
+        let conn = Connection::open_in_memory().unwrap();
+        for (readings, expected) in [
+            ("(178.0), (-176.0)", Some(-179.0)),
+            ("(-10.0), (20.0)", Some(5.0)),
+            ("(340.0), (4.0)", Some(352.0)),
+            ("(350.0), (20.0)", Some(5.0)),
+            ("(200.0), (220.0)", Some(210.0)),
+            ("(30.0), (NULL)", Some(30.0)),
+            ("(0.0), (0.0)", Some(0.0)),
+            ("(NULL::DOUBLE)", None),
+        ] {
+            let sql = format!(
+                "SELECT {} FROM (VALUES {readings}) AS t(heading)",
+                mean_heading_sql("heading")
+            );
+            let mean: Option<f64> = conn.query_row(&sql, [], |row| row.get(0)).unwrap();
+            match (mean, expected) {
+                (Some(mean), Some(expected)) => {
+                    assert!((mean - expected).abs() < 0.01, "{readings}: {mean}")
+                }
+                _ => assert_eq!(mean, expected, "{readings}"),
+            }
+        }
     }
 
     #[test]
