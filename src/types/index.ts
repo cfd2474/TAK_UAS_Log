@@ -82,6 +82,9 @@ export interface CrewMember {
   name: string;
 }
 
+/** What a flight was for. */
+export type Mission = { type: 'incident' } | { type: 'training' } | { type: 'other'; text: string };
+
 /** What a user recorded about an item. Blank means not set. */
 export interface EquipmentDetails {
   name: string;
@@ -201,6 +204,7 @@ export interface Flight {
   batteryLife?: number | null;
   pilot?: Pilot | null;
   crew?: CrewMember[];
+  mission?: Mission | null;
 }
 
 /** Telemetry data formatted for ECharts */

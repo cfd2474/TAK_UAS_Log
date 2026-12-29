@@ -90,6 +90,7 @@ Each profile has its own pilot list. A pilot has a name, a pilot ID and an agenc
 | PUT | `/api/pilots/{id}` | Correct a pilot. Same body and errors as adding. Without `credentials`, the current ones stay. |
 | DELETE | `/api/pilots/{id}` | Delete a pilot. `409` while they have flights or are in a crew. |
 | PUT | `/api/flights/pilot` | Set the pilot of one or more flights. Body: `{ flight_ids, pilot }`, where `pilot` is a record `id` or `null` for nobody. Changes all the flights or none. |
+| PUT | `/api/flights/mission` | Set what a flight was for. Body: `{ flight_id, mission }`, where `mission` is `{ type: "incident" }`, `{ type: "training" }`, `{ type: "other", text }` with up to 200 characters, or `null` for none. Returns the mission type as saved. |
 | PUT | `/api/flights/crew` | Replace the crew of a flight. Body: `{ flight_id, crew }`, where `crew` is a list of up to 50 `{ role, pilot, name }`. `role` is `visualObserver`, `payloadOperator`, `instructor` or `other`. `pilot` is a record `id`; without it, `name` is required. An empty list removes the crew. Returns the crew as shown with the flight. `400` if someone is listed twice or is the pilot of the flight. |
 
 ---
@@ -216,6 +217,7 @@ The backup archive includes:
 - `equipment_names.parquet` - Custom drone/battery names
 - `pilots.parquet` - Pilot list
 - `flight_crew.parquet` - Crew of each flight
+- `flight_mission.parquet` - Mission type of each flight
 - `equipment.parquet` - Model, agency and notes recorded for equipment
 - `maintenance_logs.parquet` - Maintenance history
 - `defects.parquet`, `defect_events.parquet` - Equipment defects and their history
@@ -431,6 +433,7 @@ interface Flight {
     pilot: { id: string; name: string; pilotId: string; agency: string } | null; // null if not in the pilot list
     name: string;         // Only set without pilot
   }[];
+  mission: { type: 'incident' } | { type: 'training' } | { type: 'other'; text: string } | null; // What it was for
   batteryLife?: number;   // Battery capacity/life percentage
 }
 ```

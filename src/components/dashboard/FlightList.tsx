@@ -31,6 +31,7 @@ import ColorPickerModal from './ColorPickerModal';
 import { DatePickerPopover } from '@/components/ui/DatePickerPopover';
 import { MultiSelectFilter } from '@/components/ui/MultiSelectFilter';
 import { crewFilterKeys, crewOptions, hasCrewMember } from '@/lib/crew';
+import { missionFilterKey, missionOptions } from '@/lib/mission';
 import { agencyFilterKey, agencyOptions, commonPilot, pilotFilterKey, pilotOptions } from '@/lib/pilots';
 import { buildHtmlReport, type HtmlReportFieldConfig, type FlightReportData } from '@/lib/htmlReportBuilder';
 import { fetchFlightConditions } from '@/lib/weather';
@@ -143,6 +144,7 @@ interface SavedFilterSnapshot {
   selectedAgencies: string[];
   selectedPilots: string[];
   selectedCrew: string[];
+  selectedMissions: string[];
   selectedTags: string[];
   tagFilterMode: 'and' | 'or';
   selectedColors: string[];
@@ -189,6 +191,7 @@ function normalizeSavedFilterSnapshot(value: unknown): SavedFilterSnapshot | nul
     selectedAgencies: asStringArray(obj.selectedAgencies),
     selectedPilots: asStringArray(obj.selectedPilots),
     selectedCrew: asStringArray(obj.selectedCrew),
+    selectedMissions: asStringArray(obj.selectedMissions),
     selectedTags: asStringArray(obj.selectedTags),
     tagFilterMode,
     selectedColors: asStringArray(obj.selectedColors),
@@ -303,6 +306,7 @@ export function FlightList({
   const [selectedAgencies, setSelectedAgencies] = useState<string[]>([]);
   const [selectedPilots, setSelectedPilots] = useState<string[]>([]);
   const [selectedCrew, setSelectedCrew] = useState<string[]>([]);
+  const [selectedMissions, setSelectedMissions] = useState<string[]>([]);
   /** Flights whose pilot is being set; null when the picker is closed. */
   const [pilotPickerFlightIds, setPilotPickerFlightIds] = useState<number[] | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -463,6 +467,7 @@ export function FlightList({
     selectedAgencies.length > 0 ||
     selectedPilots.length > 0 ||
     selectedCrew.length > 0 ||
+    selectedMissions.length > 0 ||
     selectedTags.length > 0 ||
     selectedColors.length > 0 ||
     photoFilterMin > 0 ||
@@ -479,6 +484,7 @@ export function FlightList({
     setSelectedAgencies([]);
     setSelectedPilots([]);
     setSelectedCrew([]);
+    setSelectedMissions([]);
     setDurationFilterMin(null);
     setDurationFilterMax(null);
     setAltitudeFilterMin(null);
@@ -508,6 +514,7 @@ export function FlightList({
     setSelectedAgencies(snapshot.selectedAgencies);
     setSelectedPilots(snapshot.selectedPilots);
     setSelectedCrew(snapshot.selectedCrew);
+    setSelectedMissions(snapshot.selectedMissions);
     setSelectedTags(snapshot.selectedTags);
     setTagFilterMode(snapshot.tagFilterMode);
     setSelectedColors(snapshot.selectedColors);
@@ -538,6 +545,7 @@ export function FlightList({
     selectedAgencies,
     selectedPilots,
     selectedCrew,
+    selectedMissions,
     selectedTags,
     tagFilterMode,
     selectedColors,
@@ -558,6 +566,7 @@ export function FlightList({
     selectedAgencies,
     selectedPilots,
     selectedCrew,
+    selectedMissions,
     selectedTags,
     tagFilterMode,
     selectedColors,
@@ -718,6 +727,7 @@ export function FlightList({
     selectedAgencies,
     selectedPilots,
     selectedCrew,
+    selectedMissions,
     selectedTags,
     tagFilterMode,
     selectedColors,
@@ -870,7 +880,7 @@ export function FlightList({
   // --- Cross-filter helper: apply all filters EXCEPT the excluded dimension ---
   // This lets each filter's available options reflect the other active filters.
   const crossFiltered = useMemo(() => {
-    type Dimension = 'drone' | 'battery' | 'controller' | 'agency' | 'pilot' | 'crew' | 'duration' | 'altitude' | 'distance' | 'date' | 'tags' | 'color' | 'photo' | 'video';
+    type Dimension = 'drone' | 'battery' | 'controller' | 'agency' | 'pilot' | 'crew' | 'mission' | 'duration' | 'altitude' | 'distance' | 'date' | 'tags' | 'color' | 'photo' | 'video';
 
     const applyFilters = (exclude: Dimension) => {
       const start = dateRange?.from ?? null;
@@ -903,6 +913,7 @@ export function FlightList({
         if (exclude !== 'agency' && selectedAgencies.length > 0 && !selectedAgencies.includes(agencyFilterKey(flight))) return false;
         if (exclude !== 'pilot' && selectedPilots.length > 0 && !selectedPilots.includes(pilotFilterKey(flight))) return false;
         if (exclude !== 'crew' && selectedCrew.length > 0 && !hasCrewMember(flight, selectedCrew)) return false;
+        if (exclude !== 'mission' && selectedMissions.length > 0 && !selectedMissions.includes(missionFilterKey(flight))) return false;
         // Duration filter
         if (exclude !== 'duration' && (durationFilterMin !== null || durationFilterMax !== null)) {
           const mins = (flight.durationSecs ?? 0) / 60;
@@ -961,6 +972,7 @@ export function FlightList({
       forAgency: applyFilters('agency'),
       forPilot: applyFilters('pilot'),
       forCrew: applyFilters('crew'),
+      forMission: applyFilters('mission'),
       forDuration: applyFilters('duration'),
       forAltitude: applyFilters('altitude'),
       forDistance: applyFilters('distance'),
@@ -970,7 +982,7 @@ export function FlightList({
       forPhoto: applyFilters('photo'),
       forVideo: applyFilters('video'),
     };
-  }, [flights, dateRange, selectedDrones, selectedBatteries, selectedControllers, selectedAgencies, selectedPilots, selectedCrew, durationFilterMin, durationFilterMax, altitudeFilterMin, altitudeFilterMax, distanceFilterMin, distanceFilterMax, selectedTags, tagFilterMode, selectedColors, photoFilterMin, videoFilterMin, mapAreaFilterEnabled, mapVisibleBounds, batteryPairIndex]);
+  }, [flights, dateRange, selectedDrones, selectedBatteries, selectedControllers, selectedAgencies, selectedPilots, selectedCrew, selectedMissions, durationFilterMin, durationFilterMax, altitudeFilterMin, altitudeFilterMax, distanceFilterMin, distanceFilterMax, selectedTags, tagFilterMode, selectedColors, photoFilterMin, videoFilterMin, mapAreaFilterEnabled, mapVisibleBounds, batteryPairIndex]);
 
   const mediaMaxima = useMemo(() => {
     let maxPhotos = 0;
@@ -1085,6 +1097,12 @@ export function FlightList({
   const availableCrew = useMemo(
     () => new Set(crossFiltered.forCrew.flatMap(crewFilterKeys)),
     [crossFiltered.forCrew],
+  );
+  const hasMissions = useMemo(() => flights.some((flight) => flight.mission), [flights]);
+  const missionFilterOptions = useMemo(() => missionOptions(flights, t), [flights, t]);
+  const availableMissions = useMemo(
+    () => new Set(crossFiltered.forMission.map(missionFilterKey)),
+    [crossFiltered.forMission],
   );
 
   const availableTagNames = useMemo(() => {
@@ -1328,7 +1346,7 @@ export function FlightList({
     if (end) end.setHours(23, 59, 59, 999);
     const normalizedSearch = searchQuery.trim().toLowerCase();
 
-    const hasAnyFilter = !!(start || end || selectedDrones.length > 0 || selectedBatteries.length > 0 || selectedControllers.length > 0 || selectedAgencies.length > 0 || selectedPilots.length > 0 || selectedCrew.length > 0 || durationFilterMin !== null || durationFilterMax !== null || altitudeFilterMin !== null || altitudeFilterMax !== null || distanceFilterMin !== null || distanceFilterMax !== null || selectedTags.length > 0 || selectedColors.length > 0 || photoFilterMin > 0 || videoFilterMin > 0 || (mapAreaFilterEnabled && mapVisibleBounds) || normalizedSearch);
+    const hasAnyFilter = !!(start || end || selectedDrones.length > 0 || selectedBatteries.length > 0 || selectedControllers.length > 0 || selectedAgencies.length > 0 || selectedPilots.length > 0 || selectedCrew.length > 0 || selectedMissions.length > 0 || durationFilterMin !== null || durationFilterMax !== null || altitudeFilterMin !== null || altitudeFilterMax !== null || distanceFilterMin !== null || distanceFilterMax !== null || selectedTags.length > 0 || selectedColors.length > 0 || photoFilterMin > 0 || videoFilterMin > 0 || (mapAreaFilterEnabled && mapVisibleBounds) || normalizedSearch);
 
     return flights.filter((flight) => {
       // When no filters are active, show all
@@ -1383,6 +1401,11 @@ export function FlightList({
       if (selectedCrew.length > 0) {
         const matchesCrew = hasCrewMember(flight, selectedCrew);
         if (isFilterInverted ? matchesCrew : !matchesCrew) return false;
+      }
+
+      if (selectedMissions.length > 0) {
+        const matchesMission = selectedMissions.includes(missionFilterKey(flight));
+        if (isFilterInverted ? matchesMission : !matchesMission) return false;
       }
 
       if (durationFilterMin !== null || durationFilterMax !== null) {
@@ -1455,7 +1478,7 @@ export function FlightList({
 
       return true;
     });
-  }, [dateRange, flights, selectedBatteries, selectedControllers, selectedAgencies, selectedPilots, selectedCrew, selectedDrones, durationFilterMin, durationFilterMax, altitudeFilterMin, altitudeFilterMax, distanceFilterMin, distanceFilterMax, selectedTags, tagFilterMode, selectedColors, photoFilterMin, videoFilterMin, isFilterInverted, mapAreaFilterEnabled, mapVisibleBounds, searchQuery, batteryPairIndex]);
+  }, [dateRange, flights, selectedBatteries, selectedControllers, selectedAgencies, selectedPilots, selectedCrew, selectedMissions, selectedDrones, durationFilterMin, durationFilterMax, altitudeFilterMin, altitudeFilterMax, distanceFilterMin, distanceFilterMax, selectedTags, tagFilterMode, selectedColors, photoFilterMin, videoFilterMin, isFilterInverted, mapAreaFilterEnabled, mapVisibleBounds, searchQuery, batteryPairIndex]);
 
   const batteryLabelByKey = useMemo(() => {
     const map = new Map<string, string>();
@@ -3342,6 +3365,18 @@ export function FlightList({
                         selected={selectedCrew}
                         onChange={setSelectedCrew}
                         text={{ all: t('crew.all'), search: t('crew.searchFilter'), empty: t('pilots.noMatches'), clear: t('crew.clear') }}
+                      />
+                    )}
+
+                    {/* Mission type filter */}
+                    {(hasMissions || selectedMissions.length > 0) && (
+                      <MultiSelectFilter
+                        label={t('mission.short')}
+                        options={missionFilterOptions}
+                        available={availableMissions}
+                        selected={selectedMissions}
+                        onChange={setSelectedMissions}
+                        text={{ all: t('mission.all'), search: t('mission.search'), empty: t('pilots.noMatches'), clear: t('mission.clear') }}
                       />
                     )}
 

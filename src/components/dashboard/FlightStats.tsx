@@ -10,6 +10,7 @@ import { buildCsv, buildJson, buildGpx, buildKml, buildKmlRelative } from '@/lib
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { WeatherModal } from './WeatherModal';
 import { HtmlReportModal } from './HtmlReportModal';
+import { FlightMission } from './FlightMission';
 import { FlightNotes } from './FlightNotes';
 import { FlightCrew } from './FlightCrew';
 import { PilotPicker } from './PilotPicker';
@@ -380,6 +381,7 @@ export function FlightStats({ data }: FlightStatsProps) {
         </div>
       </div>
 
+      <FlightMission key={`mission-${flight.id}`} flight={flight} />
       <FlightNotes key={flight.id} flightId={flight.id} notes={flight.notes ?? ''} />
 
       {/* Stats Grid */}

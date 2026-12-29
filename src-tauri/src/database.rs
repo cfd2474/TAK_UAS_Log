@@ -19,6 +19,10 @@ mod health_store;
 #[path = "weather_store.rs"]
 mod weather_store;
 pub use weather_store::{FlightWeather, WeatherTask};
+#[path = "flight_record.rs"]
+mod flight_record;
+#[path = "mission_store.rs"]
+mod mission_store;
 #[path = "pilot_store.rs"]
 mod pilot_store;
 use std::collections::HashSet;
@@ -69,6 +73,9 @@ pub enum DatabaseError {
 
     #[error("Invalid crew: {0}")]
     InvalidCrew(&'static str),
+
+    #[error("Invalid mission type: {0}")]
+    InvalidMission(&'static str),
 
     #[error("Invalid equipment: {0}")]
     InvalidEquipment(&'static str),
@@ -542,7 +549,8 @@ impl Database {
         equipment_store::prepare_tables(&conn)?;
         conn.execute_batch(defect_store::CREATE_TABLES)?;
         conn.execute_batch(weather_store::CREATE_TABLE)?;
-        conn.execute_batch(crew_store::CREATE_TABLE)?;
+        crew_store::CREWS.create_table(&conn)?;
+        mission_store::MISSIONS.create_table(&conn)?;
 
         // Run type optimization migration (DOUBLE -> FLOAT for non-critical metrics)
         // Must run before column order check since it recreates the table
@@ -1362,6 +1370,7 @@ impl Database {
                 Ok(Flight {
                     pilot: linked_pilot(row, &pilots)?,
                     crew: Vec::new(),
+                    mission: None,
                     batteries: Vec::new(),
                     id: row.get(0)?,
                     file_name: row.get(1)?,
@@ -1412,9 +1421,11 @@ impl Database {
             battery_map.entry(id).or_default().push(b);
         }
         let mut crews = crew_store::by_flight(&conn, &pilots)?;
+        let mut missions = mission_store::MISSIONS.load(&conn)?;
         for f in &mut flights {
             f.batteries = battery_map.remove(&f.id).unwrap_or_default();
             f.crew = crews.remove(&f.id).unwrap_or_default();
+            f.mission = missions.remove(&f.id);
         }
         // Load all tags and attach to flights
         // Use a separate query to avoid breaking if flight_tags table doesn't exist yet
@@ -1484,6 +1495,7 @@ impl Database {
                     Ok(Flight {
                         pilot: linked_pilot(row, &pilots)?,
                         crew: Vec::new(),
+                        mission: None,
                         batteries: Vec::new(),
                         id: row.get(0)?,
                         file_name: row.get(1)?,
@@ -1530,7 +1542,9 @@ impl Database {
             })?
             .collect::<Result<Vec<_>, _>>()?;
         let mut crews = crew_store::by_flight(&conn, &pilots)?;
+        let mut missions = mission_store::MISSIONS.load(&conn)?;
         flight.crew = crews.remove(&flight_id).unwrap_or_default();
+        flight.mission = missions.remove(&flight_id);
         // Load tags for this flight
         if let Ok(mut stmt) =
             conn.prepare("SELECT tag, tag_type FROM flight_tags WHERE flight_id = ? ORDER BY tag")
@@ -1889,7 +1903,8 @@ impl Database {
         }
         health_store::forget(&conn, Some(flight_id))?;
         weather_store::forget(&conn, Some(flight_id))?;
-        crew_store::forget(&conn, Some(flight_id))?;
+        crew_store::CREWS.forget(&conn, Some(flight_id))?;
+        mission_store::MISSIONS.forget(&conn, Some(flight_id))?;
         conn.execute(
             "DELETE FROM telemetry WHERE flight_id = ?",
             params![flight_id],
@@ -1929,7 +1944,8 @@ impl Database {
         }
         health_store::forget(&conn, None)?;
         weather_store::forget(&conn, None)?;
-        crew_store::forget(&conn, None)?;
+        crew_store::CREWS.forget(&conn, None)?;
+        mission_store::MISSIONS.forget(&conn, None)?;
         conn.execute("DELETE FROM telemetry", params![])?;
         let _ = conn.execute("DELETE FROM flight_tags", params![]);
         let _ = conn.execute("DELETE FROM flight_messages", params![]);
@@ -3427,6 +3443,7 @@ impl Database {
             "defect_events",
             "flight_weather",
             "flight_crew",
+            "flight_mission",
         ] {
             conn.execute_batch(&format!(
                 "COPY {table} TO '{}' (FORMAT PARQUET, COMPRESSION ZSTD)",
@@ -3504,6 +3521,7 @@ impl Database {
             "defect_events.parquet",
             "flight_weather.parquet",
             "flight_crew.parquet",
+            "flight_mission.parquet",
             "flights.parquet",
             "telemetry.parquet",
             "keychains.parquet",
@@ -3763,10 +3781,13 @@ impl Database {
             ));
         }
 
-        // --- Restore crews (backward compatible — may not exist in old backups) ---
-        let crew_path = temp_dir.join("flight_crew.parquet");
-        if crew_path.exists() {
-            crew_store::restore(&conn, &crew_path)?;
+        // --- Restore crews and mission types (may not exist in old backups) ---
+        // Before the pilots, which may give crew members another record ID.
+        for records in [crew_store::CREWS, mission_store::MISSIONS] {
+            let path = temp_dir.join(format!("{}.parquet", records.table));
+            if path.exists() {
+                records.restore(&conn, &path)?;
+            }
         }
 
         // --- Restore pilots (backward compatible — may not exist in old backups) ---

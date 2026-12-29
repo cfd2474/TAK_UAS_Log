@@ -551,6 +551,7 @@
     "documentTitle": "Titolo Documento",
     "flightPilot": "Pilota",
     "flightCrew": "Equipaggio",
+    "missionType": "Tipo di missione",
     "pilotName": "Nome Pilota",
     "defaultTitle": "Report Regolamenti di Volo",
     "titlePlaceholder": "es. Report Regolamenti di Volo",
@@ -1065,6 +1066,19 @@
     "clear": "Cancella filtro equipaggio",
     "flights": "Voli come equipaggio",
     "time": "Tempo come equipaggio"
+  },
+  "mission": {
+    "title": "Tipo di missione",
+    "short": "Missione",
+    "notSet": "Non indicato",
+    "incident": "Incidente",
+    "training": "Addestramento",
+    "other": "Altro",
+    "placeholder": "Scrivi il tipo di missione…",
+    "none": "Nessun tipo di missione",
+    "all": "Tutti i tipi di missione",
+    "search": "Cerca tipi di missione…",
+    "clear": "Cancella filtro tipo di missione"
   },
   "pilots": {
     "pilot": "Pilota",

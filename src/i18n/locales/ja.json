@@ -551,6 +551,7 @@
     "documentTitle": "文書タイトル",
     "flightPilot": "パイロット",
     "flightCrew": "クルー",
+    "missionType": "ミッション種別",
     "pilotName": "パイロット名",
     "defaultTitle": "飛行規制レポート",
     "titlePlaceholder": "例: 飛行規制レポート",
@@ -1064,6 +1065,19 @@
     "clear": "クルーの絞り込みを解除",
     "flights": "クルーとしての飛行数",
     "time": "クルー時間"
+  },
+  "mission": {
+    "title": "ミッション種別",
+    "short": "任務",
+    "notSet": "未設定",
+    "incident": "事案対応",
+    "training": "訓練",
+    "other": "その他",
+    "placeholder": "ミッション種別を入力…",
+    "none": "ミッション種別なし",
+    "all": "すべてのミッション種別",
+    "search": "ミッション種別を検索…",
+    "clear": "ミッション種別の絞り込みを解除"
   },
   "pilots": {
     "pilot": "パイロット",

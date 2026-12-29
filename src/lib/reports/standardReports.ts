@@ -41,7 +41,7 @@ const REPORTS: Omit<StandardReport, 'filters'>[] = [
   },
   {
     id: 'flights', title: 'reports.flightLog', grouping: 'flight', period: { preset: 'thisMonth' },
-    columns: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'flightTime', 'distance', 'maxAltitude'],
+    columns: ['start', 'flight', 'mission', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'flightTime', 'distance', 'maxAltitude'],
     sort: { key: 'start', descending: true },
   },
   {

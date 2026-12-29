@@ -551,6 +551,7 @@
     "documentTitle": "Titre du document",
     "flightPilot": "Pilote",
     "flightCrew": "Équipage",
+    "missionType": "Type de mission",
     "pilotName": "Nom du pilote",
     "defaultTitle": "Rapport de réglementation de vol",
     "titlePlaceholder": "ex. Rapport de réglementation de vol",
@@ -1065,6 +1066,19 @@
     "clear": "Effacer le filtre d’équipage",
     "flights": "Vols comme équipier",
     "time": "Temps comme équipier"
+  },
+  "mission": {
+    "title": "Type de mission",
+    "short": "Mission",
+    "notSet": "Non précisé",
+    "incident": "Incident",
+    "training": "Entraînement",
+    "other": "Autre",
+    "placeholder": "Saisir le type de mission…",
+    "none": "Aucun type de mission",
+    "all": "Tous les types de mission",
+    "search": "Chercher un type de mission…",
+    "clear": "Effacer le filtre de type de mission"
   },
   "pilots": {
     "pilot": "Pilote",

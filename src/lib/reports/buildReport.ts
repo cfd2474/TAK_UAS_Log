@@ -3,7 +3,7 @@ import { flightLocalTime } from '@/lib/flightTime';
 import { agencyFilterKey, agencyKey, pilotFilterKey, pilotName } from '@/lib/pilots';
 import { summaryTotal } from '@/lib/pilotSummary';
 import { normalizeSerial } from '@/lib/utils';
-import type { EquipmentType, Flight, MaintenanceLog, Pilot } from '@/types';
+import type { EquipmentType, Flight, MaintenanceLog, Mission, Pilot } from '@/types';
 import { hasPeriod, type ReportColumn, type ReportDefinition, type ReportFilters, type ReportGrouping } from './definition';
 import { inRange, periodRange, periodsBetween, toDay, type DayRange } from './period';
 
@@ -34,6 +34,7 @@ export interface ReportSource {
     noPilot: string;
     noAgency: string;
     noDate: string;
+    mission: (mission: Mission) => string;
     type: (type: EquipmentType, component?: string | null) => string;
   };
 }
@@ -172,7 +173,8 @@ function eachFlight(flights: DatedFlight[], source: ReportSource): Group[] {
       cells: {
         start, flight: flight.displayName || flight.fileName,
         pilot: flight.pilot && pilotName(flight.pilot), agency: flight.pilot?.agency ?? null,
-        aircraft: aircraft(flight), batteries: batteries(flight), payloads: payloads(flight), notes: flight.notes ?? null,
+        aircraft: aircraft(flight), batteries: batteries(flight), payloads: payloads(flight),
+        mission: flight.mission ? source.text.mission(flight.mission) : null, notes: flight.notes ?? null,
       },
       flights: [item],
     };

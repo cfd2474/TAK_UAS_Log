@@ -20,6 +20,8 @@ mod health;
 mod metar;
 mod litchi_parser;
 mod mcp;
+mod mission;
+mod mission_api;
 mod models;
 mod parser;
 mod pilots;

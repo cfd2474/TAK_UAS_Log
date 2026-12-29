@@ -14,6 +14,8 @@ pub mod health;
 pub mod metar;
 pub mod litchi_parser;
 pub mod mcp;
+pub mod mission;
+pub mod mission_api;
 pub mod models;
 pub mod parser;
 pub mod plugins;

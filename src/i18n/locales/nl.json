@@ -551,6 +551,7 @@
     "documentTitle": "Documenttitel",
     "flightPilot": "Piloot",
     "flightCrew": "Bemanning",
+    "missionType": "Missietype",
     "pilotName": "Pilootnaam",
     "defaultTitle": "Rapport Vluchtvoorschriften",
     "titlePlaceholder": "bijv. Rapport Vluchtvoorschriften",
@@ -1064,6 +1065,19 @@
     "clear": "Bemanningsfilter wissen",
     "flights": "Vluchten als bemanning",
     "time": "Tijd als bemanning"
+  },
+  "mission": {
+    "title": "Missietype",
+    "short": "Missie",
+    "notSet": "Niet ingesteld",
+    "incident": "Incident",
+    "training": "Training",
+    "other": "Anders",
+    "placeholder": "Typ het missietype…",
+    "none": "Geen missietype",
+    "all": "Alle missietypen",
+    "search": "Missietypen zoeken…",
+    "clear": "Missietypefilter wissen"
   },
   "pilots": {
     "pilot": "Piloot",

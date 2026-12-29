@@ -33,6 +33,7 @@ export const REPORT_COLUMNS = {
   aircraft: { label: 'equipment.aircraft', kind: 'text' },
   batteries: { label: 'equipment.batteries', kind: 'text' },
   payloads: { label: 'equipment.payloads', kind: 'text' },
+  mission: { label: 'mission.title', kind: 'text' },
   notes: { label: 'equipment.notes', kind: 'text' },
   // Figures worked out from the flights
   flights: { label: 'pilots.flights', kind: 'count' },
@@ -104,7 +105,7 @@ const COLUMNS_BY_GROUPING: Record<ReportGrouping, ReportColumn[]> = {
   agency: ['agency', ...FIGURES],
   battery: ['name', 'model', 'serial', 'agency', 'cycles', ...FIGURES],
   payload: ['name', 'type', 'model', 'serial', 'agency', ...FIGURES],
-  flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', ...FLIGHT_FIGURES, 'notes'],
+  flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'mission', ...FLIGHT_FIGURES, 'notes'],
   maintenance: ['date', 'type', 'name', 'serial', 'agency', 'comment'],
   maintenanceStatus: ['type', 'name', 'model', 'serial', 'agency', 'cycles', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],
 };

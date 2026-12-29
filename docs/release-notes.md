@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.23.0 — 2026-12-29
+
+- **Mission type:** mark each flight as **Incident**, **Training** or **Other** with your own text, above the notes on the flight page. See the [manual](../docs/manual.md#mission-type).
+- Filter flights by mission type. It also appears in the HTML report, in the **Flight log** report and in backups.
+
 ## v4.22.0 — 2026-12-29
 
 - **Flight crew:** record who helped with a flight besides the pilot: visual observers, payload operators, instructors and others. Pick people from the pilot list or type a name. The crew appears on the flight page, in the HTML report and in backups. See the [manual](../docs/manual.md#flight-crew).

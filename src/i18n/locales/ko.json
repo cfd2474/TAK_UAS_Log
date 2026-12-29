@@ -551,6 +551,7 @@
     "documentTitle": "문서 제목",
     "flightPilot": "조종사",
     "flightCrew": "승무원",
+    "missionType": "임무 유형",
     "pilotName": "조종사 이름",
     "defaultTitle": "비행 규정 보고서",
     "titlePlaceholder": "예: 비행 규정 보고서",
@@ -1064,6 +1065,19 @@
     "clear": "승무원 필터 지우기",
     "flights": "승무원 비행 횟수",
     "time": "승무원 시간"
+  },
+  "mission": {
+    "title": "임무 유형",
+    "short": "임무",
+    "notSet": "설정 안 됨",
+    "incident": "사건 대응",
+    "training": "훈련",
+    "other": "기타",
+    "placeholder": "임무 유형 입력…",
+    "none": "임무 유형 없음",
+    "all": "모든 임무 유형",
+    "search": "임무 유형 검색…",
+    "clear": "임무 유형 필터 지우기"
   },
   "pilots": {
     "pilot": "조종사",

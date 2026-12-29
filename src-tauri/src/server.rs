@@ -31,6 +31,7 @@ use crate::equipment_api::{
     create_equipment, delete_equipment, list_equipment, update_equipment,
 };
 use crate::health_api::{fleet_health, flight_health};
+use crate::mission_api::set_mission;
 use crate::pilot_api::{
     assign_pilot, create_pilot, delete_pilot, import_pilots, list_pilots, update_pilot,
 };
@@ -3030,6 +3031,7 @@ pub(crate) fn build_router_with_mcp(
         .route("/api/flights/color", put(update_flight_color))
         .route("/api/flights/pilot", put(assign_pilot))
         .route("/api/flights/crew", put(set_crew))
+        .route("/api/flights/mission", put(set_mission))
         .route("/api/pilots", get(list_pilots).post(create_pilot))
         .route("/api/pilots/import", post(import_pilots))
         .route("/api/pilots/:id", put(update_pilot).delete(delete_pilot))

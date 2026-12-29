@@ -551,6 +551,7 @@
     "documentTitle": "文档标题",
     "flightPilot": "飞手",
     "flightCrew": "机组",
+    "missionType": "任务类型",
     "pilotName": "飞手姓名",
     "defaultTitle": "飞行法规报告",
     "titlePlaceholder": "例如 飞行法规报告",
@@ -1064,6 +1065,19 @@
     "clear": "清除机组筛选",
     "flights": "机组飞行次数",
     "time": "机组时间"
+  },
+  "mission": {
+    "title": "任务类型",
+    "short": "任务",
+    "notSet": "未设置",
+    "incident": "事件处置",
+    "training": "训练",
+    "other": "其他",
+    "placeholder": "输入任务类型…",
+    "none": "无任务类型",
+    "all": "全部任务类型",
+    "search": "搜索任务类型…",
+    "clear": "清除任务类型筛选"
   },
   "pilots": {
     "pilot": "飞手",

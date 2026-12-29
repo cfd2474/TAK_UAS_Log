@@ -90,6 +90,8 @@ pub struct Flight {
     #[serde(default)]
     pub crew: Vec<crate::crew::CrewMember>,
     #[serde(default)]
+    pub mission: Option<crate::mission::Mission>,
+    #[serde(default)]
     pub tags: Vec<FlightTag>,
     pub notes: Option<String>,
     #[serde(default = "default_flight_color")]

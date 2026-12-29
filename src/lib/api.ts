@@ -3,7 +3,7 @@
  */
 
 import type {
-  AdsbSummaryPage, CrewMember, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
+  AdsbSummaryPage, CrewMember, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, Mission, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
   PilotEdit,
@@ -332,6 +332,14 @@ export async function setCrew(flightId: number, crew: CrewMember[]): Promise<Cre
   return fetchJson<CrewMember[]>('/flights/crew', {
     method: 'PUT',
     body: JSON.stringify({ flight_id: flightId, crew: entries }),
+  });
+}
+
+/** Set what a flight was for, or null for nothing. Returns it as the server saved it. */
+export async function setMission(flightId: number, mission: Mission | null): Promise<Mission | null> {
+  return fetchJson<Mission | null>('/flights/mission', {
+    method: 'PUT',
+    body: JSON.stringify({ flight_id: flightId, mission }),
   });
 }
 

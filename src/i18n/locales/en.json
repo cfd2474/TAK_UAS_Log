@@ -554,6 +554,7 @@
     "documentTitle": "Document Title",
     "flightPilot": "Pilot",
     "flightCrew": "Crew",
+    "missionType": "Mission type",
     "pilotName": "Pilot Name",
     "defaultTitle": "Flight Regulation Report",
     "titlePlaceholder": "e.g. Flight Regulation Report",
@@ -1067,6 +1068,19 @@
     "clear": "Clear crew filter",
     "flights": "Crew flights",
     "time": "Crew time"
+  },
+  "mission": {
+    "title": "Mission type",
+    "short": "Mission",
+    "notSet": "Not set",
+    "incident": "Incident",
+    "training": "Training",
+    "other": "Other",
+    "placeholder": "Type the mission type…",
+    "none": "No mission type",
+    "all": "All mission types",
+    "search": "Search mission types…",
+    "clear": "Clear mission type filter"
   },
   "pilots": {
     "pilot": "Pilot",

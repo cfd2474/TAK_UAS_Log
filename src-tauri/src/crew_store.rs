@@ -1,38 +1,19 @@
 //! The crew of each flight of one profile.
 
-use super::equipment_store::in_transaction;
+use super::flight_record::FlightRecords;
 use super::{pilot_store, Database, DatabaseError};
 use crate::crew::{validated, CrewEntry, CrewMember};
 use crate::pilots::Pilot;
 use duckdb::{params, Connection, OptionalExt};
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 
-/// `flight_hash` finds the flight again when its log is imported once more,
-/// which gives it a new id. A flight without crew has no row.
-pub(super) const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS flight_crew (
-    flight_id   BIGINT PRIMARY KEY,
-    flight_hash VARCHAR,
-    crew        VARCHAR NOT NULL         -- JSON
-);";
+pub(super) const CREWS: FlightRecords = FlightRecords {
+    table: "flight_crew",
+    column: "crew",
+};
 
-/// Entries of flights that exist, by flight id.
 fn entries(conn: &Connection) -> Result<HashMap<i64, Vec<CrewEntry>>, DatabaseError> {
-    let mut stmt = conn.prepare(
-        "SELECT coalesce(same.id, again.id) AS flight, c.crew FROM flight_crew c
-         LEFT JOIN flights same ON same.id = c.flight_id
-         LEFT JOIN flights again ON again.file_hash = c.flight_hash
-         WHERE flight IS NOT NULL",
-    )?;
-    let rows = stmt.query_map([], |row| {
-        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
-    })?;
-    let mut crews = HashMap::new();
-    for row in rows {
-        let (flight, json) = row?;
-        crews.insert(flight, serde_json::from_str(&json).unwrap_or_default());
-    }
-    Ok(crews)
+    CREWS.load(conn)
 }
 
 /// Leaves out pilots who are no longer listed, and anyone listed twice because
@@ -66,16 +47,6 @@ pub(super) fn by_flight(
         .collect())
 }
 
-/// Forget the crew of a deleted flight, or of all flights, unless its log can
-/// be imported again.
-pub(super) fn forget(conn: &Connection, flight_id: Option<i64>) -> Result<(), DatabaseError> {
-    conn.execute(
-        "DELETE FROM flight_crew WHERE flight_hash IS NULL AND (? IS NULL OR flight_id = ?)",
-        params![flight_id, flight_id],
-    )?;
-    Ok(())
-}
-
 /// In how many flights each listed pilot was a crew member.
 pub(super) fn flights_by_pilot(conn: &Connection) -> Result<HashMap<String, i64>, DatabaseError> {
     let mut counts = HashMap::new();
@@ -97,24 +68,6 @@ pub(super) fn replace_pilot(conn: &Connection, from: &str, to: &str) -> Result<(
     Ok(())
 }
 
-/// Take over the crews of a backup, after its flights and before its pilots.
-pub(super) fn restore(conn: &Connection, file: &Path) -> Result<(), DatabaseError> {
-    let file = file.to_string_lossy();
-    in_transaction(conn, || {
-        conn.execute(
-            "DELETE FROM flight_crew
-             WHERE flight_id IN (SELECT flight_id FROM read_parquet(?))
-                OR flight_hash IN (SELECT flight_hash FROM read_parquet(?) WHERE flight_hash IS NOT NULL)",
-            params![file.as_ref(), file.as_ref()],
-        )?;
-        conn.execute(
-            "INSERT INTO flight_crew BY NAME SELECT * FROM read_parquet(?)",
-            params![file.as_ref()],
-        )?;
-        Ok(())
-    })
-}
-
 impl Database {
     /// Replace the crew of a flight. Returns it as shown with the flight.
     pub fn set_crew(
@@ -124,11 +77,11 @@ impl Database {
     ) -> Result<Vec<CrewMember>, DatabaseError> {
         let crew = validated(crew).map_err(DatabaseError::InvalidCrew)?;
         let conn = self.conn.lock().unwrap();
-        let (hash, flown_by): (Option<String>, Option<String>) = conn
+        let flown_by: Option<String> = conn
             .query_row(
-                "SELECT file_hash, pilot_ref FROM flights WHERE id = ?",
+                "SELECT pilot_ref FROM flights WHERE id = ?",
                 params![flight_id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| row.get(0),
             )
             .optional()?
             .ok_or(DatabaseError::FlightNotFound(flight_id))?;
@@ -143,21 +96,11 @@ impl Database {
                 ));
             }
         }
-        let json =
-            serde_json::to_string(&crew).map_err(|e| DatabaseError::Worker(e.to_string()))?;
-        in_transaction(&conn, || {
-            conn.execute(
-                "DELETE FROM flight_crew WHERE flight_id = ? OR flight_hash = ?",
-                params![flight_id, hash],
-            )?;
-            if !crew.is_empty() {
-                conn.execute(
-                    "INSERT INTO flight_crew (flight_id, flight_hash, crew) VALUES (?, ?, ?)",
-                    params![flight_id, hash, json],
-                )?;
-            }
-            Ok(())
-        })?;
+        CREWS.save(
+            &conn,
+            flight_id,
+            Some(&crew).filter(|crew| !crew.is_empty()),
+        )?;
         Ok(with_pilots(crew, &pilots))
     }
 }

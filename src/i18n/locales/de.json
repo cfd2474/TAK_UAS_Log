@@ -551,6 +551,7 @@
     "documentTitle": "Dokumenttitel",
     "flightPilot": "Pilot",
     "flightCrew": "Crew",
+    "missionType": "Einsatzart",
     "pilotName": "Pilotenname",
     "defaultTitle": "Flugvorschriften-Bericht",
     "titlePlaceholder": "z.B. Flugvorschriften-Bericht",
@@ -1064,6 +1065,19 @@
     "clear": "Crewfilter löschen",
     "flights": "Crewflüge",
     "time": "Crewzeit"
+  },
+  "mission": {
+    "title": "Einsatzart",
+    "short": "Einsatz",
+    "notSet": "Nicht angegeben",
+    "incident": "Einsatzfall",
+    "training": "Training",
+    "other": "Andere",
+    "placeholder": "Einsatzart eingeben…",
+    "none": "Keine Einsatzart",
+    "all": "Alle Einsatzarten",
+    "search": "Einsatzarten suchen…",
+    "clear": "Einsatzartfilter löschen"
   },
   "pilots": {
     "pilot": "Pilot",

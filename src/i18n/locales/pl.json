@@ -549,6 +549,7 @@
     "documentTitle": "Tytuł Dokumentu",
     "flightPilot": "Pilot",
     "flightCrew": "Załoga",
+    "missionType": "Rodzaj misji",
     "pilotName": "Imię Pilota",
     "defaultTitle": "Raport Regulacji Lotów",
     "titlePlaceholder": "np. Raport Regulacji Lotów",
@@ -1062,6 +1063,19 @@
     "clear": "Wyczyść filtr załogi",
     "flights": "Loty w załodze",
     "time": "Czas w załodze"
+  },
+  "mission": {
+    "title": "Rodzaj misji",
+    "short": "Misja",
+    "notSet": "Nie podano",
+    "incident": "Zdarzenie",
+    "training": "Szkolenie",
+    "other": "Inny",
+    "placeholder": "Wpisz rodzaj misji…",
+    "none": "Bez rodzaju misji",
+    "all": "Wszystkie rodzaje misji",
+    "search": "Szukaj rodzajów misji…",
+    "clear": "Wyczyść filtr rodzaju misji"
   },
   "pilots": {
     "pilot": "Pilot",

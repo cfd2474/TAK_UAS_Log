@@ -554,6 +554,7 @@
     "documentTitle": "Dokumentum Címe",
     "flightPilot": "Pilóta",
     "flightCrew": "Személyzet",
+    "missionType": "Küldetés típusa",
     "pilotName": "Pilóta Neve",
     "defaultTitle": "Repülési Szabályozási Jelentés",
     "titlePlaceholder": "pl. Repülési Szabályozási Jelentés",
@@ -1067,6 +1068,19 @@
     "clear": "Személyzetszűrő törlése",
     "flights": "Repülések személyzetként",
     "time": "Idő személyzetként"
+  },
+  "mission": {
+    "title": "Küldetés típusa",
+    "short": "Küldetés",
+    "notSet": "Nincs megadva",
+    "incident": "Rendkívüli esemény",
+    "training": "Gyakorlat",
+    "other": "Egyéb",
+    "placeholder": "Írd be a küldetés típusát…",
+    "none": "Nincs küldetéstípus",
+    "all": "Minden küldetéstípus",
+    "search": "Küldetéstípus keresése…",
+    "clear": "Küldetéstípus-szűrő törlése"
   },
   "pilots": {
     "pilot": "Pilóta",

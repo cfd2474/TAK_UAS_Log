@@ -341,6 +341,16 @@ Type notes about a flight in the **Notes** field at the top of its page, up to 2
 - Everyone who uses the profile sees the notes. They are included in the CSV, JSON and HTML exports and can be shown in reports.
 - To write notes without opening the flight, right-click it in the list and select **Add notes**.
 
+### Mission Type
+
+Record what a flight was for, above the notes on the flight page:
+
+- Choose **Incident** or **Training**. It is saved at once.
+- Choose **Other** to type your own, such as "Public event", and select **Save**. Types you entered on other flights are suggested. The limit is 200 characters.
+- Choose **Not set** to remove it.
+
+The mission type appears in the HTML report, in the **Flight log** report on the Reports page and in backups. Exported flight logs do not contain it. If you delete a flight and import its log again, the mission type returns.
+
 ### Flight Crew
 
 Record who helped with a flight besides the pilot:
@@ -423,6 +433,11 @@ Click the **Filters** header in the sidebar to expand or collapse the filter sec
 - Shows flights that any of the selected people helped with, or flights with **No crew**
 - Someone from the pilot list and a typed name are separate entries, even with the same name
 
+#### Mission Type Filter
+
+- Appears once a flight has a [mission type](#mission-type)
+- Shows flights of any of the selected types, or flights with **No mission type**
+
 #### Color Filter
 
 - Dropdown to select customized assigned flight colors
@@ -453,7 +468,7 @@ Click the **Filters** header in the sidebar to expand or collapse the filter sec
 #### Saved Filter Profiles
 
 - Use the **Saved** dropdown to apply a previously saved filter preset
-- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, tags, color, duration, altitude, distance)
+- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, mission type, tags, color, duration, altitude, distance)
 - If you save with an existing name, the preset is overwritten
 - Presets can be deleted from the dropdown using inline confirmation
 - **None** and the currently selected preset cannot be deleted

@@ -554,6 +554,7 @@
     "documentTitle": "Belge Başlığı",
     "flightPilot": "Pilot",
     "flightCrew": "Ekip",
+    "missionType": "Görev türü",
     "pilotName": "Pilot Adı",
     "defaultTitle": "Uçuş Yönetmeliği Raporu",
     "titlePlaceholder": "Örnek: Uçuş Yönetmeliği Raporu",
@@ -1067,6 +1068,19 @@
     "clear": "Ekip filtresini temizle",
     "flights": "Ekip uçuşları",
     "time": "Ekip süresi"
+  },
+  "mission": {
+    "title": "Görev türü",
+    "short": "Görev",
+    "notSet": "Belirtilmedi",
+    "incident": "Olay",
+    "training": "Eğitim",
+    "other": "Diğer",
+    "placeholder": "Görev türünü yazın…",
+    "none": "Görev türü yok",
+    "all": "Tüm görev türleri",
+    "search": "Görev türü ara…",
+    "clear": "Görev türü filtresini temizle"
   },
   "pilots": {
     "pilot": "Pilot",

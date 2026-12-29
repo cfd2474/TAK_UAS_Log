@@ -551,6 +551,7 @@
     "documentTitle": "Título del Documento",
     "flightPilot": "Piloto",
     "flightCrew": "Tripulación",
+    "missionType": "Tipo de misión",
     "pilotName": "Nombre del Piloto",
     "defaultTitle": "Informe de Regulación de Vuelo",
     "titlePlaceholder": "ej. Informe de Regulación de Vuelo",
@@ -1065,6 +1066,19 @@
     "clear": "Borrar filtro de tripulación",
     "flights": "Vuelos como tripulante",
     "time": "Tiempo como tripulante"
+  },
+  "mission": {
+    "title": "Tipo de misión",
+    "short": "Misión",
+    "notSet": "Sin indicar",
+    "incident": "Incidente",
+    "training": "Entrenamiento",
+    "other": "Otro",
+    "placeholder": "Escribe el tipo de misión…",
+    "none": "Sin tipo de misión",
+    "all": "Todos los tipos de misión",
+    "search": "Buscar tipos de misión…",
+    "clear": "Borrar filtro de tipo de misión"
   },
   "pilots": {
     "pilot": "Piloto",

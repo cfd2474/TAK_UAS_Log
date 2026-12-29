@@ -8,6 +8,7 @@
 
 import appLogo from '@/assets/icon-small.png?inline';
 import { CREW_ROLE_LABEL, crewLabel } from '@/lib/crew';
+import { missionLabel } from '@/lib/mission';
 import { pilotLabel } from '@/lib/pilots';
 import type { TFunction } from 'i18next';
 import type { Flight, FlightDataResponse, TelemetryData } from '@/types';
@@ -40,6 +41,7 @@ export interface HtmlReportFieldConfig {
   notes: boolean;
   flightPilot: boolean;
   flightCrew: boolean;
+  missionType: boolean;
 
   // Equipment
   aircraftName: boolean;
@@ -88,6 +90,7 @@ export const DEFAULT_FIELD_CONFIG: HtmlReportFieldConfig = {
   notes: true,
   flightPilot: true,
   flightCrew: true,
+  missionType: true,
   aircraftName: true,
   droneModel: true,
   droneSerial: true,
@@ -132,6 +135,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       { key: 'notes', label: 'Notes' },
       { key: 'flightPilot', label: 'Pilot' },
       { key: 'flightCrew', label: 'Crew' },
+      { key: 'missionType', label: 'Mission Type' },
     ],
   },
   {
@@ -459,6 +463,7 @@ function buildFlightColumns(
     const lon = fd.flight.homeLon ?? fd.data.telemetry.longitude?.[0];
     generalItems.push({ label: tr('report.takeoffLocation', 'Takeoff Location'), value: lat != null && lon != null ? `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}` : '—' });
   }
+  if (fc.missionType && fd.flight.mission) generalItems.push({ label: tr('report.missionType', 'Mission Type'), value: esc(missionLabel(fd.flight.mission, (key) => tr(key, key))) });
   if (fc.flightPilot && fd.flight.pilot) generalItems.push({ label: tr('report.flightPilot', 'Pilot'), value: esc(pilotLabel(fd.flight.pilot)) });
   if (fc.flightCrew && fd.flight.crew?.length) {
     const crew = fd.flight.crew.map((member) => `${esc(crewLabel(member))} – ${esc(tr(CREW_ROLE_LABEL[member.role], member.role))}`);
