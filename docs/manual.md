@@ -864,17 +864,25 @@ Record what is wrong with an aircraft, battery, payload or controller, and what 
 
 ### Pilots page
 
-**Pilots** lists the profile's pilots with their agency, pilot type, license number, notes, flights, flight time, distance and last flight. The page counts all flights, whatever the sidebar filters.
+**Pilots** lists the profile's pilots with their agency, pilot type, license, notes, flights, flight time, distance and last flight. The page counts all flights, whatever the sidebar filters.
 
 - Pilots appear by themselves when a flight log names them. Select **Add pilot** to add one yourself.
-- Select **Edit** to set the agency, name, pilot ID, pilot type (**Part 107**, **COA/COW** or **Other**), license number and notes. A changed name, pilot ID or agency shows on all the pilot's flights.
+- Select **Edit** to set the agency, name, pilot ID, pilot type (**Part 107**, **COA/COW** or **Other**), license number, issue and expiry date, and notes. A changed name, pilot ID or agency shows on all the pilot's flights.
 - Only pilots without flights can be deleted. First give their flights to another pilot.
-- Pilot type, license number and notes are only shown on this page. Flights, exports and reports do not contain them. Backups do, so keep those safe.
+- Pilot type, license details and notes are only shown on this page. Flights, exports and reports do not contain them. Backups do, so keep those safe.
+
+**License expiry:** enter the date to renew by. For Part 107, whose certificate itself does not expire, that is the date the next recurrent training is due. Dates within 60 days are shown in amber and past ones in red, and the top of the page counts both. A license is still valid on its expiry date.
+
+**Recent flying:** choose the last 30, 60, 90 or 365 days to see each pilot's flights, flight time and night flights in that period.
+
+- A flight counts as a night flight when it took off or landed between the end of evening civil twilight and the start of morning civil twilight, worked out for the takeoff location and date. This is stricter than the **Night Flight** tag, which goes by the clock.
+- `(?)` marks pilots with flights that have no takeoff location, so day and night cannot be told apart. They are not counted as night flights.
+- The figures only cover flights in this profile. They do not decide whether a pilot meets a rule.
 
 **Import CSV** adds or completes many pilots at once:
 
-1. Select **Download template** and fill in one pilot per row. A name or a pilot ID is required. The pilot type is `107`, `COA/COW` or `Other`.
-2. Save the file as CSV and select **Choose CSV file**. The window shows which pilots are new and which will be updated. Nothing is saved yet.
+1. Select **Download template** and fill in one pilot per row. A name or a pilot ID is required. The pilot type is `107`, `COA/COW` or `Other`. Write dates as `YYYY-MM-DD`. If your spreadsheet changes them to another style, day and month are read in the order of the date format in Settings.
+2. Save the file as CSV and select **Choose CSV file**. The window shows which pilots are new and which will be updated, with their license dates. Nothing is saved yet.
 3. Select **Import**. If a row has a problem, nothing is imported and the window names the row.
 
 A row belongs to a listed pilot when the agency and pilot ID match, or, when neither has an ID, when the agency and name match. Filled cells replace what is listed; empty cells change nothing.

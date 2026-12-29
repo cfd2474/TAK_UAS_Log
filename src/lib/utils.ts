@@ -151,6 +151,11 @@ const DATE_FORMAT_CONFIGS: Record<string, DateFormatConfig> = {
   'YYYY. M. D.': { order: 'YMD', separator: '. ', padded: false, trailing: '.' },
 };
 
+/** Whether days, months or years come first in a date format. */
+export function dateOrder(dateLocale: string): DateOrder | undefined {
+  return DATE_FORMAT_CONFIGS[resolveDateFormat(dateLocale)]?.order;
+}
+
 /** Mapping from legacy locale-based date format values to pattern strings. */
 export const LEGACY_DATE_LOCALE_MAP: Record<string, DateFormatPattern> = {
   'en-GB': 'DD/MM/YYYY',
@@ -324,4 +329,9 @@ export function resolveThemeMode(mode: 'system' | 'dark' | 'light'): 'dark' | 'l
     return 'dark';
   }
   return mode;
+}
+
+/** Write a day given as "YYYY-MM-DD" in the chosen date format. */
+export function formatIsoDay(day: string, pattern: string, lang?: string): string {
+  return formatDateDisplay(new Date(`${day}T12:00:00`), pattern, lang);
 }

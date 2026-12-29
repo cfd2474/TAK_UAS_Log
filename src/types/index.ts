@@ -44,6 +44,10 @@ export type PilotType = 'part107' | 'coa_cow' | 'other';
 export interface PilotCredentials {
   type: PilotType | null;
   licenseNumber: string;
+  /** "YYYY-MM-DD" */
+  issuedOn: string | null;
+  /** "YYYY-MM-DD", the last valid day. */
+  expiresOn: string | null;
   notes: string;
 }
 

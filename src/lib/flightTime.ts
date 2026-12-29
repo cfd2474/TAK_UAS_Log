@@ -3,11 +3,16 @@ import type { Flight } from '@/types';
 import { formatDateTime } from './utils';
 
 /** Where the flight took off, or undefined when unknown. */
-function flightTimeZone({ homeLat, homeLon }: Pick<Flight, 'homeLat' | 'homeLon'>): string | undefined {
+export function flightLocation({ homeLat, homeLon }: Pick<Flight, 'homeLat' | 'homeLon'>) {
   const hasLocation = homeLat != null && homeLon != null
     && Math.abs(homeLat) <= 90 && Math.abs(homeLon) <= 180
     && (homeLat !== 0 || homeLon !== 0);
-  return hasLocation ? lookupTimeZone(homeLat, homeLon) : undefined;
+  return hasLocation ? { latitude: homeLat, longitude: homeLon } : undefined;
+}
+
+function flightTimeZone(flight: Pick<Flight, 'homeLat' | 'homeLon'>): string | undefined {
+  const place = flightLocation(flight);
+  return place && lookupTimeZone(place.latitude, place.longitude);
 }
 
 export function formatFlightDateTime(

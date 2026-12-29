@@ -9,11 +9,11 @@ export const PILOT_TYPE_LABEL: Record<PilotType, string> = {
   part107: 'pilots.typePart107', coa_cow: 'pilots.typeCoaCow', other: 'pilots.typeOther',
 };
 
-export const NO_CREDENTIALS: PilotCredentials = { type: null, licenseNumber: '', notes: '' };
+export const NO_CREDENTIALS: PilotCredentials = { type: null, licenseNumber: '', issuedOn: null, expiresOn: null, notes: '' };
 
 interface PilotFormProps {
   initial?: Partial<PilotDetails>;
-  /** Also ask for type, license number and notes, starting with these. */
+  /** Also ask for type, license and notes, starting with these. */
   credentials?: PilotCredentials;
   /** Known agencies, offered while typing. */
   agencies: string[];
@@ -107,6 +107,22 @@ export function PilotForm({
               className={`${pilotInputClass} mt-1`}
             />
           </label>
+          <div>
+            <div className="flex gap-3">
+              {(['issuedOn', 'expiresOn'] as const).map((key) => (
+                <label key={key} className="block flex-1 min-w-0 text-xs text-gray-400">
+                  {t(`pilots.${key}`)}
+                  <input
+                    type="date"
+                    value={credentials[key] ?? ''}
+                    onChange={(e) => setCredentials({ ...credentials, [key]: e.target.value || null })}
+                    className={`${pilotInputClass} mt-1`}
+                  />
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-gray-500">{t('pilots.expiryNote')}</p>
+          </div>
           <label className="block text-xs text-gray-400">
             {t('equipment.notes')}
             <textarea

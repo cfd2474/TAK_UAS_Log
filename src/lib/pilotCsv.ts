@@ -1,6 +1,7 @@
+import { readTypedDate } from '@/lib/typedDate';
 import type { PilotEdit, PilotType } from '@/types';
 
-type Column = 'name' | 'pilotId' | 'agency' | 'type' | 'licenseNumber' | 'notes';
+type Column = 'name' | 'pilotId' | 'agency' | 'type' | 'licenseNumber' | 'issuedOn' | 'expiresOn' | 'notes';
 
 /** Column titles of the template. They stay English, so one file works in every language. */
 const HEADERS: Record<Column, string> = {
@@ -9,6 +10,8 @@ const HEADERS: Record<Column, string> = {
   agency: 'Agency',
   type: 'Pilot type (107, COA/COW or Other)',
   licenseNumber: 'License number',
+  issuedOn: 'Issue date (YYYY-MM-DD)',
+  expiresOn: 'Expiry date (YYYY-MM-DD)',
   notes: 'Notes',
 };
 
@@ -24,6 +27,8 @@ export interface PilotCsvRow {
   edit: PilotEdit;
   /** A pilot type that is none of the known ones. */
   unknownType?: string;
+  /** A date that cannot be read for certain. */
+  unknownDate?: string;
 }
 
 export const PILOT_CSV_TEMPLATE = `\uFEFF${Object.values(HEADERS).map((title) => `"${title}"`).join(',')}\r\n`;
@@ -73,8 +78,11 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-/** Pilots in a CSV file, or null when it has neither a name nor a pilot ID column. */
-export function readPilotCsv(text: string): PilotCsvRow[] | null {
+/**
+ * Pilots in a CSV file, or null when it has neither a name nor a pilot ID column.
+ * `dateFormat` is the one in Settings.
+ */
+export function readPilotCsv(text: string, dateFormat: string): PilotCsvRow[] | null {
   const [titles = [], ...rows] = parseCsv(text.replace(/^\uFEFF/, ''));
   const positions = new Map(titles.map((title, index) => [plain(title), index]));
   const column = (key: Column) => positions.get(plain(HEADERS[key]));
@@ -88,13 +96,16 @@ export function readPilotCsv(text: string): PilotCsvRow[] | null {
     if (cells.every((value) => !value.trim())) return [];
     const typed = cell('type');
     const type = TYPES[plain(typed)] ?? null;
+    const issuedOn = readTypedDate(cell('issuedOn'), dateFormat);
+    const expiresOn = readTypedDate(cell('expiresOn'), dateFormat);
     return [{
       row: index + 2,
       edit: {
         name: cell('name'), pilotId: cell('pilotId'), agency: cell('agency'),
-        credentials: { type, licenseNumber: cell('licenseNumber'), notes: cell('notes') },
+        credentials: { type, licenseNumber: cell('licenseNumber'), issuedOn, expiresOn, notes: cell('notes') },
       },
       unknownType: typed && !type ? typed : undefined,
+      unknownDate: (!issuedOn && cell('issuedOn')) || (!expiresOn && cell('expiresOn')) || undefined,
     }];
   });
 }

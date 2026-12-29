@@ -1,6 +1,7 @@
 //! Who flew: pilot details and the rule that decides when two are the same
 //! person. Storage is in `pilot_store.rs`.
 
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 pub const MAX_FIELD_CHARS: usize = 200;
@@ -59,6 +60,9 @@ pub struct PilotCredentials {
     #[serde(rename = "type")]
     pub kind: Option<PilotType>,
     pub license_number: String,
+    pub issued_on: Option<NaiveDate>,
+    /// The last day it is valid, or by when it has to be renewed.
+    pub expires_on: Option<NaiveDate>,
     pub notes: String,
 }
 
@@ -67,6 +71,8 @@ impl PilotCredentials {
         let credentials = Self {
             kind: self.kind,
             license_number: clean(&self.license_number),
+            issued_on: self.issued_on,
+            expires_on: self.expires_on,
             notes: self.notes.trim().to_owned(),
         };
         if credentials.license_number.chars().count() > MAX_FIELD_CHARS {
@@ -74,6 +80,9 @@ impl PilotCredentials {
         }
         if credentials.notes.chars().count() > MAX_NOTES_CHARS {
             return Err("notes can have up to 2000 characters");
+        }
+        if matches!((self.issued_on, self.expires_on), (Some(from), Some(to)) if to < from) {
+            return Err("the expiry date is before the issue date");
         }
         Ok(credentials)
     }
@@ -84,6 +93,8 @@ impl PilotCredentials {
         Self {
             kind: self.kind.or(other.kind),
             license_number: filled(self.license_number, other.license_number),
+            issued_on: self.issued_on.or(other.issued_on),
+            expires_on: self.expires_on.or(other.expires_on),
             notes: filled(self.notes, other.notes),
         }
     }
@@ -236,6 +247,7 @@ mod tests {
             kind,
             license_number: license.into(),
             notes: notes.into(),
+            ..Default::default()
         };
         let typed = of(Some(PilotType::Part107), "  AB  12 ", " line 1\nline 2 ");
         let stored = of(Some(PilotType::Part107), "AB 12", "line 1\nline 2");
@@ -245,6 +257,25 @@ mod tests {
         assert_eq!(
             of(None, "own", "").or(of(Some(PilotType::Other), "other", "n")),
             of(Some(PilotType::Other), "own", "n")
+        );
+    }
+
+    #[test]
+    fn a_license_cannot_expire_before_it_was_issued() {
+        let of = |issued: &str, expires: &str| -> PilotCredentials {
+            serde_json::from_value(json!({"issuedOn": issued, "expiresOn": expires})).unwrap()
+        };
+        assert!(of("2025-05-01", "2025-05-01").validated().is_ok());
+        assert!(of("2025-05-02", "2025-05-01").validated().is_err());
+        let only_expiry: PilotCredentials =
+            serde_json::from_value(json!({"expiresOn": "2025-05-01"})).unwrap();
+        assert_eq!(
+            of("2024-01-01", "2024-02-01").or(only_expiry.clone()),
+            of("2024-01-01", "2024-02-01")
+        );
+        assert_eq!(
+            only_expiry.or(of("2024-01-01", "2024-02-01")),
+            of("2024-01-01", "2025-05-01")
         );
     }
 

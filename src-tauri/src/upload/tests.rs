@@ -524,7 +524,8 @@ async fn keeps_the_pilot_and_offers_the_pilot_list_only_to_users() {
         StatusCode::OK
     );
     let licensed = json!({"name": "Jane", "pilotId": "107-1", "agency": "County",
-        "credentials": {"type": "part107", "licenseNumber": "L-1", "notes": "Night"}});
+        "credentials": {"type": "part107", "licenseNumber": "L-1",
+            "issuedOn": "2025-06-01", "expiresOn": null, "notes": "Night"}});
     let saved = body(f.client.put(&record).json(&licensed).send().await.unwrap()).await;
     assert!(saved.get("credentials").is_none());
     let list = body(f.client.get(&pilots).send().await.unwrap()).await;

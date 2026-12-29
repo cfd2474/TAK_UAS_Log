@@ -21,6 +21,8 @@ pub(super) const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS pilots (
 ALTER TABLE pilots ADD COLUMN IF NOT EXISTS pilot_type VARCHAR DEFAULT '';
 ALTER TABLE pilots ADD COLUMN IF NOT EXISTS license_number VARCHAR DEFAULT '';
 ALTER TABLE pilots ADD COLUMN IF NOT EXISTS notes VARCHAR DEFAULT '';
+ALTER TABLE pilots ADD COLUMN IF NOT EXISTS license_issued DATE;
+ALTER TABLE pilots ADD COLUMN IF NOT EXISTS license_expires DATE;
 ALTER TABLE flight_customizations ADD COLUMN IF NOT EXISTS pilot_ref VARCHAR;";
 
 fn read_pilots(conn: &Connection, source: &str) -> Result<Vec<Pilot>, DatabaseError> {
@@ -46,14 +48,28 @@ fn all(conn: &Connection) -> Result<Vec<Pilot>, DatabaseError> {
     read_pilots(conn, "pilots")
 }
 
-/// Credentials by record ID.
+/// Credentials by record ID. Older backups lack some or all of the columns.
 fn read_credentials(
     conn: &Connection,
     source: &str,
 ) -> Result<HashMap<String, PilotCredentials>, DatabaseError> {
-    let mut stmt = conn.prepare(&format!(
-        "SELECT id, COALESCE(pilot_type, ''), COALESCE(license_number, ''), COALESCE(notes, '') FROM {source}"
-    ))?;
+    let present = conn
+        .prepare(&format!("DESCRIBE SELECT * FROM {source}"))?
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    let columns = [
+        "pilot_type",
+        "license_number",
+        "notes",
+        "license_issued",
+        "license_expires",
+    ]
+    .map(|name| match present.iter().any(|column| column == name) {
+        true => format!("COALESCE({name}::VARCHAR, '')"),
+        false => "''".to_owned(),
+    })
+    .join(", ");
+    let mut stmt = conn.prepare(&format!("SELECT id, {columns} FROM {source}"))?;
     let credentials = stmt
         .query_map([], |row| {
             Ok((
@@ -62,6 +78,8 @@ fn read_credentials(
                     kind: PilotType::from_name(&row.get::<_, String>(1)?),
                     license_number: row.get(2)?,
                     notes: row.get(3)?,
+                    issued_on: row.get::<_, String>(4)?.parse().ok(),
+                    expires_on: row.get::<_, String>(5)?.parse().ok(),
                 },
             ))
         })?
@@ -75,11 +93,14 @@ fn save_credentials(
     credentials: &PilotCredentials,
 ) -> Result<(), DatabaseError> {
     conn.execute(
-        "UPDATE pilots SET pilot_type = ?, license_number = ?, notes = ? WHERE id = ?",
+        "UPDATE pilots SET pilot_type = ?, license_number = ?, notes = ?,
+             license_issued = ?::DATE, license_expires = ?::DATE WHERE id = ?",
         params![
             credentials.kind.map_or("", PilotType::as_str),
             credentials.license_number,
             credentials.notes,
+            credentials.issued_on.map(|day| day.to_string()),
+            credentials.expires_on.map(|day| day.to_string()),
             id
         ],
     )?;
@@ -150,11 +171,7 @@ pub(super) fn apply_saved_choice(
 pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseError> {
     let path = parquet.to_string_lossy().replace('\'', "''");
     let source = format!("read_parquet('{path}')");
-    let mut saved = if has_credentials(conn, &source)? {
-        read_credentials(conn, &source)?
-    } else {
-        HashMap::new()
-    };
+    let mut saved = read_credentials(conn, &source)?;
     let current_credentials = read_credentials(conn, "pilots")?;
     for pilot in read_pilots(conn, &source)? {
         let known = all(conn)?;
@@ -166,9 +183,14 @@ pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseE
             insert(conn, &pilot)?;
         }
         let current = current.unwrap_or(&pilot);
-        if let Some(from_backup) = saved.remove(&pilot.id) {
+        if let Some(mut from_backup) = saved.remove(&pilot.id) {
             let own = current_credentials.get(&current.id).cloned();
-            let merged = own.unwrap_or_default().or(from_backup);
+            let own = own.unwrap_or_default();
+            // Dates of an earlier license do not belong to the current one.
+            if own.issued_on.or(own.expires_on).is_some() {
+                (from_backup.issued_on, from_backup.expires_on) = (None, None);
+            }
+            let merged = own.or(from_backup);
             save_credentials(conn, &current.id, &merged)?;
         }
         if current.id == pilot.id {
@@ -182,15 +204,6 @@ pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseE
         }
     }
     Ok(())
-}
-
-/// Backups made before 4.16 have no credentials.
-fn has_credentials(conn: &Connection, source: &str) -> Result<bool, DatabaseError> {
-    let columns = conn
-        .prepare(&format!("DESCRIBE SELECT * FROM {source}"))?
-        .query_map([], |row| row.get::<_, String>(0))?
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(columns.iter().any(|name| name == "license_number"))
 }
 
 fn require(conn: &Connection, id: &str) -> Result<(), DatabaseError> {
@@ -315,6 +328,11 @@ impl Database {
                 pilot.details.name = details.name;
             }
             let merged = wanted.or(recorded.clone());
+            // A new date may not fit the one already recorded.
+            if let Err(reason) = merged.validated() {
+                results.push(PilotImportRow::Invalid(reason));
+                continue;
+            }
             if pilot == *current && merged == recorded {
                 results.push(PilotImportRow::Unchanged);
             } else {
@@ -418,6 +436,7 @@ mod tests {
             kind,
             license_number: license.into(),
             notes: notes.into(),
+            ..Default::default()
         });
         PilotEdit {
             credentials,
@@ -573,6 +592,57 @@ mod tests {
             assert_eq!(Some(credentials_of(&target, "Jane")), merged.credentials);
             assert_eq!(credentials_of(&target, "Bob").license_number, "2");
         }
+    }
+
+    fn dated(edit: PilotEdit, issued: &str, expires: &str) -> PilotEdit {
+        let credentials = Some(PilotCredentials {
+            issued_on: issued.parse().ok(),
+            expires_on: expires.parse().ok(),
+            ..edit.credentials.clone().unwrap_or_default()
+        });
+        PilotEdit {
+            credentials,
+            ..edit
+        }
+    }
+
+    #[test]
+    fn license_dates_are_kept_and_restored() {
+        let (dir, db) = open();
+        let jane = dated(edit("City", "Jane", "1"), "2024-02-29", "2026-02-28");
+        let id = db.create_pilot(&jane).unwrap().id;
+        assert_eq!(Some(credentials_of(&db, "Jane")), jane.credentials);
+        assert!(matches!(
+            db.update_pilot(&id, &dated(jane.clone(), "2026-03-01", "2026-02-28")),
+            Err(DatabaseError::InvalidPilot(_))
+        ));
+        let backup = dir.path().join("test.backup");
+        db.export_backup(&backup).unwrap();
+
+        // Renewed since, without a known expiry: the old one must not return.
+        let renewed = dated(jane.clone(), "2026-01-15", "");
+        db.update_pilot(&id, &renewed).unwrap();
+        db.import_backup(&backup).unwrap();
+        assert_eq!(Some(credentials_of(&db, "Jane")), renewed.credentials);
+        let (_other_dir, other) = open();
+        other.create_pilot(&edit("City", "Jane", "1")).unwrap();
+        other.import_backup(&backup).unwrap();
+        assert_eq!(Some(credentials_of(&other, "Jane")), jane.credentials);
+    }
+
+    #[test]
+    fn imported_dates_must_fit_the_recorded_ones() {
+        let (_dir, db) = open();
+        let jane = dated(edit("City", "Jane", "1"), "2025-01-01", "2027-01-01");
+        db.create_pilot(&jane).unwrap();
+        let too_early = dated(edit("City", "", "1"), "", "2024-06-01");
+        let results = db.import_pilots(&[too_early], false).unwrap();
+        assert!(matches!(results[..], [PilotImportRow::Invalid(_)]));
+        let renewed = dated(edit("City", "", "1"), "", "2029-01-01");
+        let results = db.import_pilots(&[renewed], false).unwrap();
+        assert_eq!(results, [PilotImportRow::Updated]);
+        let expected = dated(jane, "2025-01-01", "2029-01-01");
+        assert_eq!(Some(credentials_of(&db, "Jane")), expected.credentials);
     }
 
     #[test]

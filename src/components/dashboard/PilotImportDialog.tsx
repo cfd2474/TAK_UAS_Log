@@ -4,6 +4,8 @@ import { Dialog } from '@/components/ui/Dialog';
 import { downloadFile, importPilots } from '@/lib/api';
 import { decodeCsv, PILOT_CSV_TEMPLATE, readPilotCsv, type PilotCsvRow } from '@/lib/pilotCsv';
 import { pilotLabel } from '@/lib/pilots';
+import { formatIsoDay } from '@/lib/utils';
+import { useFlightStore } from '@/stores/flightStore';
 import type { PilotImportRow } from '@/types';
 
 interface PilotImportDialogProps {
@@ -21,6 +23,8 @@ interface CheckedFile {
 /** Add or complete many pilots from a CSV file, after showing what will change. */
 export function PilotImportDialog({ onImported, onClose }: PilotImportDialogProps) {
   const { t } = useTranslation();
+  const dateLocale = useFlightStore((state) => state.dateLocale);
+  const appLanguage = useFlightStore((state) => state.appLanguage);
   const [file, setFile] = useState<CheckedFile | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -38,7 +42,7 @@ export function PilotImportDialog({ onImported, onClose }: PilotImportDialogProp
   };
   const check = (chosen: File) => run(async () => {
     setFile(null);
-    const rows = readPilotCsv(decodeCsv(await chosen.arrayBuffer()));
+    const rows = readPilotCsv(decodeCsv(await chosen.arrayBuffer()), dateLocale);
     if (!rows) throw new Error(t('pilots.importNoColumns'));
     if (!rows.length) throw new Error(t('pilots.importEmpty'));
     const results = await importPilots(rows.map((row) => row.edit), true);
@@ -57,6 +61,7 @@ export function PilotImportDialog({ onImported, onClose }: PilotImportDialogProp
   const problem = (row: PilotCsvRow, result: PilotImportRow): string | null => {
     if (!row.edit.name && !row.edit.pilotId) return t('pilots.required');
     if (row.unknownType) return t('pilots.importUnknownType', { type: row.unknownType });
+    if (row.unknownDate) return t('pilots.importUnknownDate', { date: row.unknownDate });
     if (result.result === 'repeats') return t('pilots.importRepeats', { row: file?.rows[result.reason].row });
     return result.result === 'invalid' ? result.reason : null;
   };
@@ -64,8 +69,15 @@ export function PilotImportDialog({ onImported, onClose }: PilotImportDialogProp
     const text = problem(row, file.results[index]);
     return text ? [{ row: row.row, text }] : [];
   }) ?? [];
+  // The month is written out, so a day and month read the wrong way round stand out.
+  const label = ({ edit }: PilotCsvRow) => {
+    const { issuedOn, expiresOn } = edit.credentials ?? {};
+    const dates = ([['issuedOn', issuedOn], ['expiresOn', expiresOn]] as const)
+      .flatMap(([key, day]) => (day ? [`${t(`pilots.${key}`)}: ${formatIsoDay(day, dateLocale, appLanguage)}`] : []));
+    return [pilotLabel(edit), ...dates].join(' · ');
+  };
   const labels = (result: 'added' | 'updated' | 'unchanged') =>
-    file?.rows.filter((_, index) => file.results[index].result === result).map((row) => pilotLabel(row.edit)) ?? [];
+    file?.rows.filter((_, index) => file.results[index].result === result).map(label) ?? [];
   const groups = [
     { label: t('pilots.importNew'), names: labels('added') },
     { label: t('pilots.importUpdated'), names: labels('updated') },

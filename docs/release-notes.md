@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.19.0 — 2026-12-29
+
+- **License expiry:** record when each pilot's license was issued and by when it has to be renewed. The Pilots page marks dates within 60 days and dates that have passed. The CSV template has both dates; files made with an older template still work. See the [manual](../docs/manual.md#pilots-page).
+- **Recent flying:** the Pilots page shows each pilot's flights, flight time and night flights in the last 30, 60, 90 or 365 days. Night is worked out from the position of the sun at takeoff and landing.
+
 ## v4.18.0 — 2026-12-29
 
 - **Defects:** report what is wrong with an aircraft, battery, payload or controller, on the Equipment page or on the page of a flight. Each defect has a severity, a stage from reported to closed, and a dated history of what was done. See the [manual](../docs/manual.md#defects).
