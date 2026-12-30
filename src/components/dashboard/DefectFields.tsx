@@ -51,6 +51,30 @@ export function DefectDetailsFields({ value, onChange, flights }: DetailsFieldsP
   );
 }
 
+interface NoteFieldsProps {
+  value: { note: string; author: string };
+  onChange: (values: { note?: string; author?: string }) => void;
+  /** Names to choose from while typing. */
+  authors: string[];
+}
+
+/** Free text and who wrote it. */
+export function NoteFields({ value, onChange, authors }: NoteFieldsProps) {
+  const { t } = useTranslation();
+  const listId = useId();
+  return (
+    <>
+      <DefectField label={t('defects.note')}>
+        <textarea rows={3} value={value.note} maxLength={2000} onChange={(e) => onChange({ note: e.target.value })} className={`${inputClass} resize-y`} />
+      </DefectField>
+      <DefectField label={t('defects.author')}>
+        <input type="text" value={value.author} maxLength={200} list={listId} onChange={(e) => onChange({ author: e.target.value })} className={inputClass} />
+      </DefectField>
+      <datalist id={listId}>{authors.map((author) => <option key={author} value={author} />)}</datalist>
+    </>
+  );
+}
+
 interface UpdateFieldsProps {
   value: DefectUpdate;
   onChange: (values: Partial<DefectUpdate>) => void;
@@ -62,7 +86,6 @@ interface UpdateFieldsProps {
 /** How things stand, and who says so. */
 export function DefectUpdateFields({ value, onChange, authors, withStage }: UpdateFieldsProps) {
   const { t } = useTranslation();
-  const listId = useId();
   return (
     <>
       <div className="flex gap-3 [&>label]:flex-1 [&>label]:min-w-0">
@@ -79,13 +102,7 @@ export function DefectUpdateFields({ value, onChange, authors, withStage }: Upda
           </select>
         </DefectField>
       </div>
-      <DefectField label={t('defects.note')}>
-        <textarea rows={3} value={value.note} maxLength={2000} onChange={(e) => onChange({ note: e.target.value })} className={`${inputClass} resize-y`} />
-      </DefectField>
-      <DefectField label={t('defects.author')}>
-        <input type="text" value={value.author} maxLength={200} list={listId} onChange={(e) => onChange({ author: e.target.value })} className={inputClass} />
-      </DefectField>
-      <datalist id={listId}>{authors.map((author) => <option key={author} value={author} />)}</datalist>
+      <NoteFields value={value} onChange={onChange} authors={authors} />
     </>
   );
 }

@@ -48,7 +48,7 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
   const loadEquipmentNames = useFlightStore((state) => state.loadEquipmentNames);
   const isLight = resolveThemeMode(useFlightStore((state) => state.themeMode)) === 'light';
   const { rows, items, failed, reload, pairs, componentLabel } = useEquipmentRows(flights);
-  const { health, failed: healthFailed, reload: reloadHealth } = useEquipmentHealth(flights);
+  const { health, current, failed: healthFailed, reload: reloadHealth } = useEquipmentHealth(flights);
   const { defects, failed: defectsFailed, reload: reloadDefects } = useDefects(flights);
   const open = useMemo(() => openDefects(defects ?? []), [defects]);
   const [tab, setTab] = useState(initialTab);
@@ -199,7 +199,7 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
         rows={rows} flights={flights} onOpenFlight={onOpenFlight}
       />
       <EquipmentHealthSection
-        rows={rows} health={health} failed={healthFailed} onRetry={() => void reloadHealth()}
+        rows={rows} health={health} current={current} failed={healthFailed} onRetry={() => void reloadHealth()}
         flights={flights} onOpenFlight={onOpenFlight}
       />
       <MaintenanceSection rows={maintained} pairs={pairs} isLight={isLight} />

@@ -24,6 +24,7 @@ use crate::parser::LogParser;
 use crate::profile_auth;
 use crate::session_store::SessionStore;
 use crate::crew_api::set_crew;
+use crate::alert_api::{dismiss_alert, list_dismissals, undo_dismissal};
 use crate::defect_api::{
     correct_defect, create_defect, delete_defect, list_defects, update_defect,
 };
@@ -3130,6 +3131,11 @@ pub(crate) fn build_router_with_mcp(
             put(correct_defect).delete(delete_defect),
         )
         .route("/api/defects/:id/events", post(update_defect))
+        .route(
+            "/api/alert_dismissals",
+            get(list_dismissals).post(dismiss_alert),
+        )
+        .route("/api/alert_dismissals/:id", delete(undo_dismissal))
         .route("/api/equipment_names", get(get_equipment_names))
         .route("/api/equipment_names", post(set_equipment_name))
         .route("/api/profiles", get(list_profiles))

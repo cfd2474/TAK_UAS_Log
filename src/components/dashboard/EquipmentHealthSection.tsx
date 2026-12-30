@@ -20,8 +20,10 @@ const isRetired = (row: NamedEquipmentRow) => row.retired;
 
 interface EquipmentHealthSectionProps {
   rows: NamedEquipmentRow[];
-  /** Null until loaded. */
+  /** As recorded, for the history. Null until loaded. */
   health: HealthBySerial | null;
+  /** Without what was dismissed, for the condition. */
+  current: HealthBySerial | null;
   failed: boolean;
   onRetry: () => void;
   flights: Flight[];
@@ -29,7 +31,7 @@ interface EquipmentHealthSectionProps {
 }
 
 /** Condition of each battery and aircraft in its latest flights. */
-export function EquipmentHealthSection({ rows, health, failed, onRetry, flights, onOpenFlight }: EquipmentHealthSectionProps) {
+export function EquipmentHealthSection({ rows, health, current, failed, onRetry, flights, onOpenFlight }: EquipmentHealthSectionProps) {
   const { t } = useTranslation();
   const locale = useFlightStore((state) => state.locale);
   const [batterySort, setBatterySort] = useState(WORST_FIRST);
@@ -37,10 +39,10 @@ export function EquipmentHealthSection({ rows, health, failed, onRetry, flights,
   const [selected, setSelected] = useState<NamedEquipmentRow | null>(null);
 
   // Aircraft without a serial cannot be told apart, so they have no condition of their own.
-  const batteries = useMemo<BatteryRow[]>(() => (health ? rows : []).flatMap((row) => (
-    row.type === 'battery' && row.item ? [{ ...row, ...batterySummary(health?.battery.get(row.item.serial)) }] : [])), [rows, health]);
-  const aircraft = useMemo<AircraftRow[]>(() => (health ? rows : []).flatMap((row) => (
-    row.type === 'aircraft' && row.item ? [{ ...row, ...aircraftSummary(health?.aircraft.get(row.item.serial)) }] : [])), [rows, health]);
+  const batteries = useMemo<BatteryRow[]>(() => (current ? rows : []).flatMap((row) => (
+    row.type === 'battery' && row.item ? [{ ...row, ...batterySummary(current?.battery.get(row.item.serial)) }] : [])), [rows, current]);
+  const aircraft = useMemo<AircraftRow[]>(() => (current ? rows : []).flatMap((row) => (
+    row.type === 'aircraft' && row.item ? [{ ...row, ...aircraftSummary(current?.aircraft.get(row.item.serial)) }] : [])), [rows, current]);
 
   const number = (value: number | null, decimals: number, unit = '') =>
     (value === null ? '—' : `${fmtNum(value, decimals, locale)} ${unit}`.trim());

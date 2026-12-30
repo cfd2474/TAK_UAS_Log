@@ -9,6 +9,7 @@ pub mod dronedeploy_parser;
 pub mod dronelogbook_parser;
 pub mod crew;
 pub mod crew_api;
+pub mod alerts;
 pub mod defects;
 pub mod equipment;
 pub mod import_row;
@@ -27,6 +28,7 @@ mod profile_lockout;
 pub mod pilots;
 pub mod place;
 
+pub mod alert_api;
 pub mod defect_api;
 pub mod equipment_api;
 

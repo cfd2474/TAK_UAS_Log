@@ -628,6 +628,7 @@ export function Dashboard() {
               flights={flights}
               onOpenEquipment={(type) => { setEquipmentTab(type); setActiveView('equipment'); }}
               onOpenPilots={() => setActiveView('pilots')}
+              onOpenFlight={openFlight}
             />
           </div>
         ) : activeView === 'equipment' ? (

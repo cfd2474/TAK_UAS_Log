@@ -1178,11 +1178,36 @@ View per-minute charge usage over time:
 | **License** | Expired | Expires within 60 days |
 | **Registration** | An aircraft's registration has expired | Expires within 60 days |
 
-- Select a name to go to the Equipment or Pilots page, where you can take care of it.
-- Alerts cannot be dismissed. An alert disappears once its cause is resolved, such as when a defect is closed, maintenance is recorded or a new expiry date is entered.
-- Health is based on the latest 5 flights with health data, so its alert goes away after 5 flights without a finding, or when the item is marked as retired.
+- Select a health alert to see the flights it comes from, open them, or dismiss it. See [Deal with a health alert](#deal-with-a-health-alert).
+- Any other alert takes you to the Equipment or Pilots page. It cannot be dismissed. It disappears once its cause is resolved, such as when a defect is closed, maintenance is recorded or a new expiry date is entered.
+- Every finding about an item has its own alert. It covers the item's latest 5 flights with health data, so it also goes away after 5 flights without that finding, or when the item is marked as retired.
 - Retired equipment gives no alerts. Both batteries of a pair share their maintenance alerts.
 - Alerts are only shown in the app. No e-mail or other message is sent.
+
+#### Deal with a health alert
+
+![Window of a health alert with the flight, a note and the button Dismiss](images/alert-dialog.webp)
+
+- **Found in** lists the flights with this finding. Select one to open it.
+- **Dismiss** removes the alert for these flights. You can say why and who decided it. The alert comes back when a later flight has the same finding.
+- **Don't alert for this message again** turns off one kind of message for all equipment in the profile. It is offered for messages from the aircraft that have a DJI code, not for battery measurements.
+- Both also change the status under Health on the Equipment page. The flight page and the item's **History** always keep what was recorded.
+
+Below the alerts:
+
+- **Dismissed** lists what was dismissed, when, by whom and why. **Undo** brings the alert back while the finding is still among the latest 5 flights.
+- **Messages without alerts** lists the messages that are turned off. **Alert again** turns one back on.
+
+These messages describe the situation and not the condition of the aircraft, so they are off from the start:
+
+| Message | DJI code |
+|---------|----------|
+| Area under aircraft unsuitable for landing | `0x1F200000`, also written `522190848` |
+| Gimbal pitch axis endpoint reached | `0x1D050002` |
+| Aircraft on moving platform | `0x161000A4` |
+| Aircraft pitch angle too large. This one cannot be turned on | `0x16100015` |
+
+Dismissed alerts and the messages that are turned off belong to the profile and are in its backups. A dismissal stays with its flight when the flight is deleted and its log is imported again.
 
 ### Equipment page
 
@@ -1212,7 +1237,7 @@ A row belongs to a listed aircraft when the serial number matches; capital and s
 
 Everything else fills in by itself once a flight log with the same serial number arrives: flights, flight time, distance, last flight, firmware, and the agency of the first pilot who flew it. Enter the serial number exactly as the aircraft reports it, or its flights appear as a second aircraft.
 
-**Health** shows the condition of each battery and aircraft, based on its latest 5 flights with health data. The status is the worst one of these flights, with the same limits as [Health](#health) in a flight.
+**Health** shows the condition of each battery and aircraft, based on its latest 5 flights with health data. The status is the worst one of these flights, with the same limits as [Health](#health) in a flight. Findings that were [dismissed or turned off](#deal-with-a-health-alert) do not count.
 
 ![Health of all batteries and aircraft](images/equipment-health.webp)
 
@@ -1590,7 +1615,7 @@ Records nearby aircraft that the drone's receiver reported, for all new imports 
 
 | Action | Description |
 |--------|-------------|
-| **Backup Database** | Saves the profile that is open now to a `.backup` file: flights with all recorded data, names, tags, notes, crew, mission types, flight authorities, FRAT scores, pilots, equipment, maintenance, defects, weather reports and settings |
+| **Backup Database** | Saves the profile that is open now to a `.backup` file: flights with all recorded data, names, tags, notes, crew, mission types, flight authorities, FRAT scores, pilots, equipment, maintenance, defects, dismissed alerts, weather reports and settings |
 | **Import Backup** | Adds the content of a backup to the profile that is open now. Flights that are in both are replaced by those of the backup. **Flights that are not in the backup stay** |
 | **Clear Project Database** | Deletes all flights of the profile, after asking. Names, notes, colors, manual tags, crew, mission types, flight authorities and FRAT scores return when the same logs are imported again |
 | **Manage blacklisted logs** | Lists logs that folder sync skips because you deleted their flight, and lets you allow them again. See [Sync Blacklist Behavior](#sync-blacklist-behavior) |
@@ -1804,7 +1829,7 @@ Because it still has flights. Give the flights to another pilot first, or mark t
 
 **How do I get rid of an alert?**
 
-Take care of its cause: close the defect, record the maintenance or enter the new expiry date. Alerts cannot be dismissed.
+Select it. A health alert can be [dismissed](#deal-with-a-health-alert), or turned off for that kind of message. For the others, take care of the cause: close the defect, record the maintenance or enter the new expiry date.
 
 **Does the app stop me from flying with a defect or an expired license?**
 

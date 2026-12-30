@@ -1,0 +1,249 @@
+//! Dismissed alerts of one profile.
+
+use super::defect_store::flight_hash;
+use super::equipment_store::in_transaction;
+use super::{Database, DatabaseError};
+use crate::alerts::{AlertTarget, Dismissal, NewDismissal};
+use crate::equipment::{EquipmentKey, EquipmentType};
+use chrono::Utc;
+use duckdb::{params, Connection};
+use std::path::Path;
+
+pub(super) const TABLE: &str = "dismissed_alerts";
+
+/// One row per finding; rows with the same `dismissal_id` belong together.
+/// `flight_hash` finds the flight again when its log is imported once more,
+/// which gives it a new id.
+pub(super) const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS dismissed_alerts (
+    dismissal_id   VARCHAR NOT NULL,
+    flight_id      BIGINT NOT NULL,
+    equipment_type VARCHAR NOT NULL,
+    serial         VARCHAR NOT NULL,
+    finding        VARCHAR NOT NULL,
+    flight_hash    VARCHAR,
+    dismissed_at   BIGINT NOT NULL,         -- UTC milliseconds
+    title          VARCHAR NOT NULL,
+    note           VARCHAR NOT NULL,
+    author         VARCHAR NOT NULL,
+    PRIMARY KEY (dismissal_id, flight_id, equipment_type, serial, finding)
+);";
+
+const SELECT: &str = "
+SELECT a.dismissal_id, a.dismissed_at, a.title, a.note, a.author,
+       coalesce(same.id, again.id), a.equipment_type, a.serial, a.finding
+FROM dismissed_alerts a
+LEFT JOIN flights same ON same.id = a.flight_id
+LEFT JOIN flights again ON again.file_hash = a.flight_hash
+ORDER BY a.dismissed_at DESC, a.dismissal_id, a.flight_id, a.equipment_type, a.serial, a.finding";
+
+/// Add a backup's dismissals to the ones that are here.
+pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseError> {
+    conn.execute(
+        "INSERT OR IGNORE INTO dismissed_alerts BY NAME SELECT * FROM read_parquet(?)",
+        params![parquet.to_string_lossy().as_ref()],
+    )?;
+    Ok(())
+}
+
+fn load(conn: &Connection) -> Result<Vec<Dismissal>, DatabaseError> {
+    let mut dismissals: Vec<Dismissal> = Vec::new();
+    let mut stmt = conn.prepare(SELECT)?;
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        let kind: String = row.get(6)?;
+        let Some(kind) = EquipmentType::from_name(&kind) else {
+            continue;
+        };
+        let target = AlertTarget {
+            flight_id: row.get(5)?,
+            key: EquipmentKey {
+                kind,
+                serial: row.get(7)?,
+            },
+            finding: row.get(8)?,
+        };
+        let id: String = row.get(0)?;
+        match dismissals.last_mut() {
+            Some(last) if last.id == id => last.details.targets.push(target),
+            _ => dismissals.push(Dismissal {
+                id,
+                dismissed_at: row.get(1)?,
+                details: NewDismissal {
+                    title: row.get(2)?,
+                    note: row.get(3)?,
+                    author: row.get(4)?,
+                    targets: vec![target],
+                },
+            }),
+        }
+    }
+    Ok(dismissals)
+}
+
+impl Database {
+    /// Latest first.
+    pub fn list_dismissals(&self) -> Result<Vec<Dismissal>, DatabaseError> {
+        load(&self.conn.lock().unwrap())
+    }
+
+    pub fn dismiss_alert(&self, new: &NewDismissal) -> Result<Dismissal, DatabaseError> {
+        let details = new.validated().map_err(DatabaseError::InvalidDismissal)?;
+        let conn = self.conn.lock().unwrap();
+        let id = uuid::Uuid::new_v4().to_string();
+        let dismissed_at = Utc::now().timestamp_millis();
+        in_transaction(&conn, || {
+            for target in &details.targets {
+                let hash = flight_hash(&conn, target.flight_id)?;
+                conn.execute(
+                    "INSERT OR IGNORE INTO dismissed_alerts
+                         (dismissal_id, flight_id, equipment_type, serial, finding, flight_hash,
+                          dismissed_at, title, note, author)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    params![
+                        id,
+                        target.flight_id,
+                        target.key.kind.as_str(),
+                        target.key.serial,
+                        target.finding,
+                        hash,
+                        dismissed_at,
+                        details.title,
+                        details.note,
+                        details.author
+                    ],
+                )?;
+            }
+            Ok(())
+        })?;
+        Ok(Dismissal {
+            id,
+            dismissed_at,
+            details,
+        })
+    }
+
+    /// Undo a dismissal, so that its alert counts again.
+    pub fn undo_dismissal(&self, id: &str) -> Result<(), DatabaseError> {
+        let conn = self.conn.lock().unwrap();
+        match conn.execute(
+            "DELETE FROM dismissed_alerts WHERE dismissal_id = ?",
+            params![id],
+        )? {
+            0 => Err(DatabaseError::DismissalNotFound),
+            _ => Ok(()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    fn open() -> (tempfile::TempDir, Database) {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Database::new(dir.path().to_path_buf(), "default").unwrap();
+        (dir, db)
+    }
+
+    fn add_flight(db: &Database, id: i64, hash: &str) {
+        let sql =
+            "INSERT INTO flights (id, file_name, display_name, file_hash) VALUES (?, 'f', 'f', ?)";
+        let conn = db.conn.lock().unwrap();
+        conn.execute(sql, params![id, hash]).unwrap();
+    }
+
+    fn target(flight: i64) -> Value {
+        json!({"flightId": flight, "type": "aircraft", "serial": " air1 ", "finding": "code:5"})
+    }
+
+    fn dismissal(changes: Value) -> NewDismissal {
+        let mut body = json!({
+            "title": " Landing area ", "note": " Grass ", "author": " A.  Pilot ",
+            "targets": [target(1)],
+        });
+        for (key, value) in changes.as_object().unwrap() {
+            body[key] = value.clone();
+        }
+        serde_json::from_value(body).unwrap()
+    }
+
+    #[test]
+    fn an_alert_can_be_dismissed_for_several_flights_and_brought_back() {
+        let (_dir, db) = open();
+        add_flight(&db, 1, "h1");
+        add_flight(&db, 2, "h2");
+        // The same finding twice counts once.
+        let both = dismissal(json!({"targets": [target(1), target(2), target(2)]}));
+        let saved = db.dismiss_alert(&both).unwrap();
+        let listed = db.list_dismissals().unwrap();
+        assert_eq!((listed.len(), &listed[0].id), (1, &saved.id));
+        let details = &listed[0].details;
+        assert_eq!(
+            (&*details.title, &*details.note, &*details.author),
+            ("Landing area", "Grass", "A. Pilot")
+        );
+        let flights: Vec<_> = details.targets.iter().map(|t| t.flight_id).collect();
+        assert_eq!(flights, [Some(1), Some(2)]);
+        assert_eq!(details.targets[0].key.serial, "AIR1");
+
+        db.undo_dismissal(&saved.id).unwrap();
+        assert!(db.list_dismissals().unwrap().is_empty());
+        assert!(matches!(
+            db.undo_dismissal(&saved.id),
+            Err(DatabaseError::DismissalNotFound)
+        ));
+    }
+
+    #[test]
+    fn entries_are_checked() {
+        let (_dir, db) = open();
+        add_flight(&db, 1, "h1");
+        let mut no_flight = target(1);
+        no_flight["flightId"] = Value::Null;
+        let mut no_finding = target(1);
+        no_finding["finding"] = " ".into();
+        for bad in [
+            json!({"title": " "}),
+            json!({"note": "é".repeat(2_001)}),
+            json!({"author": "é".repeat(201)}),
+            json!({"targets": []}),
+            json!({"targets": vec![target(1); 201]}),
+            json!({"targets": [no_flight]}),
+            json!({"targets": [no_finding]}),
+        ] {
+            assert!(matches!(
+                db.dismiss_alert(&dismissal(bad)),
+                Err(DatabaseError::InvalidDismissal(_))
+            ));
+        }
+        // Nothing is kept when one of the flights is unknown.
+        assert!(matches!(
+            db.dismiss_alert(&dismissal(json!({"targets": [target(1), target(9)]}))),
+            Err(DatabaseError::FlightNotFound(9))
+        ));
+        assert!(db.list_dismissals().unwrap().is_empty());
+    }
+
+    #[test]
+    fn dismissals_follow_the_flight_and_are_in_backups() {
+        let (dir, db) = open();
+        add_flight(&db, 1, "h1");
+        db.dismiss_alert(&dismissal(json!({}))).unwrap();
+        let backup = dir.path().join("test.backup");
+        db.export_backup(&backup).unwrap();
+
+        db.delete_flight(1).unwrap();
+        let flight = |db: &Database| db.list_dismissals().unwrap()[0].details.targets[0].flight_id;
+        assert_eq!(flight(&db), None);
+        add_flight(&db, 7, "h1");
+        assert_eq!(flight(&db), Some(7));
+
+        let (_other_dir, other) = open();
+        for _ in 0..2 {
+            other.import_backup(&backup).unwrap();
+            let listed = other.list_dismissals().unwrap();
+            assert_eq!((listed.len(), flight(&other)), (1, Some(1)));
+        }
+    }
+}

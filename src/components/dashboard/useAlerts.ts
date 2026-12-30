@@ -26,7 +26,7 @@ export function useAlerts(flights: Flight[]) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const importedFlights = useMemo(() => flights, [flightIds]);
   const { rows, items, failed: equipmentFailed, reload: reloadEquipment } = useEquipmentRows(flights);
-  const { health, failed: healthFailed, reload: reloadHealth } = useEquipmentHealth(importedFlights);
+  const { current: health, decisions, failed: healthFailed, reload: reloadHealth } = useEquipmentHealth(importedFlights);
   const { defects, failed: defectsFailed, reload: reloadDefects } = useDefects(flights);
   const { pilots, failed: pilotsFailed, reload: reloadPilots } = usePilotList(flights);
 
@@ -59,6 +59,9 @@ export function useAlerts(flights: Flight[]) {
   return {
     /** Null until everything has loaded. */
     alerts,
+    /** What was dismissed or gives no alerts; null until loaded. */
+    decisions,
+    rows,
     /** Some alerts may be missing. */
     failed: equipmentFailed || healthFailed || defectsFailed || pilotsFailed || logsStatus === 'error',
     reload,

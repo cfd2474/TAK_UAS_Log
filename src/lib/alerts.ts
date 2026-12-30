@@ -1,11 +1,13 @@
 import type { TFunction } from 'i18next';
+import { findingKey } from '@/lib/alertDecisions';
 import { currentState, equipmentKey, isClosed } from '@/lib/defects';
 import type { NamedEquipmentRow } from '@/lib/equipment';
-import { aircraftSummary, alertText, batteryFindings, batterySummary, type HealthBySerial } from '@/lib/equipmentHealth';
+import { alertText, recentAircraftRecords, recentBatteryRecords, type HealthBySerial } from '@/lib/equipmentHealth';
+import { findingText } from '@/lib/health';
 import { daysSince } from '@/lib/maintenance';
 import { expiryState, type ExpiryState } from '@/lib/pilotCurrency';
 import { pilotLabel } from '@/lib/pilots';
-import type { Defect, EquipmentType, PilotListEntry } from '@/types';
+import type { AlertTarget, BatteryFinding, Defect, EquipmentType, HealthAlert, PilotListEntry } from '@/types';
 
 export type AlertKind = 'defect' | 'maintenance' | 'health' | 'license' | 'registration';
 export type AlertLevel = 'caution' | 'warning';
@@ -21,7 +23,18 @@ export interface Alert {
   equipment: EquipmentType | null;
   /** What is the matter, in words. */
   text: string;
+  /** Where an alert about health comes from. Only these can be dismissed. */
+  source?: AlertSource;
 }
+
+export interface AlertSource {
+  /** The finding in each flight, the newest flight of each item first. */
+  targets: AlertTarget[];
+  /** The aircraft's own message; null for something the app worked out. */
+  message: { code: string; text: string } | null;
+}
+
+export type HealthAlertRow = Alert & { source: AlertSource };
 
 /** Turns data into words the way the user has set them up. */
 export interface AlertWording {
@@ -82,32 +95,56 @@ export function maintenanceAlerts(rows: NamedEquipmentRow[], { t, locale }: Aler
   return Array.from(alerts.values());
 }
 
-/** The condition shown on the Equipment page, with what was found in the newest flight that led to it. */
+/** One alert per finding in the flights that the condition on the Equipment page is based on. */
 export function healthAlerts(rows: NamedEquipmentRow[], health: HealthBySerial, { t, locale }: AlertWording): Alert[] {
-  const found = ({ type, item }: NamedEquipmentRow) => {
-    if (!item) return null;
-    if (type === 'battery') {
-      const records = health.battery.get(item.serial) ?? [];
-      const { level } = batterySummary(records);
-      const record = records.find(({ battery }) => battery.level === level);
-      return { level, findings: record ? batteryFindings(record, t, locale) : [] };
+  const wording = (entry: BatteryFinding | HealthAlert) => ('code' in entry ? alertText(entry) : findingText(entry, t, locale));
+  const found = ({ type, item }: NamedEquipmentRow): { flightId: number; entries: (BatteryFinding | HealthAlert)[] }[] => {
+    if (item && type === 'aircraft') {
+      return recentAircraftRecords(health.aircraft.get(item.serial))
+        .map(({ flightId, aircraftAlerts }) => ({ flightId, entries: aircraftAlerts }));
     }
-    if (type === 'aircraft') {
-      const records = health.aircraft.get(item.serial) ?? [];
-      const { level } = aircraftSummary(records);
-      const record = records.find(({ aircraftLevel }) => aircraftLevel === level);
-      return { level, findings: record?.aircraftAlerts.map(alertText) ?? [] };
+    if (item && type === 'battery') {
+      return recentBatteryRecords(health.battery.get(item.serial))
+        .map(({ health: { flightId, batteryAlerts }, battery }) => ({ flightId, entries: [...battery.findings, ...batteryAlerts] }));
     }
-    return null;
+    return [];
   };
-  return rows.flatMap((row) => {
-    const result = row.retired ? null : found(row);
-    if (result?.level !== 'caution' && result?.level !== 'warning') return [];
-    return [{
-      key: `health:${row.key}`, kind: 'health', level: result.level, name: row.name, equipment: row.type,
-      text: result.findings.join(' · '),
-    } satisfies Alert];
-  });
+  const alerts = new Map<string, HealthAlertRow>();
+  for (const row of rows) {
+    if (row.retired || !row.item) continue;
+    const { serial } = row.item;
+    const own = new Map<string, HealthAlertRow>();
+    for (const { flightId, entries } of found(row)) {
+      for (const entry of entries) {
+        if (entry.level === 'ok') continue;
+        const finding = findingKey(entry);
+        const target: AlertTarget = { flightId, type: row.type, serial, finding };
+        const known = own.get(finding);
+        if (!known) {
+          own.set(finding, {
+            key: `health:${row.key}:${finding}`, kind: 'health', level: entry.level, name: row.name, equipment: row.type,
+            // Flights come newest first, so this is the latest wording.
+            text: wording(entry),
+            source: { targets: [target], message: 'code' in entry ? { code: entry.code, text: entry.message } : null },
+          });
+          continue;
+        }
+        if (entry.level === 'warning') known.level = 'warning';
+        if (!known.source.targets.some((other) => other.flightId === flightId)) known.source.targets.push(target);
+      }
+    }
+    for (const [finding, alert] of own) {
+      // Messages do not say which battery they mean, so batteries flown together share them.
+      const shared = row.type === 'battery' && alert.source.message;
+      const key = shared ? [finding, ...alert.source.targets.map(({ flightId }) => flightId)].join('|') : alert.key;
+      const partner = alerts.get(key);
+      if (partner) {
+        partner.name += ` + ${alert.name}`;
+        partner.source.targets.push(...alert.source.targets);
+      } else alerts.set(key, alert);
+    }
+  }
+  return Array.from(alerts.values());
 }
 
 function expiryText(state: ExpiryState, expiresOn: string, { t, formatDay }: AlertWording): string {

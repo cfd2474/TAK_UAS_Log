@@ -3,7 +3,7 @@
  */
 
 import type {
-  AdsbSummaryPage, Authority, CrewMember, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, Mission, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
+  AdsbSummaryPage, Authority, CrewMember, Defect, DefectDetails, DefectUpdate, DetailPage, Dismissal, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, Mission, NewDefect, NewDismissal, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
   PilotEdit,
@@ -34,10 +34,14 @@ export function onSessionExpired(cb: () => void): void {
 
 const fleetListeners = new Set<() => void>();
 
-/** Call `listener` after equipment, defects or pilots were changed here. Returns how to stop. */
+/** Call `listener` after equipment, defects, pilots or dismissed alerts were changed here. Returns how to stop. */
 export function onFleetChanged(listener: () => void): () => void {
   fleetListeners.add(listener);
   return () => { fleetListeners.delete(listener); };
+}
+
+export function notifyFleetChanged(): void {
+  fleetListeners.forEach((listener) => listener());
 }
 
 /**
@@ -113,8 +117,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     }
     throw new Error(errorMsg);
   }
-  if ((options?.method ?? 'GET') !== 'GET' && /^\/(equipment|defects|pilots)\b/.test(url)) {
-    fleetListeners.forEach((listener) => listener());
+  if ((options?.method ?? 'GET') !== 'GET' && /^\/(equipment|defects|pilots|alert_dismissals)\b/.test(url)) {
+    notifyFleetChanged();
   }
   if (response.status === 204) return undefined as T;
   return response.json();
@@ -495,6 +499,20 @@ export async function updateDefect(id: string, update: DefectUpdate): Promise<De
 /** Delete a defect and its history. */
 export async function deleteDefect(id: string): Promise<void> {
   await fetchJson(`/defects/${id}`, { method: 'DELETE' });
+}
+
+/** Dismissed alerts, latest first. */
+export async function listDismissals(): Promise<Dismissal[]> {
+  return fetchJson<Dismissal[]>('/alert_dismissals');
+}
+
+export async function dismissAlert(dismissal: NewDismissal): Promise<Dismissal> {
+  return fetchJson<Dismissal>('/alert_dismissals', { method: 'POST', body: JSON.stringify(dismissal) });
+}
+
+/** Undo a dismissal, so that its alert counts again. */
+export async function undoDismissal(id: string): Promise<void> {
+  await fetchJson(`/alert_dismissals/${id}`, { method: 'DELETE' });
 }
 
 // ============================================================================

@@ -31,6 +31,7 @@ export default [
   { name: 'nearby-aircraft', height: 1100, code: flight("await click('Nearby aircraft · ADS-B', 'button', 2000); mark(dialog());") },
   // Pages
   { name: 'alerts', height: 1100, code: page('Alerts', "mark(box('Alerts'));") },
+  { name: 'alert-dialog', height: 1100, code: page('Alerts', "[...document.querySelectorAll('table[aria-label=Alerts] tbody button')].find((e) => e.textContent.startsWith('Compass')).click(); await wait(500); set(dialog().querySelector('textarea'), 'Took off next to a truck'); set(dialog().querySelector('input'), 'Chief Morgan'); mark(dialog());") },
   { name: 'equipment', width: 1850, height: 1100, code: page('Equipment', "mark(box('Equipment'));") },
   { name: 'equipment-health', height: 1100, code: page('Equipment', "mark(box('Health'));") },
   { name: 'defects', height: 1100, code: page('Equipment', "mark(box('Defects'));") },

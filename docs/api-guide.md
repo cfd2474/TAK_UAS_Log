@@ -287,6 +287,34 @@ Problems with equipment and what was done about them.
 
 ---
 
+## Dismissed alerts
+
+The web app works out the alerts itself. The server keeps which health findings were dismissed.
+
+| Method | Endpoint / Command | Description |
+|--------|-------------------|-------------|
+| GET | `/api/alert_dismissals` | List all dismissals, latest first, in the format below. |
+| POST | `/api/alert_dismissals` | Dismiss an alert. Body: `{ title, note, author, targets }`; `note` and `author` are optional. `404` if a flight is not listed. |
+| DELETE | `/api/alert_dismissals/{id}` | Undo a dismissal. |
+
+```typescript
+{
+  id: string;
+  dismissedAt: number;        // UTC milliseconds
+  title: string;              // what the alert said
+  note: string;
+  author: string;
+  targets: {                  // 1 to 200
+    flightId: number | null;  // null while the flight is deleted
+    type: 'aircraft' | 'battery' | 'payload' | 'controller';
+    serial: string;
+    finding: string;          // 'cellSpread', 'lowCell', 'fault:<name>:<cell>' or 'code:<DJI code as a decimal number>'
+  }[];
+}
+```
+
+---
+
 ## Equipment
 
 Lists each profile's aircraft, batteries, payloads and controllers: those found in flights and those added by hand. An item is identified by its `type` (`aircraft`, `battery`, `payload` or `controller`) and its serial, which is stored in upper case.

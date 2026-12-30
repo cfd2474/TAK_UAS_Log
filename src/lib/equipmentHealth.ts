@@ -60,7 +60,7 @@ const SEVERITY: Record<HealthLevel, number> = { ok: 1, caution: 2, warning: 3 };
 /** For sorting; null when there is nothing to judge by. */
 export const severity = (level: HealthLevel | null): number | null => level && SEVERITY[level];
 
-function worst(levels: (HealthLevel | null)[]): HealthLevel | null {
+export function worst(levels: (HealthLevel | null)[]): HealthLevel | null {
   return levels.reduce((a, b) => ((severity(b) ?? 0) > (severity(a) ?? 0) ? b : a), null);
 }
 
@@ -82,8 +82,12 @@ function trend(spreads: number[]): number | null {
   return Math.abs(change) < STEADY_MV ? 0 : change;
 }
 
+/** The flights an item's current condition is based on, newest first. */
+export const recentBatteryRecords = (records: BatteryRecord[] = []) => records.filter(({ battery }) => battery.level).slice(0, RECENT_FLIGHTS);
+export const recentAircraftRecords = (records: FlightHealth[] = []) => records.filter((record) => record.aircraftLevel).slice(0, RECENT_FLIGHTS);
+
 export function batterySummary(records: BatteryRecord[] = []): BatterySummary {
-  const recent = records.filter(({ battery }) => battery.level).slice(0, RECENT_FLIGHTS).map(({ battery }) => battery);
+  const recent = recentBatteryRecords(records).map(({ battery }) => battery);
   const balances = recent.map((battery) => battery.balance).filter(present);
   const batteries = records.map(({ battery }) => battery);
   return {
@@ -98,7 +102,7 @@ export function batterySummary(records: BatteryRecord[] = []): BatterySummary {
 }
 
 export function aircraftSummary(records: FlightHealth[] = []): AircraftSummary {
-  const recent = records.filter((record) => record.aircraftLevel).slice(0, RECENT_FLIGHTS);
+  const recent = recentAircraftRecords(records);
   const alerts = recent.flatMap((record) => record.aircraftAlerts);
   return {
     level: worst(recent.map((record) => record.aircraftLevel)),

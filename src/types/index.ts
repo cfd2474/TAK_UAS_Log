@@ -170,6 +170,32 @@ export interface NewDefect extends DefectDetails, DefectUpdate {
   serial: string;
 }
 
+/** A finding about one item in one flight, such as a warning with a DJI code. */
+export interface AlertTarget {
+  /** Null while the flight is deleted. */
+  flightId: number | null;
+  type: EquipmentType;
+  serial: string;
+  /** See `findingKey` in `lib/alertDecisions`. */
+  finding: string;
+}
+
+/** An alert to dismiss, in every flight that led to it. */
+export interface NewDismissal {
+  /** What the alert said. */
+  title: string;
+  note: string;
+  /** Who dismissed it, as typed. */
+  author: string;
+  targets: AlertTarget[];
+}
+
+export interface Dismissal extends NewDismissal {
+  id: string;
+  /** UTC milliseconds */
+  dismissedAt: number;
+}
+
 /** An airport weather report, kept with the flight. */
 export interface Metar {
   station: string;

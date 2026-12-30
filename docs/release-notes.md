@@ -4,6 +4,12 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.37.0 — 2026-12-30
+
+- **Deal with health alerts:** select a health alert to see the flights it comes from and open them. **Dismiss** removes it for these flights, with a note and a name if you like; it comes back only when a later flight has the same finding. **Don't alert for this message again** turns off one kind of message for the whole profile. Both can be undone at the bottom of the Alerts page, and the flight page always keeps the warning. See the [manual](../docs/manual.md#deal-with-a-health-alert).
+- **No more alerts about the situation:** "Area under aircraft unsuitable for landing", "Gimbal pitch axis endpoint reached", "Aircraft on moving platform" and "Aircraft pitch angle too large" no longer give alerts or change an aircraft's status. All but the last can be turned on again.
+- Every health finding now has its own alert, instead of one for each aircraft or battery.
+
 ## v4.36.1 — 2026-12-30
 
 - **What an upload key can read:** since version 4.34.0, an upload key also lets its holder read the names, agencies and pilot IDs of all pilots in its profile. This applies to every key, including keys created before that version. Revoke keys that are no longer needed or whose device is lost.

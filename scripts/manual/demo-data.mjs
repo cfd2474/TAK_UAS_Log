@@ -136,6 +136,11 @@ const MESSAGES = [
   { timestamp_ms: 262_000, type: 'warn', message: 'Strong wind. Fly with caution.' },
   { timestamp_ms: 401_000, type: 'warn', message: 'Aircraft signal weak. Adjust antennas.' },
 ];
+// With DJI codes: the second one never gives an alert.
+const CODED = [
+  { timestamp_ms: 210_000, type: 'warn', message: 'Compass interference. Move away from metal objects', code: '0x16100083' },
+  { timestamp_ms: 585_000, type: 'warn', message: 'Area under aircraft unsuitable for landing. Control aircraft to land in safe area', code: '522190848' },
+];
 const incident = { type: 'incident' };
 const training = { type: 'training' };
 const other = (text) => ({ type: 'other', text });
@@ -159,7 +164,7 @@ const FLIGHTS = [
 await call('POST', '/settings/value', { key: 'frat_limits', value: JSON.stringify({ medium: 20, high: 40 }) });
 for (const [name, daysAgo, hour, aircraft, pilot, site, seconds, height] of FLIGHTS) {
   const main = daysAgo === 2;
-  await importFlight({ name, daysAgo, hour, aircraft, pilot, site, seconds, height, weak: aircraft === 'falcon', adsb: main, messages: main ? MESSAGES : undefined });
+  await importFlight({ name, daysAgo, hour, aircraft, pilot, site, seconds, height, weak: aircraft === 'falcon', adsb: main, messages: main ? MESSAGES : daysAgo === 11 ? CODED : undefined });
 }
 const flights = Object.fromEntries((await call('GET', '/flights')).map((flight) => [flight.displayName, flight.id]));
 for (const [name, , , , , , , , mission, authority, score] of FLIGHTS) {

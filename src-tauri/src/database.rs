@@ -8,6 +8,8 @@
 
 #[path = "crew_store.rs"]
 mod crew_store;
+#[path = "alert_store.rs"]
+mod alert_store;
 #[path = "defect_store.rs"]
 mod defect_store;
 #[path = "flight_details_db.rs"]
@@ -111,6 +113,12 @@ pub enum DatabaseError {
 
     #[error("Defect not found")]
     DefectNotFound,
+
+    #[error("Invalid dismissal: {0}")]
+    InvalidDismissal(&'static str),
+
+    #[error("This alert is not dismissed")]
+    DismissalNotFound,
 }
 
 /// The pilot linked to a flight. `pilot_ref` is column 23 in both flight queries.
@@ -566,6 +574,7 @@ impl Database {
         conn.execute_batch(former_pilot_store::CREATE_TABLE)?;
         equipment_store::prepare_tables(&conn)?;
         conn.execute_batch(defect_store::CREATE_TABLES)?;
+        conn.execute_batch(alert_store::CREATE_TABLE)?;
         conn.execute_batch(weather_store::CREATE_TABLE)?;
         crew_store::CREWS.create_table(&conn)?;
         mission_store::MISSIONS.create_table(&conn)?;
@@ -3495,6 +3504,7 @@ impl Database {
             "equipment",
             "defects",
             "defect_events",
+            alert_store::TABLE,
             "flight_weather",
             "flight_crew",
             former_pilot_store::TABLE,
@@ -3577,6 +3587,7 @@ impl Database {
             "equipment.parquet",
             "defects.parquet",
             "defect_events.parquet",
+            "dismissed_alerts.parquet",
             "flight_weather.parquet",
             "flight_crew.parquet",
             "flight_mission.parquet",
@@ -3877,6 +3888,12 @@ impl Database {
         if defects_path.exists() {
             let events_path = temp_dir.join("defect_events.parquet");
             defect_store::restore(&conn, &defects_path, &events_path)?;
+        }
+
+        // --- Restore dismissed alerts (backward compatible — may not exist in old backups) ---
+        let dismissed_path = temp_dir.join("dismissed_alerts.parquet");
+        if dismissed_path.exists() {
+            alert_store::restore(&conn, &dismissed_path)?;
         }
 
         // --- Restore flight weather (backward compatible — may not exist in old backups) ---

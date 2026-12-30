@@ -134,7 +134,7 @@ fn add_event(
     Ok(())
 }
 
-fn flight_hash(conn: &Connection, flight_id: Option<i64>) -> Result<Option<String>, DatabaseError> {
+pub(super) fn flight_hash(conn: &Connection, flight_id: Option<i64>) -> Result<Option<String>, DatabaseError> {
     let Some(id) = flight_id else {
         return Ok(None);
     };
