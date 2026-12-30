@@ -28,7 +28,7 @@ use crate::defect_api::{
     correct_defect, create_defect, delete_defect, list_defects, update_defect,
 };
 use crate::equipment_api::{
-    create_equipment, delete_equipment, list_equipment, update_equipment,
+    create_equipment, delete_equipment, import_equipment, list_equipment, update_equipment,
 };
 use crate::health_api::{fleet_health, flight_health};
 use crate::authority_api::set_authority;
@@ -3113,6 +3113,7 @@ pub(crate) fn build_router_with_mcp(
         .route("/api/sync/file", post(sync_single_file))
         .route("/api/sync", post(sync_from_folder))
         .route("/api/equipment", get(list_equipment).post(create_equipment))
+        .route("/api/equipment/import", post(import_equipment))
         .route(
             "/api/equipment/:type/:serial",
             put(update_equipment).delete(delete_equipment),

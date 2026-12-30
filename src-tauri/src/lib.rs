@@ -11,6 +11,7 @@ pub mod crew;
 pub mod crew_api;
 pub mod defects;
 pub mod equipment;
+pub mod import_row;
 pub mod flight_details;
 pub mod health;
 pub mod metar;

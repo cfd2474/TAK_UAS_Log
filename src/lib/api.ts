@@ -7,7 +7,7 @@ import type {
   Pilot,
   PilotDetails,
   PilotEdit,
-  PilotImportRow,
+  ImportRow,
   PilotListEntry,
   Risk,
   RiskEntry,
@@ -314,8 +314,8 @@ export async function createPilot(pilot: PilotEdit): Promise<Pilot> {
  * Add pilots and complete those already listed; blank fields change nothing.
  * One result per pilot. Nothing is saved if any has a problem, or with `dryRun`.
  */
-export async function importPilots(pilots: PilotEdit[], dryRun: boolean): Promise<PilotImportRow[]> {
-  return fetchJson<PilotImportRow[]>('/pilots/import', { method: 'POST', body: JSON.stringify({ pilots, dryRun }) });
+export async function importPilots(pilots: PilotEdit[], dryRun: boolean): Promise<ImportRow[]> {
+  return fetchJson<ImportRow[]>('/pilots/import', { method: 'POST', body: JSON.stringify({ pilots, dryRun }) });
 }
 
 /** Correct a pilot. The server shows the change on all their flights. */
@@ -436,6 +436,11 @@ export async function listEquipment(): Promise<Equipment[]> {
 /** Add an item that has not flown yet. */
 export async function createEquipment(item: NewEquipment): Promise<Equipment> {
   return fetchJson<Equipment>('/equipment', { method: 'POST', body: JSON.stringify(item) });
+}
+
+/** Add the items and complete those already listed; blank fields change nothing. All or none are saved. */
+export async function importEquipment(items: NewEquipment[], dryRun: boolean): Promise<ImportRow[]> {
+  return fetchJson<ImportRow[]>('/equipment/import', { method: 'POST', body: JSON.stringify({ items, dryRun }) });
 }
 
 /** Replace what is recorded about an item. */

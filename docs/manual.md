@@ -123,7 +123,7 @@ Select **Flights**, then a flight in the list. From top to bottom:
 ### 5. Look after pilots and equipment
 
 - **[Pilots](#pilots-page):** complete the pilots found in logs with their type, license number and expiry date, or import them from a CSV file.
-- **[Equipment](#equipment-page):** give aircraft, batteries and payloads names, and set when [maintenance](#maintenance-tracking) is due.
+- **[Equipment](#equipment-page):** give aircraft, batteries and payloads names, import your aircraft from a CSV file, and set when [maintenance](#maintenance-tracking) is due.
 - **[Alerts](#alerts-page):** look here regularly. It lists open defects, maintenance that is due, health warnings, and expiring licenses and registrations.
 
 ### 6. Report and back up
@@ -201,7 +201,19 @@ Lee Novak,P-201,Foothills Fire,COA/COW,COA-17,2025-11-24,2026-12-24,
 
 To enter new expiry dates later, import a file with only the name, pilot ID, agency and the new date filled in. Empty cells change nothing.
 
-### Example 6: Keep an Eye on a Weak Battery
+### Example 6: Add a Whole Fleet of Aircraft
+
+Select **Import CSV** on the Equipment page, download the template and fill it in. Opened as text, it looks like this:
+
+```csv
+"Name","Model","FAA registration number","Registration expires (YYYY-MM-DD)","Serial number"
+Falcon 1,DJI Matrice 350 RTK,FA3DEMO001,2028-08-21,DEMO-M350-01
+Heron 2,DJI Matrice 30T,FA3DEMO002,2029-03-19,DEMO-M30T-02
+```
+
+After registering them again, import a file with only the serial numbers and the new dates filled in. Empty cells change nothing.
+
+### Example 7: Keep an Eye on a Weak Battery
 
 1. Alerts shows a health warning for the battery DEMO-TB65-B: "Cells typically differ by 100 mV".
 2. Open **Equipment** and scroll to **Health**. The same cell, number 7, is the weakest in most flights, so this is not a single bad reading.
@@ -209,7 +221,7 @@ To enter new expiry dates later, import a file with only the name, pilot ID, age
 4. Report a defect for the battery, so that everyone knows. Choose **Do not fly** if it should stay on the ground.
 5. When you dispose of the battery, select **Edit** and mark it as retired. Its past flights stay as they are.
 
-### Example 7: Save a Filter You Use Often
+### Example 8: Save a Filter You Use Often
 
 1. Expand **Filters** and choose the tag `Search and rescue` and the agency `Clear Creek Rescue`.
 2. Select **Save filter** and enter `Our rescues`.
@@ -1185,6 +1197,20 @@ View per-minute charge usage over time:
 - Mark equipment as retired when it is no longer used. It moves to the bottom of the list and no longer needs maintenance. In the rest of the app its name shows `[X]`.
 - Only equipment without flights can be deleted.
 - Controllers have no maintenance limits.
+
+**Import CSV**, on the list of aircraft, adds or completes many aircraft at once:
+
+![Window for importing aircraft](images/aircraft-import.webp)
+
+[Example 6](#example-6-add-a-whole-fleet-of-aircraft) shows a filled-in file.
+
+1. Select **Download template** and fill in one aircraft per row: name, model, FAA registration number, the date the registration expires, and serial number. Only the serial number is required. Write dates as `YYYY-MM-DD`. If your spreadsheet changes them to another style, day and month are read in the order of the date format in Settings.
+2. Save the file as CSV and select **Choose CSV file**. The window shows which aircraft are new and which will be updated. Nothing is saved yet.
+3. Select **Import**. If a row has a problem, nothing is imported and the window names the row.
+
+A row belongs to a listed aircraft when the serial number matches; capital and small letters make no difference. Filled cells replace what is listed; empty cells change nothing.
+
+Everything else fills in by itself once a flight log with the same serial number arrives: flights, flight time, distance, last flight, firmware, and the agency of the first pilot who flew it. Enter the serial number exactly as the aircraft reports it, or its flights appear as a second aircraft.
 
 **Health** shows the condition of each battery and aircraft, based on its latest 5 flights with health data. The status is the worst one of these flights, with the same limits as [Health](#health) in a flight.
 

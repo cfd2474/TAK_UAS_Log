@@ -1,7 +1,10 @@
 //! Equipment of one profile: what users recorded, joined with what flights used.
 
 use super::{Database, DatabaseError};
-use crate::equipment::{Equipment, EquipmentDetails, EquipmentKey, EquipmentType};
+use crate::equipment::{
+    Equipment, EquipmentDetails, EquipmentKey, EquipmentType, NewEquipment,
+};
+use crate::import_row::ImportRow;
 use duckdb::{params, Connection};
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -211,30 +214,29 @@ pub(super) fn all(conn: &Connection) -> Result<Items, DatabaseError> {
     Ok(items)
 }
 
+/// Call it in a transaction, because it writes to two tables.
 fn save(
     conn: &Connection,
     key: &EquipmentKey,
     details: &EquipmentDetails,
 ) -> Result<(), DatabaseError> {
     let kind = key.kind.as_str();
-    in_transaction(conn, || {
-        conn.execute(
-            "INSERT OR REPLACE INTO equipment (serial, equipment_type, model, agency, notes,
-                registration, registration_expires, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?::DATE, CURRENT_TIMESTAMP)",
-            params![
-                key.serial,
-                kind,
-                details.model,
-                details.agency,
-                details.notes,
-                details.registration,
-                details.registration_expires_on.map(|day| day.to_string()),
-            ],
-        )?;
-        let name = details.display_name(&key.serial);
-        Database::save_equipment_name(conn, &key.serial, kind, &name)
-    })
+    conn.execute(
+        "INSERT OR REPLACE INTO equipment (serial, equipment_type, model, agency, notes,
+            registration, registration_expires, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?::DATE, CURRENT_TIMESTAMP)",
+        params![
+            key.serial,
+            kind,
+            details.model,
+            details.agency,
+            details.notes,
+            details.registration,
+            details.registration_expires_on.map(|day| day.to_string()),
+        ],
+    )?;
+    let name = details.display_name(&key.serial);
+    Database::save_equipment_name(conn, &key.serial, kind, &name)
 }
 
 impl Database {
@@ -257,7 +259,7 @@ impl Database {
         if all(&conn)?.contains_key(&key) {
             return Err(DatabaseError::EquipmentExists);
         }
-        save(&conn, &key, &details)?;
+        in_transaction(&conn, || save(&conn, &key, &details))?;
         let mut item = Equipment::new(key);
         item.details = details;
         Ok(item)
@@ -277,9 +279,63 @@ impl Database {
         let mut item = all(&conn)?
             .remove(&key)
             .ok_or(DatabaseError::EquipmentNotFound)?;
-        save(&conn, &key, &details)?;
+        in_transaction(&conn, || save(&conn, &key, &details))?;
         item.details = details;
         Ok(item)
+    }
+
+    /// Add the items of a list and complete those already listed: filled fields
+    /// win, blank ones keep what is recorded. Saves nothing when a row has a
+    /// problem or `dry_run` is set. Returns one result per row.
+    pub fn import_equipment(
+        &self,
+        rows: &[NewEquipment],
+        dry_run: bool,
+    ) -> Result<Vec<ImportRow>, DatabaseError> {
+        let conn = self.conn.lock().unwrap();
+        let mut listed = all(&conn)?;
+        let mut seen: BTreeMap<EquipmentKey, usize> = BTreeMap::new();
+        let mut changes = Vec::new();
+        let mut results = Vec::with_capacity(rows.len());
+        for (index, row) in rows.iter().enumerate() {
+            let checked = row
+                .key
+                .validated()
+                .and_then(|key| Ok((row.details.validated(key.kind)?, key)));
+            let (details, key) = match checked {
+                Ok(checked) => checked,
+                Err(reason) => {
+                    results.push(ImportRow::Invalid(reason));
+                    continue;
+                }
+            };
+            if let Some(&earlier) = seen.get(&key) {
+                results.push(ImportRow::Repeats(earlier));
+                continue;
+            }
+            seen.insert(key.clone(), index);
+            let Some(current) = listed.remove(&key) else {
+                results.push(ImportRow::Added);
+                changes.push((key, details));
+                continue;
+            };
+            let merged = details.or(current.details.clone());
+            if merged == current.details {
+                results.push(ImportRow::Unchanged);
+            } else {
+                results.push(ImportRow::Updated);
+                changes.push((key, merged));
+            }
+        }
+        if dry_run || results.iter().any(ImportRow::is_problem) {
+            return Ok(results);
+        }
+        in_transaction(&conn, || {
+            changes
+                .iter()
+                .try_for_each(|(key, details)| save(&conn, key, details))
+        })?;
+        Ok(results)
     }
 
     /// Remove an item without flights. Its maintenance history is kept.
@@ -580,6 +636,81 @@ mod tests {
             registration_expires_on: chrono::NaiveDate::from_ymd_opt(2027, 5, 1),
             ..Default::default()
         }
+    }
+
+    fn aircraft(serial: &str, details: EquipmentDetails) -> NewEquipment {
+        NewEquipment {
+            key: key(Aircraft, serial),
+            details,
+        }
+    }
+
+    #[test]
+    fn imports_a_list_completely_or_not_at_all() {
+        use ImportRow::*;
+        let (_dir, db) = open();
+        add_flight(&db, 1, 9, Some("County"), json!({}));
+        let own = EquipmentDetails {
+            name: "Truck 4".into(),
+            notes: "Keep".into(),
+            retired: true,
+            ..Default::default()
+        };
+        db.update_equipment(&key(Aircraft, "AIR1"), &own).unwrap();
+        db.create_equipment(&key(Aircraft, "SAME"), &registered())
+            .unwrap();
+        // The same serial as a battery is another item.
+        db.create_equipment(&key(Battery, "NEW"), &EquipmentDetails::default())
+            .unwrap();
+        let good = || {
+            vec![
+                aircraft(" air1 ", registered()),
+                aircraft("same", EquipmentDetails::default()),
+                aircraft("new", registered()),
+            ]
+        };
+        let expected = [Updated, Unchanged, Added];
+
+        let mut bad = good();
+        bad.push(aircraft(" ", registered()));
+        bad.push(aircraft("NEW", registered()));
+        let before = db.list_equipment().unwrap();
+        let results = db.import_equipment(&bad, false).unwrap();
+        assert_eq!(results[..3], expected);
+        assert_eq!(
+            results[3..],
+            [Invalid("enter a serial number"), Repeats(2)]
+        );
+        assert_eq!(db.import_equipment(&good(), true).unwrap(), expected);
+        assert_eq!(db.list_equipment().unwrap(), before);
+
+        assert_eq!(db.import_equipment(&good(), false).unwrap(), expected);
+        let merged = find(&db, Aircraft, "AIR1").unwrap();
+        assert_eq!(merged.details, registered().or(own));
+        assert_eq!(merged.details.notes, "Keep");
+        assert!(merged.details.retired);
+        assert_eq!(merged.flight_ids, [1]);
+        assert_eq!(find(&db, Aircraft, "NEW").unwrap().details, registered());
+        let again = db.import_equipment(&good(), false).unwrap();
+        assert_eq!(again, [Unchanged, Unchanged, Unchanged]);
+    }
+
+    #[test]
+    fn flights_fill_in_an_imported_aircraft() {
+        let (_dir, db) = open();
+        let named = EquipmentDetails {
+            name: "Truck 4".into(),
+            ..registered()
+        };
+        db.import_equipment(&[aircraft("AIR1", named.clone())], false)
+            .unwrap();
+        assert!(find(&db, Aircraft, "AIR1").unwrap().flight_ids.is_empty());
+        add_flight(&db, 1, 9, Some("County"), json!({"aircraft": "AIR1"}));
+        let item = find(&db, Aircraft, "AIR1").unwrap();
+        assert_eq!(item.details, named);
+        assert_eq!(item.flight_ids, [1]);
+        assert_eq!(item.detected_model.as_deref(), Some("Model 9"));
+        assert_eq!(item.detected_agency.as_deref(), Some("County"));
     }
 
     #[test]

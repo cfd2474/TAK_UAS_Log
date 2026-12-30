@@ -17,6 +17,7 @@ mod crew;
 mod crew_api;
 mod defects;
 mod equipment;
+mod import_row;
 mod flight_details;
 mod health;
 mod metar;

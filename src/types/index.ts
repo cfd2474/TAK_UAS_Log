@@ -65,9 +65,9 @@ export interface PilotEdit extends PilotDetails {
 }
 
 /** What importing one row does, or why it cannot be imported. */
-export type PilotImportRow =
+export type ImportRow =
   | { result: 'added' | 'updated' | 'unchanged' }
-  /** `reason` is the index of the earlier row with the same pilot. */
+  /** `reason` is the index of the earlier row with the same pilot or item. */
   | { result: 'repeats'; reason: number }
   | { result: 'invalid'; reason: string };
 

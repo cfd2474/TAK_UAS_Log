@@ -2,9 +2,14 @@
 
 use axum::{extract::Path, http::StatusCode, Json};
 
+use serde::Deserialize;
+
 use crate::database::{Database, DatabaseError};
 use crate::equipment::{Equipment, EquipmentDetails, EquipmentKey, EquipmentType, NewEquipment};
+use crate::import_row::ImportRow;
 use crate::server::{err_response, ErrorResponse, ProfileDb};
+
+const MAX_ITEMS_PER_IMPORT: usize = 5_000;
 
 type ApiError = (StatusCode, Json<ErrorResponse>);
 
@@ -36,6 +41,28 @@ pub async fn create_equipment(
     created
         .map(|item| (StatusCode::CREATED, Json(item)))
         .map_err(api_error)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportEquipment {
+    items: Vec<NewEquipment>,
+    /// Only report what the import would do.
+    #[serde(default)]
+    dry_run: bool,
+}
+
+/// POST /api/equipment/import
+pub async fn import_equipment(
+    pdb: ProfileDb,
+    Json(request): Json<ImportEquipment>,
+) -> Result<Json<Vec<ImportRow>>, ApiError> {
+    if request.items.len() > MAX_ITEMS_PER_IMPORT {
+        let message = format!("Import up to {MAX_ITEMS_PER_IMPORT} items at once");
+        return Err(err_response(StatusCode::BAD_REQUEST, message));
+    }
+    let work = move |db: &Database| db.import_equipment(&request.items, request.dry_run);
+    pdb.db.run_blocking(work).await.map(Json).map_err(api_error)
 }
 
 /// PUT /api/equipment/:type/:serial

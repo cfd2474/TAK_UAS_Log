@@ -4,7 +4,8 @@ use axum::{extract::Path, http::StatusCode, Json};
 use serde::Deserialize;
 
 use crate::database::DatabaseError;
-use crate::pilots::{Pilot, PilotEdit, PilotImportRow, PilotListEntry};
+use crate::import_row::ImportRow;
+use crate::pilots::{Pilot, PilotEdit, PilotListEntry};
 use crate::server::{err_response, ErrorResponse, ProfileDb};
 
 const MAX_FLIGHTS_PER_REQUEST: usize = 10_000;
@@ -54,7 +55,7 @@ pub struct ImportPilots {
 pub async fn import_pilots(
     pdb: ProfileDb,
     Json(request): Json<ImportPilots>,
-) -> Result<Json<Vec<PilotImportRow>>, ApiError> {
+) -> Result<Json<Vec<ImportRow>>, ApiError> {
     if request.pilots.len() > MAX_PILOTS_PER_IMPORT {
         let message = format!("Import up to {MAX_PILOTS_PER_IMPORT} pilots at once");
         return Err(err_response(StatusCode::BAD_REQUEST, message));

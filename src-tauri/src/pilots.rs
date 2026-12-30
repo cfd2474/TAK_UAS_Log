@@ -110,24 +110,6 @@ pub struct PilotEdit {
     pub credentials: Option<PilotCredentials>,
 }
 
-/// What importing one row of a pilot file does, or why it cannot be imported.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase", tag = "result", content = "reason")]
-pub enum PilotImportRow {
-    Added,
-    Updated,
-    Unchanged,
-    /// The same pilot as this earlier row, counted from 0.
-    Repeats(usize),
-    Invalid(&'static str),
-}
-
-impl PilotImportRow {
-    pub fn is_problem(&self) -> bool {
-        matches!(self, Self::Repeats(_) | Self::Invalid(_))
-    }
-}
-
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PilotListEntry {

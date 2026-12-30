@@ -4,8 +4,9 @@
 
 use super::equipment_store::in_transaction;
 use super::{crew_store, Database, DatabaseError};
+use crate::import_row::ImportRow;
 use crate::pilots::{
-    Pilot, PilotCredentials, PilotDetails, PilotEdit, PilotImportRow, PilotListEntry, PilotType,
+    Pilot, PilotCredentials, PilotDetails, PilotEdit, PilotListEntry, PilotType,
 };
 use duckdb::{params, Connection};
 use std::collections::HashMap;
@@ -295,7 +296,7 @@ impl Database {
         &self,
         rows: &[PilotEdit],
         dry_run: bool,
-    ) -> Result<Vec<PilotImportRow>, DatabaseError> {
+    ) -> Result<Vec<ImportRow>, DatabaseError> {
         let conn = self.conn.lock().unwrap();
         let known = all(&conn)?;
         let credentials = read_credentials(&conn, "pilots")?;
@@ -307,7 +308,7 @@ impl Database {
             let (details, wanted) = match (row.details.validated(), wanted) {
                 (Ok(details), Ok(wanted)) => (details, wanted),
                 (Err(reason), _) | (_, Err(reason)) => {
-                    results.push(PilotImportRow::Invalid(reason));
+                    results.push(ImportRow::Invalid(reason));
                     seen.push(PilotDetails::default());
                     continue;
                 }
@@ -316,11 +317,11 @@ impl Database {
             let current = known.iter().find(|p| p.details.same_pilot(&details));
             seen.push(details.clone());
             if let Some(index) = earlier {
-                results.push(PilotImportRow::Repeats(index));
+                results.push(ImportRow::Repeats(index));
                 continue;
             }
             let Some(current) = current else {
-                results.push(PilotImportRow::Added);
+                results.push(ImportRow::Added);
                 changes.push((true, new_pilot(details), wanted));
                 continue;
             };
@@ -333,17 +334,17 @@ impl Database {
             let merged = wanted.or(recorded.clone());
             // A new date may not fit the one already recorded.
             if let Err(reason) = merged.validated() {
-                results.push(PilotImportRow::Invalid(reason));
+                results.push(ImportRow::Invalid(reason));
                 continue;
             }
             if pilot == *current && merged == recorded {
-                results.push(PilotImportRow::Unchanged);
+                results.push(ImportRow::Unchanged);
             } else {
-                results.push(PilotImportRow::Updated);
+                results.push(ImportRow::Updated);
                 changes.push((false, pilot, merged));
             }
         }
-        if dry_run || results.iter().any(PilotImportRow::is_problem) {
+        if dry_run || results.iter().any(ImportRow::is_problem) {
             return Ok(results);
         }
         in_transaction(&conn, || {
@@ -533,7 +534,7 @@ mod tests {
 
     #[test]
     fn imports_a_list_completely_or_not_at_all() {
-        use PilotImportRow::*;
+        use ImportRow::*;
         let (_dir, db) = open();
         let jane = with(
             edit("County", "Jane", "1"),
@@ -643,10 +644,10 @@ mod tests {
         db.create_pilot(&jane).unwrap();
         let too_early = dated(edit("City", "", "1"), "", "2024-06-01");
         let results = db.import_pilots(&[too_early], false).unwrap();
-        assert!(matches!(results[..], [PilotImportRow::Invalid(_)]));
+        assert!(matches!(results[..], [ImportRow::Invalid(_)]));
         let renewed = dated(edit("City", "", "1"), "", "2029-01-01");
         let results = db.import_pilots(&[renewed], false).unwrap();
-        assert_eq!(results, [PilotImportRow::Updated]);
+        assert_eq!(results, [ImportRow::Updated]);
         let expected = dated(jane, "2025-01-01", "2029-01-01");
         assert_eq!(Some(credentials_of(&db, "Jane")), expected.credentials);
     }

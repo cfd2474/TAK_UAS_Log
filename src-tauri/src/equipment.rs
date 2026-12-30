@@ -114,6 +114,22 @@ impl EquipmentDetails {
         Ok(details)
     }
 
+    /// These details, with `other` where they are blank.
+    pub fn or(self, other: Self) -> Self {
+        let filled = |own: String, other: String| if own.is_empty() { other } else { own };
+        Self {
+            name: filled(self.name, other.name),
+            model: filled(self.model, other.model),
+            agency: filled(self.agency, other.agency),
+            notes: filled(self.notes, other.notes),
+            retired: self.retired || other.retired,
+            registration: filled(self.registration, other.registration),
+            registration_expires_on: self
+                .registration_expires_on
+                .or(other.registration_expires_on),
+        }
+    }
+
     /// The name to store, with the mark if retired. Blank for no name.
     pub fn display_name(&self, serial: &str) -> String {
         match (self.retired, self.name.as_str()) {

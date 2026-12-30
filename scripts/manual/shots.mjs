@@ -39,6 +39,7 @@ export default [
   { name: 'maintenance', height: TALL, code: page('Equipment', "mark(withText('Maintenance', 'h3').closest('.card') ?? withText('Maintenance', 'h3').parentElement.parentElement);") },
   { name: 'pilots', width: 1850, height: 900, code: page('Pilots', "mark(box('Pilots'));") },
   { name: 'pilot-form', height: 1000, code: page('Pilots', "document.querySelector('button[aria-label^=\"Edit pilot: Dana\"]').click(); await wait(600); mark(dialog());") },
+  { name: 'aircraft-import', height: 900, code: page('Equipment', "await click('Import CSV'); mark(dialog());") },
   { name: 'pilot-import', height: 900, code: page('Pilots', "await click('Import CSV'); mark(dialog());") },
   { name: 'reports', height: 1100, code: page('Reports', "await click('By flight authority', 'button', 1200); mark(box('Reports'));") },
   { name: 'report-editor', height: 1200, code: page('Reports', "await click('Flight log', 'button', 800); await click('Modify', 'button', 800); mark(dialog());") },

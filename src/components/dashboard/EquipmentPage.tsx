@@ -10,6 +10,7 @@ import { mostUrgent, STATE_URGENCY } from '@/lib/maintenance';
 import { formatDateDisplay, formatDistance, formatDuration, resolveThemeMode, type UnitPreferences } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
 import type { EquipmentType, Flight, NewEquipment } from '@/types';
+import { AircraftImportDialog } from './AircraftImportDialog';
 import { OpenDefectsBadge } from './DefectBadge';
 import { DefectSection } from './DefectSection';
 import { EquipmentForm, TYPE_LABEL } from './EquipmentForm';
@@ -53,11 +54,13 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
   const [tab, setTab] = useState(initialTab);
   const [sort, setSort] = useState<TableSort>(MOST_FLOWN);
   const [editing, setEditing] = useState<NamedEquipmentRow | 'new' | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const maintained = useMemo(() => rows.filter(isMaintained), [rows]);
 
   const refresh = async () => {
     setEditing(null);
+    setImporting(false);
     // The rest of the app shows equipment names too.
     await Promise.all([reload(), loadEquipmentNames()]);
   };
@@ -173,9 +176,12 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
               </button>
             );
           })}
-          <button type="button" onClick={() => setEditing('new')} className="ml-auto text-sm text-drone-primary hover:underline">
-            + {t('equipment.add')}
-          </button>
+          <div className="ml-auto flex flex-wrap gap-4 text-sm text-drone-primary">
+            {tab === 'aircraft' && (
+              <button type="button" onClick={() => setImporting(true)} className="hover:underline">{t('pilots.import')}</button>
+            )}
+            <button type="button" onClick={() => setEditing('new')} className="hover:underline">+ {t('equipment.add')}</button>
+          </div>
         </div>
         <p className="text-xs text-gray-500 mb-3">{t('equipment.scope')}</p>
         {failed && (
@@ -197,6 +203,7 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
         flights={flights} onOpenFlight={onOpenFlight}
       />
       <MaintenanceSection rows={maintained} pairs={pairs} isLight={isLight} />
+      {importing && <AircraftImportDialog onImported={refresh} onClose={() => setImporting(false)} />}
       {editing && (
         <Dialog title={t(editing === 'new' ? 'equipment.add' : 'equipment.edit')} onClose={() => setEditing(null)}>
           <EquipmentForm
