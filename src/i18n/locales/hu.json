@@ -1337,8 +1337,8 @@
     "notViewable": "Még azelőtt készült, hogy a kulcsok újra megtekinthetők lettek. Cseréld le, ha szükséged van a kulcsra.",
     "keys": "Feltöltési kulcsok",
     "none": "Ehhez a profilhoz nincs feltöltési kulcs.",
-    "lastUsed": "Utolsó feltöltés: {{date}}",
-    "neverUsed": "Még nincs feltöltés",
+    "lastUsed": "Utoljára használva: {{date}}",
+    "neverUsed": "Még nem használt",
     "limit": "Ez a profil elérte a legfeljebb {{max}} kulcsot. Új létrehozásához vonj vissza egyet.",
     "loadFailed": "A feltöltési kulcsok nem tölthetők be. Nyisd meg újra a Beállításokat."
   },

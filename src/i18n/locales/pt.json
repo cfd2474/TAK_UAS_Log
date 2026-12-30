@@ -1329,8 +1329,8 @@
     "notViewable": "Criada antes de as chaves poderem ser vistas novamente. Substitua-a se precisar da chave.",
     "keys": "Chaves de envio",
     "none": "Nenhuma chave de envio para este perfil.",
-    "lastUsed": "Último envio: {{date}}",
-    "neverUsed": "Ainda sem envios",
+    "lastUsed": "Último uso: {{date}}",
+    "neverUsed": "Ainda não usada",
     "limit": "Este perfil tem o máximo de {{max}} chaves. Revogue uma para criar outra.",
     "loadFailed": "Não foi possível carregar as chaves de envio. Reabra as Configurações para tentar novamente."
   },

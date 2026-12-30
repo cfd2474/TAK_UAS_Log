@@ -1335,8 +1335,8 @@
     "notViewable": "Créée avant que les clés puissent être réaffichées. Remplacez-la si vous avez besoin de la clé.",
     "keys": "Clés d’envoi",
     "none": "Aucune clé d’envoi pour ce profil.",
-    "lastUsed": "Dernier envoi : {{date}}",
-    "neverUsed": "Aucun envoi pour le moment",
+    "lastUsed": "Dernière utilisation : {{date}}",
+    "neverUsed": "Pas encore utilisée",
     "limit": "Ce profil a atteint le maximum de {{max}} clés. Révoquez-en une pour en créer une autre.",
     "loadFailed": "Impossible de charger les clés d’envoi. Rouvrez les paramètres pour réessayer."
   },

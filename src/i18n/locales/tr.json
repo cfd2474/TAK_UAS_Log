@@ -1337,8 +1337,8 @@
     "notViewable": "Anahtarlar yeniden görüntülenebilir olmadan önce oluşturuldu. Anahtar gerekiyorsa yenisiyle değiştirin.",
     "keys": "Yükleme anahtarları",
     "none": "Bu profil için yükleme anahtarı yok.",
-    "lastUsed": "Son yükleme: {{date}}",
-    "neverUsed": "Henüz yükleme yok",
+    "lastUsed": "Son kullanım: {{date}}",
+    "neverUsed": "Henüz kullanılmadı",
     "limit": "Bu profilde en fazla {{max}} anahtar olabilir. Yenisini oluşturmak için birini iptal edin.",
     "loadFailed": "Yükleme anahtarları alınamadı. Yeniden denemek için Ayarları tekrar açın."
   },

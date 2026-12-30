@@ -208,6 +208,10 @@ impl FromRequestParts<UploadState> for Device {
             .map_err(|seconds| {
                 UploadError::rate_limited("Too many requests with this key", seconds)
             })?;
+        // Every accepted request counts, so that reading data is visible too.
+        if let Err(e) = keys::record_use(&state.app.data_dir, &info.id) {
+            log::warn!("[UPLOAD] Could not record key use: {}", e);
+        }
         Ok(Self(info))
     }
 }
@@ -337,10 +341,6 @@ async fn upload_log(
     })
     .await
     .map_err(UploadError::internal)?;
-
-    if let Err(e) = keys::record_use(&state.app.data_dir, &key.id) {
-        log::warn!("[UPLOAD] Could not record key use: {}", e);
-    }
 
     match outcome {
         ImportOutcome::Imported {

@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.36.1 — 2026-12-30
+
+- **What an upload key can read:** since version 4.34.0, an upload key also lets its holder read the names, agencies and pilot IDs of all pilots in its profile. This applies to every key, including keys created before that version. Revoke keys that are no longer needed or whose device is lost.
+- **Last use of upload keys:** **Device uploads** in Settings now shows when a key was last used for anything: an upload, a connection test or a download of the pilot list. Before, only uploads counted, so nobody could see that a key had read the pilot list. See the [manual](../docs/manual.md#device-uploads).
+
 ## v4.36.0 — 2026-12-30
 
 - **Find duplicate pilots:** **Find duplicates** on the Pilots page lists records that may be the same person, such as the same name with another pilot ID, and merges two of them. You choose or enter the right value for each detail that differs. The merged pilot has the flights and crew entries of both, and later uploads with the old details go there too. Pilots who took part in the same flight cannot be merged. See the [manual](../docs/manual.md#pilots-page).

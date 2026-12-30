@@ -1335,8 +1335,8 @@
     "notViewable": "Creata prima che le chiavi si potessero rivedere. Sostituiscila se ti serve la chiave.",
     "keys": "Chiavi di caricamento",
     "none": "Nessuna chiave di caricamento per questo profilo.",
-    "lastUsed": "Ultimo caricamento: {{date}}",
-    "neverUsed": "Ancora nessun caricamento",
+    "lastUsed": "Ultimo utilizzo: {{date}}",
+    "neverUsed": "Non ancora usata",
     "limit": "Questo profilo ha il massimo di {{max}} chiavi. Revocane una per crearne un'altra.",
     "loadFailed": "Impossibile caricare le chiavi. Riapri le Impostazioni per riprovare."
   },

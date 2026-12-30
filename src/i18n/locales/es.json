@@ -1335,8 +1335,8 @@
     "notViewable": "Se creó antes de que las claves pudieran volver a verse. Sustitúyela si necesitas la clave.",
     "keys": "Claves de subida",
     "none": "No hay claves de subida para este perfil.",
-    "lastUsed": "Última subida: {{date}}",
-    "neverUsed": "Aún sin subidas",
+    "lastUsed": "Último uso: {{date}}",
+    "neverUsed": "Aún sin usar",
     "limit": "Este perfil tiene el máximo de {{max}} claves. Revoca una para crear otra.",
     "loadFailed": "No se pudieron cargar las claves de subida. Vuelve a abrir Ajustes para reintentarlo."
   },

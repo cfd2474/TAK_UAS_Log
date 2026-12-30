@@ -1334,8 +1334,8 @@
     "notViewable": "Gemaakt voordat sleutels opnieuw konden worden bekeken. Vervang hem als je de sleutel nodig hebt.",
     "keys": "Uploadsleutels",
     "none": "Geen uploadsleutels voor dit profiel.",
-    "lastUsed": "Laatste upload: {{date}}",
-    "neverUsed": "Nog geen uploads",
+    "lastUsed": "Laatst gebruikt: {{date}}",
+    "neverUsed": "Nog niet gebruikt",
     "limit": "Dit profiel heeft het maximum van {{max}} sleutels. Trek er een in om een nieuwe te maken.",
     "loadFailed": "Uploadsleutels konden niet worden geladen. Open Instellingen opnieuw."
   },

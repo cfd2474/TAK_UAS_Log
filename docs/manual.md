@@ -1554,7 +1554,7 @@ Lets a flight controller app, such as ATAKPilot2, send its logs to this profile 
 
 1. Enter a name for the device and select **Create key**.
 2. Copy the **Upload endpoint** and the key into the flight app.
-3. After the next flight, the key shows the time of its last upload.
+3. Once the app has connected, the key shows when it was last used. Uploads, connection tests and downloads of the pilot list all count.
 
 - A key can add flights and download the profile's pilot list: name, agency and pilot ID, without license details or notes. It cannot read, change or delete anything else.
 - A flight app that supports the pilot list lets you choose the pilot instead of typing the name, so it is spelled the same everywhere.
@@ -1764,7 +1764,7 @@ Deleted flights are blacklisted for sync. Import the file by hand, or remove it 
 
 **Our flights stopped arriving from the controller. What now?**
 
-Look at the key under **Settings → Device uploads**. If it is missing, it was revoked and the device needs a new one. If its last upload is old, check the device's internet connection, and the endpoint and key in the flight app.
+Look at the key under **Settings → Device uploads**. If it is missing, it was revoked and the device needs a new one. If it was last used long ago, check the device's internet connection, and the endpoint and key in the flight app. If it was used recently, the device reaches the server, so look in the flight app for logs that were not sent.
 
 ### The flight record
 

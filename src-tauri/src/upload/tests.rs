@@ -524,9 +524,43 @@ async fn a_key_downloads_the_pilot_list_of_its_profile() {
 
     let without_key = f.client.get(&url).send().await.unwrap();
     assert_eq!(without_key.status(), StatusCode::UNAUTHORIZED);
-    // Only uploads count as use, because the app shows the last upload.
-    let keys = keys::list(f.root.path(), "default").unwrap();
-    assert_eq!(keys[0].last_used_at, None);
+}
+
+#[tokio::test]
+async fn every_accepted_request_counts_as_use_of_its_key() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let other = f.key("pilot");
+    let last_use = |profile: &str| {
+        let keys = keys::list(f.root.path(), profile).unwrap();
+        keys[0].last_used_at.clone()
+    };
+    let status = format!("{}/upload/v1/status", f.url);
+    let pilots = format!("{}/upload/v1/pilots.csv", f.url);
+    let get = |url: &str, key: &str| f.client.get(url).bearer_auth(key);
+
+    let refused = get(&status, "wrong").send().await.unwrap();
+    assert_eq!(refused.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(last_use("default"), None);
+
+    get(&status, &key).send().await.unwrap();
+    let after_status = last_use("default");
+    assert!(after_status.is_some());
+
+    let list = get(&pilots, &key).send().await.unwrap();
+    assert_eq!(list.status(), StatusCode::OK);
+    let after_list = last_use("default");
+    assert!(after_list > after_status);
+
+    let version = list.headers()["etag"].clone();
+    let request = get(&pilots, &key).header("If-None-Match", version);
+    let same = request.send().await.unwrap();
+    assert_eq!(same.status(), StatusCode::NOT_MODIFIED);
+    assert!(last_use("default") > after_list);
+
+    assert_eq!(last_use("pilot"), None);
+    get(&pilots, &other).send().await.unwrap();
+    assert!(last_use("pilot").is_some());
 }
 
 #[tokio::test]

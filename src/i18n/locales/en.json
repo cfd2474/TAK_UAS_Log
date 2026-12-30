@@ -1337,8 +1337,8 @@
     "notViewable": "Created before keys could be viewed again. Replace it if you need the key.",
     "keys": "Upload keys",
     "none": "No upload keys for this profile.",
-    "lastUsed": "Last upload {{date}}",
-    "neverUsed": "No uploads yet",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Not used yet",
     "limit": "This profile has the maximum of {{max}} keys. Revoke one to create another.",
     "loadFailed": "Could not load upload keys. Reopen Settings to retry."
   },

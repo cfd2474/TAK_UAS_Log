@@ -1332,8 +1332,8 @@
     "notViewable": "Utworzony, zanim klucze można było ponownie wyświetlić. Zastąp go, jeśli potrzebujesz klucza.",
     "keys": "Klucze przesyłania",
     "none": "Brak kluczy przesyłania dla tego profilu.",
-    "lastUsed": "Ostatnie przesłanie: {{date}}",
-    "neverUsed": "Brak przesłanych plików",
+    "lastUsed": "Ostatnie użycie: {{date}}",
+    "neverUsed": "Jeszcze nieużywany",
     "limit": "Ten profil ma maksymalną liczbę kluczy ({{max}}). Unieważnij jeden, aby utworzyć nowy.",
     "loadFailed": "Nie udało się wczytać kluczy przesyłania. Otwórz ponownie Ustawienia."
   },

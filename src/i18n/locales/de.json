@@ -1334,8 +1334,8 @@
     "notViewable": "Erstellt, bevor Schlüssel erneut angezeigt werden konnten. Ersetze ihn, falls du den Schlüssel brauchst.",
     "keys": "Upload-Schlüssel",
     "none": "Keine Upload-Schlüssel für dieses Profil.",
-    "lastUsed": "Letzter Upload {{date}}",
-    "neverUsed": "Noch keine Uploads",
+    "lastUsed": "Zuletzt verwendet: {{date}}",
+    "neverUsed": "Noch nicht verwendet",
     "limit": "Dieses Profil hat die Höchstzahl von {{max}} Schlüsseln. Widerrufe einen, um einen neuen zu erstellen.",
     "loadFailed": "Upload-Schlüssel konnten nicht geladen werden. Öffne die Einstellungen erneut."
   },

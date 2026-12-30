@@ -11,6 +11,8 @@ Lets a flight controller app send flight logs straight to a self-hosted TAK UAS 
 
 A key belongs to one profile. It can add flights to that profile and [download its pilot list](#download-the-pilot-list), but cannot read, change or delete anything else. It works until you revoke it. Changing the profile password does not revoke it; deleting the profile does. Anyone who can open the profile can view its keys. Use one key per device, so that losing a device means revoking one key.
 
+Settings shows when each key was last used. Every accepted request counts: uploads, connection tests and downloads of the pilot list, including those answered with `304`.
+
 ## Upload a log
 
 ```http
