@@ -739,7 +739,7 @@ export function Dashboard() {
                         <TelemetryCharts
                           data={telemetry!}
                           unitPrefs={unitPrefs}
-                          startTime={currentFlightData!.flight.startTime}
+                          flight={currentFlightData!.flight}
                         />
                       </div>
                     </div>
@@ -833,7 +833,7 @@ export function Dashboard() {
                 isOpen={showMessagesModal}
                 onClose={() => setShowMessagesModal(false)}
                 messages={currentFlightData.messages}
-                flightStartTime={currentFlightData.flight.startTime ?? null}
+                flight={currentFlightData.flight}
               />
             )}
           </>

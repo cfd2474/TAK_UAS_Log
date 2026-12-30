@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.31.1 — 2026-12-29
+
+- **Fixed:** the charts on the flight page filled only part of their panel at some window widths.
+- **Fixed:** the clock times in **Flight Messages** and in the chart tooltips now use the time zone where the flight took off, like the rest of the flight page. Before, they used the time zone of the computer.
+
 ## v4.31.0 — 2026-12-29
 
 - **Update notice:** the bottom of every page shows **Update available** with the number when a newer version has been published. It is only a notice; an administrator updates the server. The server asks GitHub for it at most every 6 hours and sends no data from the app. Without internet access, nothing is shown. See the [manual](../docs/manual.md#app-version).

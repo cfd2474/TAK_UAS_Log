@@ -3,7 +3,7 @@ import { FiArrowUpRight, FiCheck, FiDownload, FiLoader } from 'react-icons/fi';
 import { exportChatCsv, exportChatReport } from './chatExport';
 import { buildChatChart, presentChatChart } from './chatCharts';
 import { ChatMap } from './ChatMap';
-import ReactECharts from 'echarts-for-react';
+import Chart from '@/components/charts/Chart';
 import { useTranslation } from 'react-i18next';
 import type { ChatResult as Result } from '@/types/chat';
 import { useFlightStore } from '@/stores/flightStore';
@@ -96,7 +96,7 @@ export function ChatResult({ result, onOpenFlight }: { result: Result; onOpenFli
     </div>
     {exportStatus && <p className="chat-export-status" role="status">{exportStatus}</p>}
     {exportError && <p className="chat-error chat-export-error" role="alert">{exportError}</p>}
-    {view === 'chart' && result.chart && result.rows.length > 0 ? result.chart.kind === 'map' ? <ChatMap result={result} isLight={isLight} onOpenFlight={onOpenFlight} /> : <ReactECharts option={option} notMerge style={{ height: 340, width: '100%' }} opts={{ renderer: 'canvas' }} onEvents={{ click: (event: { seriesType?: string; dataIndex?: number; componentType?: string; data?: { rowIndex?: number } }) => {
+    {view === 'chart' && result.chart && result.rows.length > 0 ? result.chart.kind === 'map' ? <ChatMap result={result} isLight={isLight} onOpenFlight={onOpenFlight} /> : <Chart option={option} notMerge style={{ height: 340, width: '100%' }} opts={{ renderer: 'canvas' }} onEvents={{ click: (event: { seriesType?: string; dataIndex?: number; componentType?: string; data?: { rowIndex?: number } }) => {
       if (event.componentType === 'series' && event.data?.rowIndex !== undefined) openRow(event.data.rowIndex);
     } }} /> : <>
       {hasFlightLinks && <p className="chat-table-hint">{t('chat.openFlightHint')}</p>}

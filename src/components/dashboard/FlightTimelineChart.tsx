@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import ReactECharts from 'echarts-for-react';
+import Chart from '@/components/charts/Chart';
 import { format, type ECharts, type EChartsOption, type LineSeriesOption } from 'echarts';
 import { chartFontFamily, chartSeriesColors, getChartTheme } from '@/lib/chartTheme';
 import { useFlightStore } from '@/stores/flightStore';
@@ -239,7 +239,7 @@ export function FlightTimelineChart({ series, duration, unit, markers, replayTim
             }}
             onLostPointerCapture={() => { drag.current = null; }}
           >
-            <ReactECharts option={option} onChartReady={setChart} className="detail-chart" style={CHART_STYLE} />
+            <Chart option={option} onChartReady={setChart} className="detail-chart" style={CHART_STYLE} />
           </div>
         </div>
       </div>

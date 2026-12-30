@@ -1,6 +1,9 @@
 import lookupTimeZone from '@photostructure/tz-lookup';
 import type { Flight } from '@/types';
-import { formatDateTime } from './utils';
+import { ensureAmPmUpperCase, formatDateTime } from './utils';
+
+/** What it takes to show a flight's times as they were where it took off. */
+export type FlightStart = Pick<Flight, 'startTime' | 'homeLat' | 'homeLon'>;
 
 /** Where the flight took off, or undefined when unknown. */
 export function flightLocation({ homeLat, homeLon }: Pick<Flight, 'homeLat' | 'homeLon'>) {
@@ -16,12 +19,33 @@ function flightTimeZone(flight: Pick<Flight, 'homeLat' | 'homeLon'>): string | u
 }
 
 export function formatFlightDateTime(
-  flight: Pick<Flight, 'startTime' | 'homeLat' | 'homeLon'>,
+  flight: FlightStart,
   dateFormat: string,
   language: string,
   hour12: boolean,
 ): string {
   return formatDateTime(flight.startTime, dateFormat, language, hour12, flightTimeZone(flight));
+}
+
+/** The time of day at takeoff's place, offsetMs into the flight; null without a usable date. */
+export function formatFlightClockTime(
+  flight: FlightStart,
+  offsetMs: number,
+  language: string | undefined,
+  hour12: boolean,
+  seconds = false,
+): string | null {
+  const time = flight.startTime ? new Date(new Date(flight.startTime).getTime() + offsetMs) : null;
+  if (!time || Number.isNaN(time.getTime())) return null;
+  const options: Intl.DateTimeFormatOptions = {
+    hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}), hour12,
+  };
+  try {
+    return ensureAmPmUpperCase(time.toLocaleTimeString(language, { ...options, timeZone: flightTimeZone(flight) }));
+  } catch {
+    // This browser does not know the zone: use its own, as formatDateTime does.
+    return ensureAmPmUpperCase(time.toLocaleTimeString(language, options));
+  }
 }
 
 /** Creating these is slow, and a report needs one for every flight. */
@@ -45,7 +69,7 @@ function localTimeFormat(timeZone: string | undefined): Intl.DateTimeFormat {
 }
 
 /** The start in local time at takeoff, "YYYY-MM-DDTHH:mm"; null without a usable date. */
-export function flightLocalTime(flight: Pick<Flight, 'startTime' | 'homeLat' | 'homeLon'>): string | null {
+export function flightLocalTime(flight: FlightStart): string | null {
   const start = flight.startTime ? new Date(flight.startTime) : null;
   if (!start || Number.isNaN(start.getTime())) return null;
   const parts = localTimeFormat(flightTimeZone(flight)).formatToParts(start);

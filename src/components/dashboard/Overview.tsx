@@ -8,7 +8,7 @@ import { getFlightBatteries, getFlightBatterySerials } from '@/lib/batteryPairs'
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import ReactECharts from 'echarts-for-react';
+import Chart from '@/components/charts/Chart';
 import { type DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import type { Flight, OverviewStats } from '@/types';
@@ -1281,7 +1281,7 @@ function DonutChart({
 
   return (
     <div ref={chartRef}>
-      <ReactECharts option={option} style={{ height: chartHeight }} />
+      <Chart option={option} style={{ height: chartHeight }} />
     </div>
   );
 }
@@ -1412,7 +1412,7 @@ function FlightTimeRadialChart({
   };
 
   return (
-    <ReactECharts option={option} style={{ height: 200 }} />
+    <Chart option={option} style={{ height: 200 }} />
   );
 }
 
@@ -2043,7 +2043,7 @@ function BatteryHealthList({
 
       {capacitySeries.length > 0 ? (
         <div className="h-[260px]">
-          <ReactECharts option={chartOption} notMerge={true} style={{ height: '100%' }} onChartReady={(chart) => {
+          <Chart option={chartOption} notMerge={true} style={{ height: '100%' }} onChartReady={(chart) => {
             chart.dispatchAction({ type: 'takeGlobalCursor', key: 'dataZoomSelect', dataZoomSelectActive: true });
           }} />
         </div>

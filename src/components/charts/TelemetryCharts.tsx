@@ -5,11 +5,12 @@
  */
 
 import { useMemo, useRef, useCallback, useState, useEffect } from 'react';
-import ReactECharts from 'echarts-for-react';
+import Chart from '@/components/charts/Chart';
 import type { EChartsOption, ECharts, LineSeriesOption } from 'echarts';
 import type { TelemetryData } from '@/types';
 import type { UnitSystem, UnitPreferences, SpeedUnit } from '@/lib/utils';
-import { ensureAmPmUpperCase, speedMultiplierFromMs } from '@/lib/utils';
+import { formatFlightClockTime, type FlightStart } from '@/lib/flightTime';
+import { speedMultiplierFromMs } from '@/lib/utils';
 import { computeDistanceToHomeSeries } from '@/lib/exportUtils';
 import { bridgeShortNullGaps } from '@/lib/telemetryGaps';
 import { TELEMETRY_FIELDS, getFieldData, getFieldDef, getFieldUnit, resolveUnitForField, type TelemetryFieldDef } from '@/lib/telemetryFields';
@@ -546,10 +547,10 @@ function ChartHeader({
 interface TelemetryChartsProps {
   data: TelemetryData;
   unitPrefs: UnitPreferences;
-  startTime?: string | null;
+  flight: FlightStart;
 }
 
-export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsProps) {
+export function TelemetryCharts({ data, unitPrefs, flight }: TelemetryChartsProps) {
   const { t } = useTranslation();
   const chartsRef = useRef<ECharts[]>([]);
   const isSyncingRef = useRef(false);
@@ -569,8 +570,8 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
   const resolvedTheme = useMemo(() => resolveThemeMode(themeMode), [themeMode]);
   const splitLineColor = resolvedTheme === 'light' ? '#e3e7ec' : '#353d47';
   const tooltipFormatter = useMemo(
-    () => createTooltipFormatter(startTime ?? null, resolvedTheme, locale, timeFormat !== '24h'),
-    [resolvedTheme, startTime, locale, timeFormat]
+    () => createTooltipFormatter(flight, resolvedTheme, locale, timeFormat !== '24h'),
+    [resolvedTheme, flight, locale, timeFormat]
   );
   const tooltipColors = useMemo(
     () =>
@@ -996,7 +997,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
           onFieldColorReset={resetTelemetryColor}
         />
         <div className={`h-64 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-          <ReactECharts
+          <Chart
             option={altitudeSpeedOption}
             style={{ height: '100%', width: '100%' }}
             opts={{ renderer: 'canvas' }}
@@ -1019,7 +1020,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
           onFieldColorReset={resetTelemetryColor}
         />
         <div className={`h-60 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-          <ReactECharts
+          <Chart
             option={batteryOption}
             style={{ height: '100%', width: '100%' }}
             opts={{ renderer: 'canvas' }}
@@ -1043,7 +1044,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
             onFieldColorReset={resetTelemetryColor}
           />
           <div className={`h-52 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-            <ReactECharts
+            <Chart
               option={cellVoltageOption}
               style={{ height: '100%', width: '100%' }}
               opts={{ renderer: 'canvas' }}
@@ -1068,7 +1069,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
             onFieldColorReset={resetTelemetryColor}
           />
           <div className={`h-52 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-            <ReactECharts
+            <Chart
               option={batteryCapacityOption}
               style={{ height: '100%', width: '100%' }}
               opts={{ renderer: 'canvas' }}
@@ -1092,7 +1093,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
           onFieldColorReset={resetTelemetryColor}
         />
         <div className={`h-64 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-          <ReactECharts
+          <Chart
             option={attitudeOption}
             style={{ height: '100%', width: '100%' }}
             opts={{ renderer: 'canvas' }}
@@ -1115,7 +1116,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
           onFieldColorReset={resetTelemetryColor}
         />
         <div className={`h-64 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-          <ReactECharts
+          <Chart
             option={gimbalOption}
             style={{ height: '100%', width: '100%' }}
             opts={{ renderer: 'canvas' }}
@@ -1138,7 +1139,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
           onFieldColorReset={resetTelemetryColor}
         />
         <div className={`h-40 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-          <ReactECharts
+          <Chart
             option={rcSignalOption}
             style={{ height: '100%', width: '100%' }}
             opts={{ renderer: 'canvas' }}
@@ -1161,7 +1162,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
           onFieldColorReset={resetTelemetryColor}
         />
         <div className={`h-52 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-          <ReactECharts
+          <Chart
             option={distanceToHomeOption}
             style={{ height: '100%', width: '100%' }}
             opts={{ renderer: 'canvas' }}
@@ -1184,7 +1185,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
           onFieldColorReset={resetTelemetryColor}
         />
         <div className={`h-52 ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-          <ReactECharts
+          <Chart
             option={velocityOption}
             style={{ height: '100%', width: '100%' }}
             opts={{ renderer: 'canvas' }}
@@ -1207,7 +1208,7 @@ export function TelemetryCharts({ data, unitPrefs, startTime }: TelemetryChartsP
           onFieldColorReset={resetTelemetryColor}
         />
         <div className={`h-[207px] ${mapSyncEnabled ? 'pointer-events-none' : ''}`}>
-          <ReactECharts
+          <Chart
             option={gpsOption}
             style={{ height: '100%', width: '100%' }}
             opts={{ renderer: 'canvas' }}
@@ -2377,7 +2378,7 @@ type TooltipColors = {
 };
 
 function createTooltipFormatter(
-  startTime: string | null,
+  flight: FlightStart,
   theme: 'light' | 'dark',
   locale?: string,
   hour12?: boolean
@@ -2389,7 +2390,7 @@ function createTooltipFormatter(
       typeof axisValue === 'number'
         ? axisValue
         : Number.parseFloat(String(axisValue));
-    const header = formatTooltipHeader(startTime, seconds, theme, locale, hour12);
+    const header = formatTooltipHeader(flight, seconds, theme, locale, hour12);
 
     const lines = items.map((item) => {
       const marker = typeof item.marker === 'string' ? item.marker : '';
@@ -2410,7 +2411,7 @@ function createTooltipFormatter(
 }
 
 function formatTooltipHeader(
-  startTime: string | null,
+  flight: FlightStart,
   seconds: number,
   theme: 'light' | 'dark',
   locale?: string,
@@ -2418,16 +2419,10 @@ function formatTooltipHeader(
 ): string {
   const safeSeconds = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
   const durationLabel = formatDurationLabel(safeSeconds);
-  if (!startTime) {
+  const timeLabel = formatFlightClockTime(flight, safeSeconds * 1000, locale, hour12);
+  if (timeLabel === null) {
     return durationLabel;
   }
-  const startDate = new Date(startTime);
-  const timestamp = new Date(startDate.getTime() + safeSeconds * 1000);
-  const timeLabel = ensureAmPmUpperCase(new Intl.DateTimeFormat(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12,
-  }).format(timestamp));
   const durationBg = theme === 'light' ? 'rgba(15, 23, 42, 0.08)' : 'rgba(0,212,170,0.2)';
   const timeBg = theme === 'light' ? 'rgba(2, 132, 199, 0.12)' : 'rgba(0,160,220,0.22)';
   const textColor = theme === 'light' ? '#0f172a' : '#e3e7ec';

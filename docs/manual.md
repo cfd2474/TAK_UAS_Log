@@ -1041,7 +1041,8 @@ When a flight contains in-flight tips, warnings recorded in the DJI log, or batt
 
 - A **chat-bubble icon** with a red count badge appears in the map panel header
 - Click it to open the **Flight Messages Modal**, which shows a full list of messages with:
-  - Timestamp (time into the flight)
+  - Clock time, in the time zone where the flight took off
+  - Time into the flight
   - Message type (Tip or Warning)
   - Message text
 - Messages are color-coded: blue for tips, amber/orange for warnings

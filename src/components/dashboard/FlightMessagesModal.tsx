@@ -1,7 +1,7 @@
 /**
  * Flight Messages Modal
  * Displays flight messages in a scrollable list.
- * Shows clock time (local timezone), flight time offset, and the message with icon.
+ * Shows clock time (where the flight took off), flight time offset, and the message with icon.
  */
 
 import { useEffect, useRef } from 'react';
@@ -9,14 +9,13 @@ import { useTranslation } from 'react-i18next';
 import type { FlightMessage } from '@/types';
 import { useFlightStore } from '@/stores/flightStore';
 import { flightEventText } from '@/lib/flightEventText';
-import { ensureAmPmUpperCase } from '@/lib/utils';
+import { formatFlightClockTime, type FlightStart } from '@/lib/flightTime';
 
 interface FlightMessagesModalProps {
   isOpen: boolean;
   onClose: () => void;
   messages: FlightMessage[];
-  /** ISO string for flight start time, used to compute clock time */
-  flightStartTime: string | null;
+  flight: FlightStart;
 }
 
 /** Format milliseconds offset as mm:ss */
@@ -27,32 +26,15 @@ function formatFlightTime(ms: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Compute clock time string in local timezone from flight start ISO + offset ms */
-function formatClockTime(flightStartTime: string | null, offsetMs: number, hour12 = true): string {
-  if (!flightStartTime) return '—';
-  try {
-    const startMs = new Date(flightStartTime).getTime();
-    if (isNaN(startMs)) return '—';
-    const clockDate = new Date(startMs + offsetMs);
-    return ensureAmPmUpperCase(clockDate.toLocaleTimeString(undefined, {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12,
-    }));
-  } catch {
-    return '—';
-  }
-}
-
 export function FlightMessagesModal({
   isOpen,
   onClose,
   messages,
-  flightStartTime,
+  flight,
 }: FlightMessagesModalProps) {
   const { t } = useTranslation();
   const timeFormat = useFlightStore((state) => state.timeFormat);
+  const appLanguage = useFlightStore((state) => state.appLanguage);
   const hour12 = timeFormat !== '24h';
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -185,7 +167,7 @@ export function FlightMessagesModal({
                 >
                   {/* Clock time */}
                   <span className="text-[11px] font-medium text-gray-200 tabular-nums leading-tight msg-time">
-                    {formatClockTime(flightStartTime, msg.timestampMs, hour12)}
+                    {formatFlightClockTime(flight, msg.timestampMs, appLanguage, hour12, true) ?? '—'}
                   </span>
 
                   {/* Flight time */}
