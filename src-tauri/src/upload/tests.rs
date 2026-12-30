@@ -253,7 +253,7 @@ fn the_rate_limiter_does_not_grow_without_end() {
 }
 
 #[tokio::test]
-async fn a_key_can_only_upload() {
+async fn a_key_opens_nothing_else_in_the_app() {
     let f = Fixture::new().await;
     let key = f.key("default");
     for path in ["flights", "upload-keys", "backup", "profiles"] {
@@ -479,6 +479,54 @@ fn the_rate_limit_is_per_key_and_recovers() {
     assert!(limiter.admit("a", start).unwrap_err() <= 61);
     assert!(limiter.admit("b", start).is_ok());
     assert!(limiter.admit("a", start + Duration::from_secs(61)).is_ok());
+}
+
+#[tokio::test]
+async fn a_key_downloads_the_pilot_list_of_its_profile() {
+    let f = Fixture::new().await;
+    let key = f.key("default");
+    let url = format!("{}/upload/v1/pilots.csv", f.url);
+    let add = |profile: &str, pilot: Value| {
+        let db = f.state.db_for_profile(profile).unwrap();
+        db.create_pilot(&serde_json::from_value(pilot).unwrap())
+            .unwrap();
+    };
+    add(
+        "default",
+        json!({"name": "Jane Doe", "pilotId": "107-1", "agency": "County",
+            "credentials": {"type": "part107", "licenseNumber": "L-1", "notes": "Night",
+                "issuedOn": "2025-06-01", "expiresOn": "2027-06-01"}}),
+    );
+    add("pilot", json!({"name": "Other Profile"}));
+
+    let first = f.client.get(&url).bearer_auth(&key).send().await.unwrap();
+    assert_eq!(first.status(), StatusCode::OK);
+    assert_eq!(first.headers()["content-type"], "text/csv; charset=utf-8");
+    let version = first.headers()["etag"].to_str().unwrap().to_owned();
+    assert_eq!(
+        first.text().await.unwrap(),
+        "Name,Agency,Pilot ID\r\nJane Doe,County,107-1\r\n"
+    );
+
+    let again = |version: String| {
+        let request = f.client.get(&url).bearer_auth(&key);
+        request.header("If-None-Match", version).send()
+    };
+    for known in [version.clone(), format!("W/{version}")] {
+        let same = again(known).await.unwrap();
+        assert_eq!(same.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(same.text().await.unwrap(), "");
+    }
+    add("default", json!({"name": "Bob"}));
+    let changed = again(version).await.unwrap();
+    assert_eq!(changed.status(), StatusCode::OK);
+    assert!(changed.text().await.unwrap().contains("Bob,,"));
+
+    let without_key = f.client.get(&url).send().await.unwrap();
+    assert_eq!(without_key.status(), StatusCode::UNAUTHORIZED);
+    // Only uploads count as use, because the app shows the last upload.
+    let keys = keys::list(f.root.path(), "default").unwrap();
+    assert_eq!(keys[0].last_used_at, None);
 }
 
 #[tokio::test]

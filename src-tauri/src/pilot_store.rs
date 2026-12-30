@@ -259,6 +259,12 @@ impl Database {
             .collect())
     }
 
+    /// Who the pilots are, without anything recorded about them.
+    pub fn pilot_details(&self) -> Result<Vec<PilotDetails>, DatabaseError> {
+        let conn = self.conn.lock().unwrap();
+        Ok(all(&conn)?.into_iter().map(|pilot| pilot.details).collect())
+    }
+
     pub fn create_pilot(&self, edit: &PilotEdit) -> Result<Pilot, DatabaseError> {
         let conn = self.conn.lock().unwrap();
         let credentials = checked_credentials(edit)?;

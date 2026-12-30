@@ -1303,8 +1303,7 @@
   },
   "uploadKeys": {
     "title": "Przesyłanie z urządzeń",
-    "badge": "Tylko przesyłanie",
-    "description": "Pozwól aplikacji sterującej lotem wysyłać logi do {{profile}}. Klucze mogą dodawać loty, ale nie mogą ich odczytywać, zmieniać ani usuwać.",
+    "description": "Pozwól aplikacji sterującej lotem wysyłać logi do {{profile}}. Klucze mogą dodawać loty, ale nie mogą ich odczytywać, zmieniać ani usuwać. Mogą też pobrać listę pilotów z nazwami, jednostkami i ID pilotów.",
     "endpoint": "Adres przesyłania",
     "name": "Nazwa urządzenia",
     "namePlaceholder": "np. Tablet terenowy 1",
@@ -1316,7 +1315,7 @@
     "keys": "Klucze przesyłania",
     "none": "Brak kluczy przesyłania dla tego profilu.",
     "lastUsed": "Ostatnie przesłanie: {{date}}",
-    "neverUsed": "Jeszcze nieużywany",
+    "neverUsed": "Brak przesłanych plików",
     "limit": "Ten profil ma maksymalną liczbę kluczy ({{max}}). Unieważnij jeden, aby utworzyć nowy.",
     "loadFailed": "Nie udało się wczytać kluczy przesyłania. Otwórz ponownie Ustawienia."
   },

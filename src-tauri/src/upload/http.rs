@@ -10,7 +10,7 @@ use axum::{
     extract::{
         multipart::MultipartError, DefaultBodyLimit, FromRequestParts, Multipart, Path, State,
     },
-    http::{header, request::Parts, StatusCode},
+    http::{header, request::Parts, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
@@ -21,6 +21,7 @@ use tokio::{io::AsyncWriteExt, sync::Semaphore};
 
 use super::{
     keys::{self, KeyError, KeyInfo},
+    pilot_list,
     rate_limit::RateLimiter,
     wrong_keys::WrongKeys,
 };
@@ -61,6 +62,7 @@ pub fn router(app: WebAppState) -> Router {
     Router::new()
         .route("/upload/v1/status", get(status))
         .route("/upload/v1/logs", post(upload_log))
+        .route("/upload/v1/pilots.csv", get(pilots_csv))
         .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
         .with_state(state)
 }
@@ -101,7 +103,7 @@ impl UploadError {
         Self::new(
             StatusCode::INTERNAL_SERVER_ERROR,
             "server_error",
-            "The server could not store this log. Try again later.",
+            "The server could not complete this request. Try again later.",
         )
     }
 
@@ -208,6 +210,23 @@ impl FromRequestParts<UploadState> for Device {
             })?;
         Ok(Self(info))
     }
+}
+
+/// GET /upload/v1/pilots.csv — The pilots of the key's profile.
+async fn pilots_csv(
+    State(state): State<UploadState>,
+    Device(key): Device,
+    headers: HeaderMap,
+) -> Result<Response, UploadError> {
+    let db = state
+        .app
+        .db_for_profile(&key.profile)
+        .map_err(UploadError::internal)?;
+    let pilots = db
+        .run_blocking(|db| db.pilot_details())
+        .await
+        .map_err(UploadError::internal)?;
+    Ok(pilot_list::response(pilots, &headers))
 }
 
 async fn status(Device(key): Device) -> Json<Value> {

@@ -1308,8 +1308,7 @@
   },
   "uploadKeys": {
     "title": "Feltöltés eszközökről",
-    "badge": "Csak feltöltés",
-    "description": "Lehetővé teszi, hogy egy repülésirányító alkalmazás naplókat küldjön ide: {{profile}}. A kulcsok hozzáadhatnak repüléseket, de nem olvashatják, módosíthatják vagy törölhetik őket.",
+    "description": "Lehetővé teszi, hogy egy repülésirányító alkalmazás naplókat küldjön ide: {{profile}}. A kulcsok hozzáadhatnak repüléseket, de nem olvashatják, módosíthatják vagy törölhetik őket. A pilóták listáját is letölthetik: neveket, szervezeteket és pilótaazonosítókat.",
     "endpoint": "Feltöltési végpont",
     "name": "Eszköz neve",
     "namePlaceholder": "pl. Terepi tablet 1",
@@ -1321,7 +1320,7 @@
     "keys": "Feltöltési kulcsok",
     "none": "Ehhez a profilhoz nincs feltöltési kulcs.",
     "lastUsed": "Utolsó feltöltés: {{date}}",
-    "neverUsed": "Még nem használt",
+    "neverUsed": "Még nincs feltöltés",
     "limit": "Ez a profil elérte a legfeljebb {{max}} kulcsot. Új létrehozásához vonj vissza egyet.",
     "loadFailed": "A feltöltési kulcsok nem tölthetők be. Nyisd meg újra a Beállításokat."
   },

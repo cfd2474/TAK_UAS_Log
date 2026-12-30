@@ -1305,8 +1305,7 @@
   },
   "uploadKeys": {
     "title": "Geräte-Uploads",
-    "badge": "Nur Upload",
-    "description": "Erlaubt einer Flugsteuerungs-App, Logs an {{profile}} zu senden. Schlüssel können Flüge hinzufügen, aber nicht lesen, ändern oder löschen.",
+    "description": "Erlaubt einer Flugsteuerungs-App, Logs an {{profile}} zu senden. Schlüssel können Flüge hinzufügen, aber nicht lesen, ändern oder löschen. Sie können auch die Pilotenliste mit Namen, Behörden und Piloten-IDs herunterladen.",
     "endpoint": "Upload-Endpunkt",
     "name": "Gerätename",
     "namePlaceholder": "z. B. Feld-Tablet 1",
@@ -1318,7 +1317,7 @@
     "keys": "Upload-Schlüssel",
     "none": "Keine Upload-Schlüssel für dieses Profil.",
     "lastUsed": "Letzter Upload {{date}}",
-    "neverUsed": "Noch nicht verwendet",
+    "neverUsed": "Noch keine Uploads",
     "limit": "Dieses Profil hat die Höchstzahl von {{max}} Schlüsseln. Widerrufe einen, um einen neuen zu erstellen.",
     "loadFailed": "Upload-Schlüssel konnten nicht geladen werden. Öffne die Einstellungen erneut."
   },

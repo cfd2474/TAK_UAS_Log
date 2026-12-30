@@ -1306,8 +1306,7 @@
   },
   "uploadKeys": {
     "title": "Caricamenti da dispositivi",
-    "badge": "Solo caricamento",
-    "description": "Consenti a un'app di controllo del volo di inviare log a {{profile}}. Le chiavi possono aggiungere voli, ma non leggerli, modificarli o eliminarli.",
+    "description": "Consenti a un'app di controllo del volo di inviare log a {{profile}}. Le chiavi possono aggiungere voli, ma non leggerli, modificarli o eliminarli. Possono anche scaricare l'elenco dei piloti con nomi, enti e ID pilota.",
     "endpoint": "Endpoint di caricamento",
     "name": "Nome del dispositivo",
     "namePlaceholder": "es. Tablet da campo 1",
@@ -1319,7 +1318,7 @@
     "keys": "Chiavi di caricamento",
     "none": "Nessuna chiave di caricamento per questo profilo.",
     "lastUsed": "Ultimo caricamento: {{date}}",
-    "neverUsed": "Non ancora usata",
+    "neverUsed": "Ancora nessun caricamento",
     "limit": "Questo profilo ha il massimo di {{max}} chiavi. Revocane una per crearne un'altra.",
     "loadFailed": "Impossibile caricare le chiavi. Riapri le Impostazioni per riprovare."
   },

@@ -1,6 +1,6 @@
 # Device Upload API
 
-Lets a flight controller app send flight logs straight to a self-hosted TAK UAS Log server. Available in web/Docker mode only.
+Lets a flight controller app send flight logs straight to a self-hosted TAK UAS Log server, and download the list of pilots. Available in web/Docker mode only.
 
 ## Create a key
 
@@ -9,7 +9,7 @@ Lets a flight controller app send flight logs straight to a self-hosted TAK UAS 
 3. Copy the key. You can select **View** beside it later to see it again.
 4. Enter the upload endpoint and the key in the flight app.
 
-A key belongs to one profile. It can add flights to that profile, but cannot read, change or delete anything. It works until you revoke it. Changing the profile password does not revoke it; deleting the profile does. Anyone who can open the profile can view its keys. Use one key per device, so that losing a device means revoking one key.
+A key belongs to one profile. It can add flights to that profile and [download its pilot list](#download-the-pilot-list), but cannot read, change or delete anything else. It works until you revoke it. Changing the profile password does not revoke it; deleting the profile does. Anyone who can open the profile can view its keys. Use one key per device, so that losing a device means revoking one key.
 
 ## Upload a log
 
@@ -57,6 +57,40 @@ Authorization: Bearer odl_up_...
 
 Returns `200` with `{"status":"ok","key_name":"...","profile":"...","max_file_bytes":104857600}`, or `401`. Call this before sending a large file: a server may close the connection on a rejected upload before the app has read the `401`.
 
+## Download the pilot list
+
+Offer the pilots of the profile for choosing, so that names are spelled the same everywhere. Available from version 4.34.0.
+
+```http
+GET /upload/v1/pilots.csv
+Authorization: Bearer odl_up_...
+If-None-Match: "..."
+```
+
+Returns `200` with a CSV file in UTF-8. Lines end with CRLF. Values with a comma, quote or line break are quoted, and quotes inside them are doubled:
+
+```csv
+Name,Agency,Pilot ID
+Jane Doe,County Sheriff,107-4421
+Sam Lee,"Fire, North Division",
+```
+
+- The file has every pilot in the key's profile, sorted by agency and name. License details, dates and notes are never included. Without pilots, it has only the first row.
+- Every pilot has a name or a pilot ID; the other one and the agency can be empty.
+- Find columns by their name in the first row. More columns may follow in later versions.
+- Send a chosen pilot in the [`pilot` object](#pilot) of the flight log with the values from the file.
+- Keep the `ETag` header and send it as `If-None-Match` the next time. An unchanged list is answered with `304` and no content.
+
+| Status | What the app should do |
+|---|---|
+| `200` | Replace the stored list |
+| `304` | Keep the stored list |
+| `3xx`, or `200` without the three columns | A login page is in the way, see [Reverse proxies](#reverse-proxies). Keep the stored list and go on uploading |
+| `401` | Keep the stored list and alert the user to the key |
+| `404` | The server is older than 4.34.0; go on without the list |
+| `429` | Wait for `Retry-After` seconds. The 30 requests a minute include uploads |
+| `5xx`, timeout, no connection | Keep the stored list and try again later |
+
 ## CSV format
 
 Any log the app can import is accepted. For your own app, write the Open DroneLog CSV format. A file is recognized when it is named `*.csv` and its header has:
@@ -98,7 +132,7 @@ See [custom parsers](custom_parsers.md#3-the-target-csv-format) for all supporte
 
 ## Reverse proxies
 
-If a login proxy such as Authentik protects the site, let `/upload/v1/*` through without that login, because a flight app cannot complete it. Open only that path. The server checks the upload key itself. Always serve it over HTTPS.
+If a login proxy such as Authentik protects the site, let `/upload/v1/*` through without that login, because a flight app cannot complete it. Open only that path. A proxy that opens single addresses needs `POST /upload/v1/logs`, `GET /upload/v1/status` and, for the pilot list, `GET /upload/v1/pilots.csv`. The server checks the upload key itself. Always serve it over HTTPS.
 
 Pass the client's address on in `X-Forwarded-For`, as Caddy does by default. The server uses it to limit wrong keys: after 10 in a minute, an address gets `429` instead of `401`, and the server log names it. A working key is always accepted, even from that address, so nobody can stop your devices from uploading by sending wrong keys.
 

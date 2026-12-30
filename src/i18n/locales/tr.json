@@ -1308,8 +1308,7 @@
   },
   "uploadKeys": {
     "title": "Cihazdan yükleme",
-    "badge": "Yalnızca yükleme",
-    "description": "Bir uçuş kontrol uygulamasının {{profile}} profiline kayıt göndermesini sağlar. Anahtarlar uçuş ekleyebilir ancak uçuşları okuyamaz, değiştiremez veya silemez.",
+    "description": "Bir uçuş kontrol uygulamasının {{profile}} profiline kayıt göndermesini sağlar. Anahtarlar uçuş ekleyebilir ancak uçuşları okuyamaz, değiştiremez veya silemez. Ayrıca adları, kurumları ve pilot kimliklerini içeren pilot listesini indirebilirler.",
     "endpoint": "Yükleme adresi",
     "name": "Cihaz adı",
     "namePlaceholder": "örn. Saha tableti 1",
@@ -1321,7 +1320,7 @@
     "keys": "Yükleme anahtarları",
     "none": "Bu profil için yükleme anahtarı yok.",
     "lastUsed": "Son yükleme: {{date}}",
-    "neverUsed": "Henüz kullanılmadı",
+    "neverUsed": "Henüz yükleme yok",
     "limit": "Bu profilde en fazla {{max}} anahtar olabilir. Yenisini oluşturmak için birini iptal edin.",
     "loadFailed": "Yükleme anahtarları alınamadı. Yeniden denemek için Ayarları tekrar açın."
   },

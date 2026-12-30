@@ -1300,8 +1300,7 @@
   },
   "uploadKeys": {
     "title": "Envios de dispositivos",
-    "badge": "Somente envio",
-    "description": "Permita que um app de controle de voo envie registros para {{profile}}. As chaves podem adicionar voos, mas não podem lê-los, alterá-los nem excluí-los.",
+    "description": "Permita que um app de controle de voo envie registros para {{profile}}. As chaves podem adicionar voos, mas não podem lê-los, alterá-los nem excluí-los. Elas também podem baixar a lista de pilotos com nomes, agências e IDs.",
     "endpoint": "Endereço de envio",
     "name": "Nome do dispositivo",
     "namePlaceholder": "ex.: Tablet de campo 1",
@@ -1313,7 +1312,7 @@
     "keys": "Chaves de envio",
     "none": "Nenhuma chave de envio para este perfil.",
     "lastUsed": "Último envio: {{date}}",
-    "neverUsed": "Ainda não usada",
+    "neverUsed": "Ainda sem envios",
     "limit": "Este perfil tem o máximo de {{max}} chaves. Revogue uma para criar outra.",
     "loadFailed": "Não foi possível carregar as chaves de envio. Reabra as Configurações para tentar novamente."
   },

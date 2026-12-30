@@ -1308,8 +1308,7 @@
   },
   "uploadKeys": {
     "title": "Device uploads",
-    "badge": "Upload only",
-    "description": "Let a flight controller app send logs to {{profile}}. Keys can add flights but cannot read, change or delete them.",
+    "description": "Let a flight controller app send logs to {{profile}}. Keys can add flights but cannot read, change or delete them. They can also download the pilot list with names, agencies and pilot IDs.",
     "endpoint": "Upload endpoint",
     "name": "Device name",
     "namePlaceholder": "e.g. Field tablet 1",
@@ -1321,7 +1320,7 @@
     "keys": "Upload keys",
     "none": "No upload keys for this profile.",
     "lastUsed": "Last upload {{date}}",
-    "neverUsed": "Not used yet",
+    "neverUsed": "No uploads yet",
     "limit": "This profile has the maximum of {{max}} keys. Revoke one to create another.",
     "loadFailed": "Could not load upload keys. Reopen Settings to retry."
   },

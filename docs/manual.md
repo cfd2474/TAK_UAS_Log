@@ -1245,7 +1245,7 @@ Record what is wrong with an aircraft, battery, payload or controller, and what 
 - Select **Edit** to set the agency, name, pilot ID, pilot type (**Part 107**, **COA/COW** or **Other**), license number, issue and expiry date, and notes. A changed name, pilot ID or agency shows on all the pilot's flights.
 - Only pilots without flights can be deleted. First give their flights to another pilot, and remove them from every crew.
 - **Crew flights** and **Crew time** count the flights a pilot helped with as [crew](#flight-crew). They are not part of the flights and flight time.
-- Pilot type, license details and notes are only shown on this page. [Alerts](#alerts-page) also shows a pilot's name and expiry date when a license is about to expire or has expired. Flights, exports and reports do not contain them. Backups do, so keep those safe.
+- Pilot type, license details and notes are only shown on this page. [Alerts](#alerts-page) also shows a pilot's name and expiry date when a license is about to expire or has expired. Flights, exports, reports and the list for [flight apps](#device-uploads) do not contain them. Backups do, so keep those safe.
 
 ![Form with the details of a pilot](images/pilot-form.webp)
 
@@ -1540,9 +1540,10 @@ Lets a flight controller app, such as ATAKPilot2, send its logs to this profile 
 
 1. Enter a name for the device and select **Create key**.
 2. Copy the **Upload endpoint** and the key into the flight app.
-3. After the next flight, the key shows when it was last used.
+3. After the next flight, the key shows the time of its last upload.
 
-- A key can only add flights. It cannot read, change or delete anything.
+- A key can add flights and download the profile's pilot list: name, agency and pilot ID, without license details or notes. It cannot read, change or delete anything else.
+- A flight app that supports the pilot list lets you choose the pilot instead of typing the name, so it is spelled the same everywhere.
 - Use one key per device. If a device is lost, **Revoke** its key and the others keep working. A profile can have 20 keys.
 - **View** shows a key again. Everyone who can open the profile can do this.
 - Deleting the profile ends its keys. Changing the profile password does not.

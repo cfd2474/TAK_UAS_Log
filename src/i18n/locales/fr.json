@@ -1306,8 +1306,7 @@
   },
   "uploadKeys": {
     "title": "Envois depuis un appareil",
-    "badge": "Envoi uniquement",
-    "description": "Permet à une application de pilotage d’envoyer des journaux vers {{profile}}. Les clés peuvent ajouter des vols, mais pas les lire, les modifier ni les supprimer.",
+    "description": "Permet à une application de pilotage d’envoyer des journaux vers {{profile}}. Les clés peuvent ajouter des vols, mais pas les lire, les modifier ni les supprimer. Elles permettent aussi de télécharger la liste des pilotes avec noms, agences et ID.",
     "endpoint": "Adresse d’envoi",
     "name": "Nom de l’appareil",
     "namePlaceholder": "ex. Tablette terrain 1",
@@ -1319,7 +1318,7 @@
     "keys": "Clés d’envoi",
     "none": "Aucune clé d’envoi pour ce profil.",
     "lastUsed": "Dernier envoi : {{date}}",
-    "neverUsed": "Pas encore utilisée",
+    "neverUsed": "Aucun envoi pour le moment",
     "limit": "Ce profil a atteint le maximum de {{max}} clés. Révoquez-en une pour en créer une autre.",
     "loadFailed": "Impossible de charger les clés d’envoi. Rouvrez les paramètres pour réessayer."
   },

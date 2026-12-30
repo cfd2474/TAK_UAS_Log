@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.34.0 — 2026-12-30
+
+- **Pilot list for flight apps:** a flight app such as TAKPilot2 can download the profile's pilots as a CSV file with name, agency and pilot ID, so that a pilot is chosen instead of typed. Every upload key can do this; license details, dates and notes are never included. The app has to support it, see the [upload guide](../docs/upload-api.md#download-the-pilot-list).
+- **Administrators:** a login proxy in front of the site has to let `GET /upload/v1/pilots.csv` through, like the upload address. Until then uploads keep working, and only the pilot list is not available.
+
 ## v4.33.0 — 2026-12-30
 
 - **Import aircraft:** **Import CSV** on the Equipment page adds or completes many aircraft at once, with name, model, FAA registration number, registration expiry and serial number. It has a template to download and shows what will change before anything is saved. Flights, firmware and the other details fill in from flight logs with the same serial number. See the [manual](../docs/manual.md#equipment-page).

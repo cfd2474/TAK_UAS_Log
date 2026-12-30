@@ -67,7 +67,6 @@ export function UploadKeySettings({ profile }: { profile: string }) {
   return <section className="mcp-settings" aria-labelledby="upload-keys-heading" aria-busy={busy}>
     <div className="mcp-heading">
       <h3 id="upload-keys-heading"><FiUploadCloud aria-hidden="true" />{t('uploadKeys.title')}</h3>
-      <span className="mcp-readonly">{t('uploadKeys.badge')}</span>
     </div>
     <p>{t('uploadKeys.description', { profile })}</p>
     {!list && !error && <p role="status" className="mcp-progress"><FiLoader className="animate-spin" aria-hidden="true" />{t('chat.loading')}</p>}
