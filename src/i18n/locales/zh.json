@@ -1284,6 +1284,15 @@
     "nameRequired": "请输入名称。",
     "columnsRequired": "请至少选择一列。"
   },
+  "userManual": {
+    "title": "用户手册",
+    "contents": "目录",
+    "search": "搜索手册…",
+    "noResults": "未找到结果。",
+    "newest": "最新版本",
+    "englishOnly": "手册仅提供英文版。",
+    "loadFailed": "无法打开手册。请刷新页面后重试。"
+  },
   "uploadKeys": {
     "title": "设备上传",
     "badge": "仅限上传",

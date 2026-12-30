@@ -236,7 +236,8 @@ export function ProfileSelector() {
       : activeProfile;
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    // The menu opens to the left, so the button has to be at the right edge.
+    <div className="relative ml-auto" ref={dropdownRef}>
       <button
         onClick={() => setOpen(!open)}
         className="flex items-center gap-1 text-xs py-1.5 px-2 rounded-lg border border-gray-700 text-gray-400 hover:text-white hover:border-gray-500 transition-colors max-w-[100px]"

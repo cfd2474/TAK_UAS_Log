@@ -1287,6 +1287,15 @@
     "nameRequired": "Adjon meg egy nevet.",
     "columnsRequired": "Válasszon legalább egy oszlopot."
   },
+  "userManual": {
+    "title": "Felhasználói kézikönyv",
+    "contents": "Tartalom",
+    "search": "Keresés a kézikönyvben…",
+    "noResults": "Nincs találat.",
+    "newest": "Legújabb kiadás",
+    "englishOnly": "A kézikönyv csak angolul érhető el.",
+    "loadFailed": "A kézikönyv nem nyitható meg. Töltsd újra az oldalt, és próbáld újra."
+  },
   "uploadKeys": {
     "title": "Feltöltés eszközökről",
     "badge": "Csak feltöltés",

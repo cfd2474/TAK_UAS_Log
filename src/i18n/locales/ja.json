@@ -1284,6 +1284,15 @@
     "nameRequired": "名前を入力してください。",
     "columnsRequired": "列を1つ以上選択してください。"
   },
+  "userManual": {
+    "title": "ユーザーマニュアル",
+    "contents": "目次",
+    "search": "マニュアルを検索…",
+    "noResults": "見つかりませんでした。",
+    "newest": "最新版",
+    "englishOnly": "マニュアルは英語のみです。",
+    "loadFailed": "マニュアルを開けませんでした。ページを再読み込みしてもう一度お試しください。"
+  },
   "uploadKeys": {
     "title": "デバイスからのアップロード",
     "badge": "アップロード専用",

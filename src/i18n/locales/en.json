@@ -1287,6 +1287,15 @@
     "nameRequired": "Enter a name.",
     "columnsRequired": "Choose at least one column."
   },
+  "userManual": {
+    "title": "User manual",
+    "contents": "Contents",
+    "search": "Search the manual…",
+    "noResults": "Nothing found.",
+    "newest": "Newest edition",
+    "englishOnly": "The manual is only available in English.",
+    "loadFailed": "Could not open the manual. Reload the page and try again."
+  },
   "uploadKeys": {
     "title": "Device uploads",
     "badge": "Upload only",

@@ -4,8 +4,9 @@ For the maintainer. Updaters only accept a release whose tag is signed with a tr
 
 1. Raise the number: `node scripts/version.mjs next patch` (or `minor`, `major`).
 2. Add a section for it at the top of [release-notes.md](release-notes.md).
-3. Run `node scripts/version.mjs check --before-tag`, then commit everything together.
-4. Sign the tag and push it with the commit:
+3. Update the [manual](manual.md), which is part of the app. If a page it shows looks different now, take [its pictures](#pictures-of-the-manual) again.
+4. Run `node scripts/version.mjs check --before-tag`, then commit everything together.
+5. Sign the tag and push it with the commit:
 
    ```bash
    git -c gpg.format=ssh -c user.signingkey=/path/to/release-key tag -s v1.2.3 -m "TAK UAS Log 1.2.3"
@@ -30,3 +31,14 @@ Updaters check the name of the repository and of `release.yml`. Tell their maint
 
 - **Nothing starts after the push:** open the **Actions** tab of the repository and enable workflows. GitHub turns them off in new forks. Then choose **Release > Run workflow** and select the tag.
 - **The run fails halfway:** run it again the same way. A version that was published once is not changed: fix the problem in a new version.
+
+## Pictures of the manual
+
+They show made-up flights only. Never take them from a server with real ones. You need Node.js and Chrome, and an empty test server that runs the new version:
+
+```bash
+node scripts/manual/demo-data.mjs http://127.0.0.1:3080
+node scripts/manual/screenshots.mjs http://127.0.0.1:3080
+```
+
+The first script adds the flights, and refuses a server that has any. The second writes all pictures to `docs/images`; add names such as `alerts pilots` to take only those. [shots.mjs](../scripts/manual/shots.mjs) lists the pictures. If Chrome is installed elsewhere, set `CHROME` to its path. Look at every new picture before you commit it.

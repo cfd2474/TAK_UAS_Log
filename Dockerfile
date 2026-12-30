@@ -63,6 +63,9 @@ RUN npm ci
 COPY VERSION index.html tsconfig.json tsconfig.node.json vite.config.ts postcss.config.js tailwind.config.js ./
 COPY src/ ./src/
 COPY public/ ./public/
+# The user manual is part of the app
+COPY docs/manual.md ./docs/manual.md
+COPY docs/images/ ./docs/images/
 
 # Build the frontend
 RUN npx vite build

@@ -2,10 +2,10 @@
  * Settings modal for API key configuration
  */
 
-import { useState, useEffect, useId, useRef, useTransition } from 'react';
+import { useState, useEffect, useId, useRef, useTransition, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as api from '@/lib/api';
-import { ISSUES_URL, MANUAL_URL, DJI_KEY_GUIDE_URL } from '@/lib/links';
+import { ISSUES_URL, DJI_KEY_GUIDE_URL } from '@/lib/links';
 import { useFlightStore } from '@/stores/flightStore';
 import { Select } from '@/components/ui/Select';
 import { PasswordInput } from '@/components/ui/PasswordInput';
@@ -58,6 +58,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const adsbDescriptionId = useId();
   const [savingChatEnabled, setSavingChatEnabled] = useState(false);
   const chatDescriptionId = useId();
+  // Loaded when it is opened, because it is large.
+  const [Manual, setManual] = useState<ComponentType<{ onClose: () => void }> | null>(null);
+  const openManual = () => import('./ManualDialog').then(
+    ({ ManualDialog }) => setManual(() => ManualDialog),
+    // For example after an update of the server, until the page is reloaded.
+    () => setMessage({ type: 'error', text: t('userManual.loadFailed') }),
+  );
 
   // Profile password management state
   const [pwCurrent, setPwCurrent] = useState('');
@@ -1142,17 +1149,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   {t('settings.needHelp', 'Need Help?')}
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  <a
-                    href={MANUAL_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => void openManual()}
                     className="group px-3 py-2 rounded-lg border border-gray-700 text-gray-200 bg-drone-dark/60 hover:bg-drone-primary/10 hover:border-drone-primary/50 focus:outline-none focus:ring-2 focus:ring-drone-primary/40 transition-all text-sm font-medium flex items-center justify-center gap-2 no-underline"
                   >
                     <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-drone-primary/15 text-drone-primary group-hover:bg-drone-primary/20 transition-colors">
                       <FiBookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     </span>
                     {t('settings.docs', 'Docs')}
-                  </a>
+                  </button>
 
                   <a
                     href={ISSUES_URL}
@@ -1299,6 +1305,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
         {/* Footer */}
       </div>
+
+      {Manual && <Manual onClose={() => setManual(null)} />}
 
       {/* Manage Sync Blacklist Modal */}
       {isBlacklistModalOpen && (

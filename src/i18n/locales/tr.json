@@ -1287,6 +1287,15 @@
     "nameRequired": "Bir ad girin.",
     "columnsRequired": "En az bir sütun seçin."
   },
+  "userManual": {
+    "title": "Kullanım kılavuzu",
+    "contents": "İçindekiler",
+    "search": "Kılavuzda ara…",
+    "noResults": "Sonuç bulunamadı.",
+    "newest": "En yeni sürüm",
+    "englishOnly": "Kılavuz yalnızca İngilizcedir.",
+    "loadFailed": "Kılavuz açılamadı. Sayfayı yenileyip tekrar deneyin."
+  },
   "uploadKeys": {
     "title": "Cihazdan yükleme",
     "badge": "Yalnızca yükleme",

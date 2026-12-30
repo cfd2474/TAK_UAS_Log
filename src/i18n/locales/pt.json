@@ -1279,6 +1279,15 @@
     "nameRequired": "Digite um nome.",
     "columnsRequired": "Escolha pelo menos uma coluna."
   },
+  "userManual": {
+    "title": "Manual do usuário",
+    "contents": "Conteúdo",
+    "search": "Pesquisar no manual…",
+    "noResults": "Nada encontrado.",
+    "newest": "Edição mais recente",
+    "englishOnly": "O manual está disponível apenas em inglês.",
+    "loadFailed": "Não foi possível abrir o manual. Recarregue a página e tente novamente."
+  },
   "uploadKeys": {
     "title": "Envios de dispositivos",
     "badge": "Somente envio",

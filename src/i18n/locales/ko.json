@@ -1284,6 +1284,15 @@
     "nameRequired": "이름을 입력하세요.",
     "columnsRequired": "열을 하나 이상 선택하세요."
   },
+  "userManual": {
+    "title": "사용 설명서",
+    "contents": "목차",
+    "search": "설명서 검색…",
+    "noResults": "결과가 없습니다.",
+    "newest": "최신판",
+    "englishOnly": "설명서는 영어로만 제공됩니다.",
+    "loadFailed": "설명서를 열 수 없습니다. 페이지를 새로고침한 후 다시 시도하세요."
+  },
   "uploadKeys": {
     "title": "기기 업로드",
     "badge": "업로드 전용",

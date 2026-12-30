@@ -1284,6 +1284,15 @@
     "nameRequired": "Geben Sie einen Namen ein.",
     "columnsRequired": "Wählen Sie mindestens eine Spalte."
   },
+  "userManual": {
+    "title": "Benutzerhandbuch",
+    "contents": "Inhalt",
+    "search": "Handbuch durchsuchen…",
+    "noResults": "Nichts gefunden.",
+    "newest": "Neueste Ausgabe",
+    "englishOnly": "Das Handbuch gibt es nur auf Englisch.",
+    "loadFailed": "Das Handbuch konnte nicht geöffnet werden. Lade die Seite neu und versuche es erneut."
+  },
   "uploadKeys": {
     "title": "Geräte-Uploads",
     "badge": "Nur Upload",

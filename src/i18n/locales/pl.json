@@ -1282,6 +1282,15 @@
     "nameRequired": "Podaj nazwę.",
     "columnsRequired": "Wybierz co najmniej jedną kolumnę."
   },
+  "userManual": {
+    "title": "Podręcznik użytkownika",
+    "contents": "Spis treści",
+    "search": "Szukaj w podręczniku…",
+    "noResults": "Nic nie znaleziono.",
+    "newest": "Najnowsze wydanie",
+    "englishOnly": "Podręcznik jest dostępny tylko po angielsku.",
+    "loadFailed": "Nie udało się otworzyć podręcznika. Odśwież stronę i spróbuj ponownie."
+  },
   "uploadKeys": {
     "title": "Przesyłanie z urządzeń",
     "badge": "Tylko przesyłanie",

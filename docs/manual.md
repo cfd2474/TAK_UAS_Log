@@ -1,6 +1,6 @@
 # TAK UAS Log User Manual
 
-**A comprehensive guide to using TAK UAS Log, your local-first drone flight log analyzer.**
+This manual is part of the app: **Settings → Docs** opens the edition that belongs to the installed version. The [newest edition](https://github.com/cfd2474/TAK_UAS_Log/blob/main/docs/manual.md) is on GitHub and can describe features that your version does not have yet.
 
 ---
 
@@ -8,6 +8,8 @@
 
 - [Overview](#overview)
 - [Getting Started](#getting-started)
+- [Walkthrough](#walkthrough)
+- [Worked Examples](#worked-examples)
 - [Interface Layout](#interface-layout)
 - [Importing Flight Logs](#importing-flight-logs)
 - [Manual Flight Entry](#manual-flight-entry)
@@ -25,13 +27,16 @@
 - [Security Considerations (Web/Docker)](#security-considerations-webdocker)
 - [Keyboard Shortcuts](#keyboard-shortcuts)
 - [Tips and Tricks](#tips-and-tricks)
+- [Frequently Asked Questions](#frequently-asked-questions)
 - [Troubleshooting](#troubleshooting)
 
 ---
 
 ## Overview
 
-TAK UAS Log is a high-performance application for analyzing drone flight logs. It supports DJI flight logs (`.txt`), DroneDeploy Flight Recorder logs (`.log`/`.tsv`), Litchi CSV, Airdata CSV, and Open DroneLog CSV exports. All your data is stored locally in a DuckDB database with no cloud uploads, no subscriptions, and complete privacy.
+TAK UAS Log is a high-performance application for analyzing drone flight logs. It supports DJI flight logs (`.txt`), DroneDeploy Flight Recorder logs (`.log`/`.tsv`), Litchi CSV, Airdata CSV, and Open DroneLog CSV exports. All your data is stored in a database on your own server, without a cloud service or subscription. What the app does look up on the internet is listed under [Privacy](#privacy).
+
+![Overview with totals, activity, pilots and charts](images/overview.webp)
 
 ### Key Capabilities
 
@@ -59,19 +64,164 @@ When you first open TAK UAS Log, you will see an empty dashboard with the import
 
 ### Importing Your First Flight
 
-1. Click **Browse Files** or drag-and-drop flight log files onto the import area
+1. Click **Browse** or drag-and-drop flight log files onto the import area
 2. Select supported DJI `.txt`, DroneDeploy `.log`/`.tsv`, or CSV flight-log files
 3. Wait for processing (the app will decrypt DJI logs, which requires internet on first import)
 4. Your flights appear in the sidebar list
 
 > [!NOTE]
-> DJI V13+ flight logs require decryption keys from DJI's servers. You need to be online during the first import of each new log file. Once imported, the keys are cached locally for offline use.
+> DJI logs of version 13 and later are encrypted. To import them, enter your own [DJI API key](#dji-api-key) in Settings first. The server must be online during the first import of each log. After that, the key of that log is kept for offline use.
+
+---
+
+## Walkthrough
+
+This takes you from an empty app to a complete flight record. Every step links to its full description.
+
+### 1. Set up the app
+
+An administrator does this once. Open **Settings** with the gear icon.
+
+1. Choose your [units, theme, time format and language](#preferences). They apply to your browser only, so everyone can have their own.
+2. If you import DJI `.txt` logs, enter a [DJI API key](#dji-api-key).
+3. If other people can reach the app, protect the profile with a [password](#profile-password).
+4. If you score the risk of flights, set the [FRAT risk levels](#frat-risk-levels).
+
+### 2. Bring in flights
+
+Use whichever way fits:
+
+- **By hand:** drag log files onto the import area, or select **Browse**. See [Importing Flight Logs](#importing-flight-logs).
+- **From the flight controller:** create a key under [Device uploads](#device-uploads) and enter it in the flight app. New flights then arrive by themselves.
+- **From a folder:** an administrator can set up a [sync folder](#server-settings) on the server.
+- **Without a log:** select **Manual Entry**. See [Manual Flight Entry](#manual-flight-entry).
+
+A flight that is already there is skipped, so importing a file twice does no harm.
+
+![Import area with the buttons Browse, Manual Entry and DJI Cloud](images/import.webp)
+
+### 3. Complete the flight record
+
+Select **Flights**, then a flight in the list. From top to bottom:
+
+1. **Name:** select the pencil in the [title card](#title-card) and give the flight a name that you will find again.
+2. **Pilot and crew:** check the pilot, and add [crew](#flight-crew) such as visual observers.
+3. **[Mission type](#mission-type)** and **[flight authority](#flight-authority):** choose one of each.
+4. **[FRAT score](#frat-score):** enter the total of your risk assessment, if you use one.
+5. **[Notes](#flight-notes):** write down what the log cannot know.
+
+[Example 1](#example-1-record-a-search-and-rescue-flight) shows a finished record.
+
+### 4. Look at what happened
+
+1. Select play on the map to [replay the flight](#flight-replay).
+2. Drag across a [chart](#telemetry-charts) to zoom into a moment. All charts follow.
+3. Select the weather button to see the [airport weather report](#weather-data) from the time of the flight.
+4. Check [Health](#health) below the charts for weak battery cells and warnings.
+5. If something was wrong with the equipment, select **Report a defect**. See [Defects](#defects).
+
+### 5. Look after pilots and equipment
+
+- **[Pilots](#pilots-page):** complete the pilots found in logs with their type, license number and expiry date, or import them from a CSV file.
+- **[Equipment](#equipment-page):** give aircraft, batteries and payloads names, and set when [maintenance](#maintenance-tracking) is due.
+- **[Alerts](#alerts-page):** look here regularly. It lists open defects, maintenance that is due, health warnings and expiring licenses.
+
+### 6. Report and back up
+
+- **[Reports](#reports-page):** choose a report and a period, then download it as CSV, print it or save it as PDF.
+- **[HTML report](#html-report):** makes a printable record of single flights with the fields you choose.
+- **[Backup](#data-management):** select **Backup Database** in Settings regularly and keep the file somewhere else.
+
+---
+
+## Worked Examples
+
+The pilots, aircraft and flights in this manual are made up. Follow the steps with your own.
+
+### Example 1: Record a Search and Rescue Flight
+
+Dana Reyes flew Falcon 1 to look for a missing hiker. The controller has uploaded the log. Dana completes the record at the station:
+
+1. Open **Flights** and select the new flight at the top of the list.
+2. Select the pencil and enter `Missing hiker, Lookout Mountain`.
+3. The log already names the pilot. Under **Crew**, add Sam Okafor as **Visual observer**. Kim Alvarez is not in the pilot list, so type the name and add it as **Payload operator**.
+4. Set **Mission type** to **Incident** and **Flight authority** to **COA**.
+5. Select **Add FRAT score** and enter `24`, "Second observer on the ridge, landing area cleared." and who approved it. The limits are 20 and 40, so the flight is marked **Medium**.
+6. Under **Notes**, write "Searched the east slope along the trail. Hiker found at 10:26 near the second switchback and guided to the ground team." and select **Save**.
+7. Add the tag `Search and rescue`, so that all such flights can be found with one filter.
+
+The finished record:
+
+![Finished flight record with title card, pilot and crew, mission type, authority, FRAT score and notes](images/flight-record.webp)
+
+### Example 2: Report the COA Flights of a Month
+
+**The totals:**
+
+1. Open **Reports** and select **By flight authority**.
+2. Set **Period** to **Last month**. The **COA** row shows the number of flights, the flight time, the distance and how many pilots and aircraft took part.
+3. Select **Print / PDF**.
+
+![Report by flight authority with rows for 107, COA, SGI and None](images/reports.webp)
+
+**Every single flight:**
+
+1. Open **Flights**, expand **Filters**, choose the month under **Date** and **COA** under the flight authority filter.
+2. Select **Export filtered**, then **HTML Report**. It contains only the filtered flights.
+3. Enter a title such as `COA flights, November 2026`, choose the fields that are required and select **Generate Report**.
+
+### Example 3: Follow a Defect From Report to Repair
+
+After the grass fire, Lee Novak finds a nick in a propeller of Heron 2.
+
+1. On the page of that flight, Lee selects **Report a defect**, chooses Heron 2, enters `Nick in rear left propeller` and sets the severity to **Do not fly**.
+2. Heron 2 is now marked **Do not fly** on the Equipment page, and Alerts shows a red warning.
+3. When the parts are ordered, Lee opens the defect and adds an update with the stage **In repair**.
+4. After the repair, the stage is **Needs a test flight**. After a good test flight it is **Closed**, and the alert disappears.
+5. The history stays. The **Defects** report shows how many days it took.
+
+![Defect window with its history and the fields for an update](images/defect-history.webp)
+
+### Example 4: Replace Propellers Every 200 Flights
+
+1. Open **Equipment**, scroll to **Aircraft Maintenance** and select **Add service**.
+2. Enter `Propellers`, `200` flights and `365` days. Leave **Hours** empty. Whichever limit is reached first counts.
+3. From 150 flights (75%) the aircraft is shown as **Due soon**, and from 200 as **Due**, both here and under Alerts.
+4. After replacing them, select the aircraft and the service, enter a comment such as "All replaced" and select **Maintenance Done**. The count starts again for this aircraft only.
+
+### Example 5: Add a Whole Team of Pilots
+
+Select **Import CSV** on the Pilots page, download the template and fill it in. Opened as text, it looks like this:
+
+```csv
+"Name","Pilot ID","Agency","Pilot type (107, COA/COW or Other)","License number","Issue date (YYYY-MM-DD)","Expiry date (YYYY-MM-DD)","Notes"
+Dana Reyes,P-101,Clear Creek Rescue,107,4100001,2025-05-09,2027-05-09,Night qualified
+Lee Novak,P-201,Foothills Fire,COA/COW,COA-17,2025-11-24,2026-12-24,
+```
+
+To enter new expiry dates later, import a file with only the name, pilot ID, agency and the new date filled in. Empty cells change nothing.
+
+### Example 6: Keep an Eye on a Weak Battery
+
+1. Alerts shows a health warning for the battery DEMO-TB65-B: "Cells typically differ by 100 mV".
+2. Open **Equipment** and scroll to **Health**. The same cell, number 7, is the weakest in most flights, so this is not a single bad reading.
+3. Select **History** to see whether the difference grows from flight to flight.
+4. Report a defect for the battery, so that everyone knows. Choose **Do not fly** if it should stay on the ground.
+5. When you dispose of the battery, select **Edit** and mark it as retired. Its past flights stay as they are.
+
+### Example 7: Save a Filter You Use Often
+
+1. Expand **Filters** and choose the tag `Search and rescue` and the agency `Clear Creek Rescue`.
+2. Select **Save filter** and enter `Our rescues`.
+3. From now on, choose **Our rescues** under **Saved**. The flight list and the Overview show only those flights.
 
 ---
 
 ## Interface Layout
 
 The application is divided into three main areas:
+
+![Flight page: sidebar with the flight list on the left, flight record, charts and map on the right](images/flight-page.webp)
 
 ### Left Sidebar
 
@@ -93,6 +243,8 @@ The application is divided into three main areas:
 
 #### Title Card
 
+![Title card with name, place, start time, equipment and tags](images/title-card.webp)
+
 - **Name:** at first the name of the uploaded log. Select the pencil to change it; Enter saves and Escape cancels.
 - **Place:** the town nearest to the takeoff point, with its state or region. It is looked up in a list inside the app, so no position is sent anywhere. Near a city's edge, the nearest town can be a neighboring one. More than 30 km from any town, only the state or region is shown.
 - **Flown with:** the aircraft, controller, batteries and payloads, each with its name, model, serial number and firmware, and the app that recorded the flight. Details that the log does not contain are left out.
@@ -108,6 +260,14 @@ The application is divided into three main areas:
 | **Cluster Map** | Geographic view of all flight locations with optional heatmap |
 | **Battery Health** | Per-battery health indicators |
 | **Top Flights** | Longest and furthest flights |
+
+### On a Phone
+
+The sidebar and the page take turns on the screen. The round button at the bottom right brings the sidebar back.
+
+![Sidebar on a phone](images/phone.webp)
+
+![Flight page on a phone](images/phone-flight.webp)
 
 ### Resizable Panels
 
@@ -137,9 +297,11 @@ DroneDeploy imports preserve available aircraft, battery, and controller metadat
 | Method | Description |
 |--------|-------------|
 | **Drag and Drop** | Drag files directly onto the import area |
-| **Browse Button** | Click "Browse Files" to open a file picker |
+| **Browse Button** | Click **Browse** to open a file picker |
+| **Device Uploads** | A flight controller app sends its logs by itself, see [Device uploads](#device-uploads) |
 | **Multiple Files** | Select multiple files at once for batch import |
-| **Folder Sync** | Configure automatic import from a mounted folder |
+| **DJI Cloud** | Opens the web page of [Drone Cloud Sync](https://github.com/arpanghosh8453/Drone-Cloud-Sync), a separate program that downloads logs from DJI's cloud into a folder. It is not part of this app |
+| **Folder Sync** | Import from a folder on the server with **Sync**, or on a schedule. An administrator sets this up, see [Server settings](#server-settings) |
 
 ### Sync Blacklist Behavior
 
@@ -152,7 +314,7 @@ You can manage these entries from **Settings → Manage blacklisted logs (count)
 
 You can also use manual import as an alternative blacklist removal for specific files:
 
-- Import the file via **Browse Files** or **Drag and Drop**
+- Import the file via **Browse** or **Drag and Drop**
 - The app imports it and automatically removes that file hash from the sync blacklist in the same flow
 
 This is useful when you want to re-allow and import a specific file immediately, without opening the blacklist manager.
@@ -195,6 +357,10 @@ For flights where no log file is available (e.g., flights with other apps, fligh
 
 Click the **Manual Entry** button in the Import section of the sidebar.
 
+![Form for a flight without a log file](images/manual-entry.webp)
+
+**Example:** for a 10-minute flight at 2:30 PM, enter `14:30:00` as takeoff time and `600` as duration.
+
 ### Required Information
 
 | Field | Description |
@@ -204,7 +370,7 @@ Click the **Manual Entry** button in the Import section of the sidebar.
 | **Drone Serial** | Serial number of the aircraft |
 | **Battery Serial** | Serial number of the battery used |
 | **Date** | Flight date (calendar picker) |
-| **Time** | Takeoff time in 12-hour format (converted to UTC internally) |
+| **Takeoff Time** | Local time as `HH:MM:SS`, in 24-hour format |
 | **Duration** | Flight duration in seconds |
 | **Home Latitude** | Takeoff location latitude (-90 to 90) |
 | **Home Longitude** | Takeoff location longitude (-180 to 180) |
@@ -238,6 +404,8 @@ Click the **Manual Entry** button in the Import section of the sidebar.
 ## Profiles
 
 TAK UAS Log supports multiple named profiles. Each profile is a fully isolated environment with its own database, configuration, uploaded files, and sync folder. This is useful for separating data by pilot, drone fleet, client, or purpose.
+
+![Profile menu with two profiles](images/profile-menu.webp)
 
 ### Creating a Profile
 
@@ -289,6 +457,10 @@ environment:
   - PROFILE_CREATION_PASS=your-secret-master-password
 ```
 
+### Overview of All Profiles
+
+On servers where an administrator has turned it on, the profile menu has **All profiles overview**. After you enter the master password, it shows combined totals and one row per profile, which opens to show the profile's drones. It is read-only. To turn it on, set `MANAGER_OVERVIEW=true` together with `PROFILE_CREATION_PASS`.
+
 ### Default Profile Password Bootstrap (Web/Docker Only)
 
 Administrators can optionally set `DEFAULT_PROFILE_PASSWORD` to initialize a password for the `default` profile at startup.
@@ -319,6 +491,8 @@ The flight list displays all imported flights with the following information:
 | **Distance** | Total distance traveled |
 | **Drone Model** | Aircraft used |
 | **Tags** | Colored badges for categorization |
+
+![Flight list with name, start, duration and distance](images/flight-list.webp)
 
 ### Selecting a Flight
 
@@ -379,6 +553,8 @@ Record the result of a flight risk assessment (FRAT) that you did on your own fo
 3. Optionally, note what was done to lower the risk and who approved the flight.
 4. Select **Save**. The app adds the date and time when the score was entered.
 
+![FRAT score window with total, measures and approval](images/frat-dialog.webp)
+
 > [!NOTE]
 > A flight only appears in the app once its log is uploaded, so this is a record made afterwards. It does not stop a risky flight.
 
@@ -392,6 +568,8 @@ The score appears in the HTML report, in the **Flight log** report on the Report
 
 ### Flight Crew
 
+![Card with the pilot and two crew members](images/pilot-and-crew.webp)
+
 The card below the title of a flight's page shows its pilot and crew, with each person's role, pilot ID and agency. To change the pilot, select **Set pilot**, or **Edit** if there is one.
 
 To record who helped with a flight besides the pilot:
@@ -400,6 +578,8 @@ To record who helped with a flight besides the pilot:
 2. Select people from the pilot list, or type the name of someone who is not in it. You can add up to 50 people.
 3. Set each person's role: **Visual observer**, **Payload operator**, **Instructor** or **Other**.
 4. Select **Save**.
+
+![Crew window with two people and their roles](images/crew-dialog.webp)
 
 - The crew appears on the flight page, in the HTML report, in the **By crew member** report and in backups. Exported flight logs do not contain it.
 - The [Pilots page](#pilots-page) shows the crew flights and crew time of people from the pilot list. This time is never added to their flight time as a pilot.
@@ -410,10 +590,14 @@ To record who helped with a flight besides the pilot:
 
 Right-click on any flight in the list to access additional actions:
 
+![Menu of a flight in the list](images/flight-menu.webp)
+
 | Action | Description |
 |--------|-------------|
 | **Rename** | Edit the flight name |
 | **Add notes** / **Edit notes** | Write or change the [notes](#flight-notes) of this flight |
+| **Set pilot** | Choose who flew |
+| **Edit Color** | Give the flight a color in the list, which you can filter and sort by |
 | **Delete** | Remove the flight from the database |
 | **Regenerate Smart Tags** | Re-apply automatic tags to this flight |
 | **Generate FlyCard** | Create a shareable image with flight stats (disabled in Overview mode) |
@@ -440,6 +624,10 @@ Toggle ascending/descending with the arrow button.
 ### Accessing Filters
 
 Click the **Filters** header in the sidebar to expand or collapse the filter section. Filters persist across sessions.
+
+![Filters with ranges, date, search and the buttons for all filtered flights](images/filters.webp)
+
+The gray box scrolls: agency, pilot, mission type, flight authority and the other filters are further down. **Set pilot for filtered** gives all flights that are listed the same pilot.
 
 ### Available Filters
 
@@ -568,7 +756,7 @@ When enabled, the app automatically generates descriptive tags during import:
 ### Manual Tags
 
 1. Select a flight to view its details
-2. In the stats bar, click the **+** button next to existing tags
+2. In the [title card](#title-card), click the **+** button next to existing tags
 3. Type a new tag name or select from suggestions
 4. Press **Enter** to add the tag
 
@@ -633,6 +821,8 @@ Each flight keeps the airport weather report (METAR) that fits it best. The serv
 - Wind, gusts, visibility, clouds, temperature, dew point, humidity and pressure
 - The original text of the report
 
+![Weather window with an airport report](images/weather.webp)
+
 **Which report:** the nearest station within 50 km that reported within an hour of takeoff, and its report closest to takeoff. Right after a flight, the server takes what is there and checks once more about an hour later, in case a closer report has come in. After that, the report no longer changes. Backups include it.
 
 **When there is none:** the window shows an estimate, marked **Estimated, not a station report**. That happens at places without a station nearby, or while the report has not arrived yet. If the weather service does not answer, the server tries again later. Estimates are calculated for the area with wind at 10 m above ground, and are fetched from the Open-Meteo archive each time.
@@ -647,6 +837,8 @@ Each flight keeps the airport weather report (METAR) that fits it best. The serv
 ---
 
 ## Telemetry Charts
+
+![Charts of height, battery, voltage and attitude](images/charts.webp)
 
 ### Available Charts
 
@@ -718,6 +910,8 @@ Shows the condition of each battery and the aircraft during the flight.
 - **Batteries:** the difference between the cells, the lowest voltage of every cell and how far each cell is from the average. The weakest cell is marked. *Typical cell difference* is the middle value of the flight; short peaks under load are shown as *Largest cell difference* and do not cause a warning.
 - **Aircraft:** warnings that have a DJI code.
 
+![Health of two batteries; cell 7 of the second is weak](images/flight-health.webp)
+
 | Check | Caution | Warning |
 |-------|---------|---------|
 | Typical cell difference | 50 mV or more | 100 mV or more |
@@ -729,6 +923,12 @@ Shows the condition of each battery and the aircraft during the flight.
 ### All Flight Data
 
 Below the telemetry and map, choose a category and measurement to scroll through the full flight with the Y-axis fixed. Equipment & firmware shows component use across flights. Nearby aircraft shows recorded ADS-B observations when the flight includes them.
+
+![All flight data with the voltage of a battery](images/flight-data.webp)
+
+Select **Nearby aircraft · ADS-B** to list the aircraft with their closest distance:
+
+![List of nearby aircraft](images/nearby-aircraft.webp)
 
 ## Flight Map and Replay
 
@@ -752,6 +952,7 @@ In 3D, slopes are shaded so that gentle hills are easier to see. Ground heights 
 | **Color By** | Change how the flight path is colored (see below) |
 | **Show Aircraft** | Toggle the 3D aircraft marker |
 | **Show Media** | Display photo/video capture points on the path |
+| **Trace path** | Draw the path only up to the current moment during a replay |
 | **Tooltip** | Toggle hover information display |
 | **Line Thickness** | Adjust flight path line width (1-5, default 3) |
 
@@ -773,6 +974,10 @@ All map display options are grouped in a collapsible settings panel. Click the s
 
 A scale below the choice shows which values the colors stand for. Parts of the path without a signal reading for more than 5 seconds are gray. Point at the path to see the signal at that spot; with both directions, it is the weaker one. The choice is hidden while **Simplified** is on, as it is at first on phones and tablets.
 
+![Path colored by the signal strength from the controller](images/path-colors.webp)
+
+**Example:** in this flight the signal is strong at takeoff (green) and weak behind the ridge (red). Next time, a takeoff point with a clear view of the search area would help.
+
 #### Height Above Ground
 
 Flight logs only have the height above the takeoff point. Over hills, the aircraft can be much closer to the ground, or much higher above it. The app works out the height above the ground directly below the aircraft from the same terrain data that shapes the 3D map.
@@ -793,6 +998,8 @@ The flight path is displayed as a 3D ribbon following the GPS track:
 | **Home Point** | Registered home position |
 
 ### Flight Replay
+
+![Replay with the aircraft, the camera cone and the values at that moment](images/replay.webp)
 
 #### Playback Controls
 
@@ -840,6 +1047,8 @@ When a flight contains in-flight tips, warnings recorded in the DJI log, or batt
 - Messages are color-coded: blue for tips, amber/orange for warnings
 - The modal is scrollable if there are many messages
 
+![Flight messages with a tip and two warnings](images/flight-messages.webp)
+
 > [!NOTE]
 > Flight messages are only available for DJI logs that contain app tip/warn records. Not all flights will have messages.
 
@@ -847,7 +1056,7 @@ When a flight contains in-flight tips, warnings recorded in the DJI log, or batt
 
 ## Overview Dashboard
 
-Switch to Overview mode using the toggle at the top of the sidebar.
+Select **Overview** at the top of the sidebar.
 
 ### Statistics Summary
 
@@ -946,6 +1155,8 @@ View per-minute charge usage over time:
 
 **Alerts** lists everything in the profile that needs attention, most serious first. The button shows how many there are, in red when at least one is a warning. The page counts all flights, whatever the sidebar filters.
 
+![Alerts page with defects, health, licenses and maintenance](images/alerts.webp)
+
 | Reason | Warning (red) | Caution (amber) |
 |--------|---------------|-----------------|
 | **Defect** | Open and marked **Do not fly** | Any other open defect |
@@ -963,6 +1174,8 @@ View per-minute charge usage over time:
 
 **Equipment**, next to Overview, lists the profile's aircraft, batteries, payloads and controllers with their agency, flights, flight time, distance, last flight and maintenance status. Aircraft, batteries and controllers also show the latest firmware, and controllers the app they last flew with. The page counts all flights, whatever the sidebar filters.
 
+![Equipment page with three aircraft](images/equipment.webp)
+
 - Equipment appears by itself when a flight log contains its serial number. Payloads are parts such as cameras and gimbals; not every log names them.
 - Select **Add equipment** for something that has not flown yet. Its flights are linked by serial number.
 - Select **Edit** to set the name, model, agency and notes. If you leave the agency empty, the agency of the first pilot who flew with the item is shown in italics.
@@ -972,6 +1185,8 @@ View per-minute charge usage over time:
 
 **Health** shows the condition of each battery and aircraft, based on its latest 5 flights with health data. The status is the worst one of these flights, with the same limits as [Health](#health) in a flight.
 
+![Health of all batteries and aircraft](images/equipment-health.webp)
+
 - **Batteries:** the average *typical cell difference*, the lowest cell voltage, and the cell that was weakest most often. *Trend* compares the cell difference with the 5 flights before; it needs at least 3 flights on each side, and changes under 5 mV count as steady. Capacity and cycles come from the latest flight that reports them.
 - **Aircraft:** the number of warnings with a DJI code, and the latest one.
 - Select **History** to see every flight of the item. Select a flight to open it.
@@ -980,6 +1195,8 @@ View per-minute charge usage over time:
 ### Defects
 
 Record what is wrong with an aircraft, battery, payload or controller, and what was done about it. **Defects** is on the Equipment page and, below Health, on the page of each flight.
+
+![List of open defects](images/defects.webp)
 
 - Select **Report a defect** and enter what is wrong, when it was noticed and how serious it is. Choosing a flight fills in its date. On a flight's page, the flight is already chosen.
 - Select a defect to see its history and to add an update. The stages are **Reported**, **In repair**, **Needs a test flight** and **Closed**.
@@ -993,11 +1210,15 @@ Record what is wrong with an aircraft, battery, payload or controller, and what 
 
 **Pilots** lists the profile's pilots with their agency, pilot type, license, notes, flights, flight time, distance and last flight. The page counts all flights, whatever the sidebar filters.
 
+![Pilots page with license dates and recent flying](images/pilots.webp)
+
 - Pilots appear by themselves when a flight log names them. Select **Add pilot** to add one yourself.
 - Select **Edit** to set the agency, name, pilot ID, pilot type (**Part 107**, **COA/COW** or **Other**), license number, issue and expiry date, and notes. A changed name, pilot ID or agency shows on all the pilot's flights.
 - Only pilots without flights can be deleted. First give their flights to another pilot, and remove them from every crew.
 - **Crew flights** and **Crew time** count the flights a pilot helped with as [crew](#flight-crew). They are not part of the flights and flight time.
 - Pilot type, license details and notes are only shown on this page. [Alerts](#alerts-page) also shows a pilot's name and expiry date when a license is about to expire or has expired. Flights, exports and reports do not contain them. Backups do, so keep those safe.
+
+![Form with the details of a pilot](images/pilot-form.webp)
 
 **License expiry:** enter the date to renew by. For Part 107, whose certificate itself does not expire, that is the date the next recurrent training is due. Dates within 60 days are shown in amber and past ones in red, and the top of the page counts both. A license is still valid on its expiry date.
 
@@ -1008,6 +1229,10 @@ Record what is wrong with an aircraft, battery, payload or controller, and what 
 - The figures only cover flights in this profile. They do not decide whether a pilot meets a rule.
 
 **Import CSV** adds or completes many pilots at once:
+
+![Window for importing pilots](images/pilot-import.webp)
+
+[Example 5](#example-5-add-a-whole-team-of-pilots) shows a filled-in file.
 
 1. Select **Download template** and fill in one pilot per row. A name or a pilot ID is required. The pilot type is `107`, `COA/COW` or `Other`. Write dates as `YYYY-MM-DD`. If your spreadsheet changes them to another style, day and month are read in the order of the date format in Settings.
 2. Save the file as CSV and select **Choose CSV file**. The window shows which pilots are new and which will be updated, with their license dates. Nothing is saved yet.
@@ -1039,9 +1264,13 @@ A row belongs to a listed pilot when the agency and pilot ID match, or, when nei
 - With a filter, pilots and equipment without matching flights are left out. Maintenance and defect reports can only be filtered by the agency of the equipment. **Maintenance status** has one row for each item and service; without the **Service** column, it has one row for each item, with its most urgent service.
 - Saved reports belong to the profile: everyone who uses it can see, change and delete them, and backups include them.
 
+![Report editor with name, type, period, columns and filters](images/report-editor.webp)
+
 ### Maintenance Tracking
 
 Set up maintenance reminders for batteries, aircraft and payloads.
+
+![Maintenance of batteries, aircraft and payloads](images/maintenance.webp)
 
 #### Setting Thresholds
 
@@ -1061,6 +1290,8 @@ Propellers, motors or a firmware check rarely follow the same interval. Give eac
 1. Under batteries, aircraft or payloads, select **Add service**
 2. Enter a name and at least one limit: flights, flight hours or days. Leave the others empty. The service is due at whichever limit comes first
 3. Select **Save**. The service applies to all equipment of that type, for everyone who uses the profile
+
+![Window for a new service: motors, every 200 flights or 365 days](images/service-dialog.webp)
 
 - Each service counts on its own. Recording new propellers does not reset the general maintenance or any other service.
 - A service that was never recorded for an item counts from the item's first flight. If it was done before you added it, record it with its date.
@@ -1142,6 +1373,8 @@ Generate a configurable, print-ready flight regulation report:
    - General Info, Equipment, Flight Stats, Battery, Weather, Media
 4. Click **Generate Report** to save the HTML file
 
+![Window for the HTML report with all fields](images/html-report.webp)
+
 The generated report features:
 - A4-width layout optimized for printing
 - Flights grouped by day with subtotals and a grand total
@@ -1178,98 +1411,181 @@ Since manual entries have no telemetry data, exports are handled specially:
 
 ## Settings
 
-Access settings via the **gear icon** in the header.
+Open Settings with the **gear icon** in the header.
 
-**Collect ADS-B data from logs** is on by default and saved per profile. It records nearby aircraft in new imports, including device uploads, CSV and folder sync. Turn it off to leave them out; previously imported observations remain available. Docker's `COLLECT_ADB_B_DATA` setting takes precedence when set.
+![Settings window](images/settings.webp)
+
+| Applies to | Settings |
+|------------|----------|
+| **Your browser only** | Units, theme, time format, language, number and date format, hidden serial numbers |
+| **Everyone who uses the profile** | Show chat, smart tags and their types, profile password, FRAT risk levels, external agents, device uploads, ADS-B collection |
+| **All profiles on the server** | DJI API key |
 
 ### Preferences
 
 #### Units
 
-| Option | Units Used |
-|--------|------------|
-| **Metric** | meters, km/h, Celsius |
-| **Imperial** | feet, mph, Fahrenheit |
+Choose **All Metric** or **All Imperial**, or set distance, speed, altitude and temperature one by one. The button then shows **Mixed**. This only changes how values are shown, not what is stored.
 
 #### Theme
 
 | Option | Behavior |
 |--------|----------|
-| **System** | Follows your OS preference |
-| **Dark** | Dark interface (default) |
+| **System** | Follows your computer or phone (default) |
+| **Dark** | Dark interface |
 | **Light** | Light interface |
-
-#### Hide Serial Numbers
-
-Toggle to mask aircraft and battery serial numbers in the interface. Useful for screenshots and screen sharing.
 
 #### Time Format
 
-| Option | Description |
-|--------|-------------|
-| **12-hour** | Timestamps displayed in 12-hour format (e.g., 2:30 PM) |
-| **24-hour** | Timestamps displayed in 24-hour format (e.g., 14:30) |
-
-Applies to all time displays throughout the app including the flight list, stats panel, messages modal, and HTML reports.
+**12-hour** (2:30 PM, default) or **24-hour** (14:30). It applies everywhere, including HTML reports.
 
 #### Language
 
-Select the display language for the interface. Available locales include English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Polish, Portuguese, and Chinese. Number and date formatting adapts to the selected locale.
+The app is available in Chinese, Dutch, English, French, German, Hungarian, Italian, Japanese, Korean, Polish, Brazilian Portuguese, Russian, Spanish and Turkish. This manual is in English only.
+
+#### Format
+
+- **Numbers:** which characters separate thousands and decimals, such as `1,234.56` or `1.234,56`.
+- **Dates:** the order of day, month and year. The CSV import of pilots also uses it to read dates such as `03/04/2026`.
+
+#### Hide Serial Numbers
+
+Shows `*****` instead of serial numbers. This is useful for screenshots and screen sharing. It hides them in this browser only; it is not a protection against other users.
+
+### Show Chat
+
+Shows the **Chat** button to everyone who uses the profile. It is off in new installs and new profiles. See [Flight chat](#flight-chat).
 
 ### Smart Tags
 
 | Action | Description |
 |--------|-------------|
-| **Toggle** | Enable or disable automatic tagging on import |
-| **Regenerate** | Re-apply smart tags to all existing flights |
-| **Remove Auto Tags** | Clear all auto-generated tags (keeps manual tags) |
+| **Switch** | Turn automatic tags for new imports on or off. On by default |
+| **Tag types to apply** | Choose which kinds of automatic tags are used |
+| **Regenerate** | Work out the automatic tags of all existing flights again |
+| **Remove** | Delete all automatic tags. Tags you added yourself stay |
+
+See [Tags System](#tags-system) for what the tags mean.
 
 ### Profile Password
 
-Manage the password for the currently active profile. This section appears in the left column of the Settings modal.
+Protects the profile that is open now. Anyone who switches to it has to enter the password.
 
 | State | Available Actions |
 |-------|-------------------|
-| **No password set** | Enter a new password and confirm it, then click **Set Password** |
-| **Password is set** | Enter current password to **Change Password** (provide new password) or **Remove Password** |
+| **No password** | Enter a new password of at least 4 characters twice, then select **Set Password** |
+| **Password is set** | Enter the current password, then select **Change Password** or **Remove Password** |
 
-- The status indicator shows whether the current profile has a password
-- Protected profiles display a lock icon in the profile selector dropdown
-- Passwords are hashed with argon2id and never stored in plaintext
+Setting, changing or removing a password disconnects all [external agents](#external-agents) of the profile. [Device uploads](#device-uploads) keep working.
+
+> [!WARNING]
+> A forgotten password cannot be looked up or reset in the app. Keep it in a safe place.
+
+### FRAT Risk Levels
+
+Enter from which score a flight counts as **medium** and as **high** risk, or leave both empty for no levels. High must be greater than medium. Existing scores keep the level they got when they were entered. See [FRAT Score](#frat-score).
+
+![FRAT risk levels with medium from 20 and high from 40](images/frat-limits.webp)
+
+**Example:** with **20** and **40**, a score of 11 is low, 24 is medium and 42 is high.
+
+### External Agents
+
+Lets an AI program such as Claude Code or Codex read the flights of this profile and answer questions about them. It cannot change anything.
+
+![External agents in Settings](images/external-agents.webp)
+
+1. Turn on **Allow external agents**. It is off by default.
+2. Enter a name for the connection and select **Generate token**.
+3. Copy the token at once. It is shown only once and expires after 90 days.
+4. Open **Client configuration** and copy the text for your program.
+
+A profile can have 10 connections. **Revoke** ends one of them. While the switch is off, connections stay in the list but do not work. The [guide for external agents](mcp.md) has the technical details.
+
+### Device Uploads
+
+Lets a flight controller app, such as ATAKPilot2, send its logs to this profile by itself.
+
+![Device uploads with the endpoint and two keys](images/device-uploads.webp)
+
+1. Enter a name for the device and select **Create key**.
+2. Copy the **Upload endpoint** and the key into the flight app.
+3. After the next flight, the key shows when it was last used.
+
+- A key can only add flights. It cannot read, change or delete anything.
+- Use one key per device. If a device is lost, **Revoke** its key and the others keep working. A profile can have 20 keys.
+- **View** shows a key again. Everyone who can open the profile can do this.
+- Deleting the profile ends its keys. Changing the profile password does not.
+
+App developers find the technical description in the [upload guide](upload-api.md).
 
 ### DJI API Key
 
-Required for decrypting V13+ DJI flight logs. Everything else works without a key.
+Needed to import encrypted DJI logs (version 13 and later). Everything else works without it. No key is included; the [README](../README.md#how-to-obtain-your-own-dji-developer-api-key) explains how to get one from DJI for free.
 
-- No key is included. Add your own; one key serves all profiles
-- See the README for instructions on obtaining a key
-- **Docker users**: Set the `DJI_API_KEY` environment variable instead of using the settings UI (e.g., `- DJI_API_KEY=your_key_here` in `docker-compose.yml`)
+- One key serves all profiles. It can only be changed in the **Default** profile.
+- **No API key configured** means that encrypted DJI logs are skipped. Point at **Personal** and select **Remove** to delete the key.
+- An administrator can set it on the server with `DJI_API_KEY` instead.
 
-#### Status Indicators
+### Need Help?
 
-| Status | Meaning |
-|--------|---------|
-| **No API key configured** | Encrypted DJI logs cannot be imported |
-| **Personal** | Using your own API key |
+**Docs** opens this manual. **Issues** opens the list of reported problems on GitHub.
+
+### App Version
+
+Shows the installed version. It is also at the bottom of every page, where it links to the release notes.
+
+### Collect ADS-B Data From Logs
+
+Records nearby aircraft that the drone's receiver reported, for all new imports of the profile. It is on by default. If you turn it off, aircraft that were recorded earlier stay. If the switch cannot be changed, an administrator has fixed it on the server with `COLLECT_ADB_B_DATA`.
 
 ### Data Management
 
 | Action | Description |
 |--------|-------------|
-| **Backup Database** | Export entire database to a `.backup` file (includes all flights, telemetry, tags, customizations, and settings) |
-| **Import Backup** | Restore from a previously exported backup file (replaces current database) |
-| **Delete All Logs** | Remove all flight data (requires confirmation). Custom names, notes, colors, and manual tags are preserved for re-import. |
-| **Remove Duplicate Flights** | Scan and remove any duplicate entries |
-| **Manage blacklisted logs (count)** | Open the blacklist manager for sync-imported files, review entries, and clear selected items from the sync blacklist |
+| **Backup Database** | Saves the profile that is open now to a `.backup` file: flights with all recorded data, names, tags, notes, crew, mission types, flight authorities, FRAT scores, pilots, equipment, maintenance, defects, weather reports and settings |
+| **Import Backup** | Adds the content of a backup to the profile that is open now. Flights that are in both are replaced by those of the backup. **Flights that are not in the backup stay** |
+| **Clear Project Database** | Deletes all flights of the profile, after asking. Names, notes, colors, manual tags, crew, mission types, flight authorities and FRAT scores return when the same logs are imported again |
+| **Manage blacklisted logs** | Lists logs that folder sync skips because you deleted their flight, and lets you allow them again. See [Sync Blacklist Behavior](#sync-blacklist-behavior) |
+
+Not in a backup: other profiles, passwords, the DJI API key, device upload keys, external agent connections, chat conversations and the original log files. To save everything, an administrator has to back up the whole data folder of the server.
 
 > [!IMPORTANT]
-> Backup files are portable and can be restored on any instance.
+> A backup contains pilots' license details and flight positions. Keep it as safe as the app itself. It can be imported on any server with the same or a newer version.
 
-### App Information
+### Flight Chat
 
-- Current version number
-- Data storage location
-- Log file location
+With **Show chat** on, **Chat** answers questions about the flights of the profile, such as "Which battery had the most low-voltage warnings this year?". It only reads data.
+
+1. Open **Chat** and select **Connection**.
+2. Choose OpenAI or another compatible provider and enter your API key there. The provider charges you for use.
+3. Select **Load models**, choose a model, then **Test connection** and save.
+
+> [!NOTE]
+> Your questions and the flight data needed to answer them are sent to the provider you choose. Check important figures yourself, because answers can be wrong.
+
+The connection and conversations are shared by everyone who uses the profile. The [chat guide](chat.md) has more.
+
+### Server Settings
+
+These are not in the Settings window. An administrator sets them on the server, in `docker-compose.yml` or in the tool that installed the app. They take effect after a restart.
+
+| Setting | Meaning |
+|---------|---------|
+| `DJI_API_KEY` | DJI API key for all profiles |
+| `SYNC_LOGS_PATH` | Folder in the container from which **Sync** imports logs. Each further profile has a folder of its own in it |
+| `SYNC_INTERVAL` | When to sync automatically, such as `0 0 */8 * * *` for every 8 hours. Without it, sync only runs when someone selects **Sync** |
+| `KEEP_UPLOADED_FILES` | Keep a copy of every uploaded log on the server. On by default; `false` turns it off |
+| `COLLECT_ADB_B_DATA` | Fixes ADS-B collection to `true` or `false` for every profile |
+| `PROFILE_CREATION_PASS` | Master password that is needed to create or delete profiles |
+| `MANAGER_OVERVIEW` | `true` offers the [overview of all profiles](#overview-of-all-profiles). Needs the master password |
+| `DEFAULT_PROFILE_PASSWORD` | First password of the Default profile |
+| `SESSION_TTL_HOURS` | How long a login lasts. 24 hours by default |
+| `ODL_MCP_ENABLED` | `true` allows external agents in profiles where nobody has used the switch |
+| `ODL_MCP_PUBLIC_URL` | Address of the agent connection that Settings shows, ending in `/mcp` |
+| `CHAT_ALLOW_PRIVATE_PROVIDERS` | `true` allows chat to use an AI model in your own network |
+
+The [README](../README.md#environment-variables) describes them in detail.
 
 ---
 
@@ -1325,7 +1641,6 @@ When a dropdown is open:
 ### Performance with Large Datasets
 
 - The app uses DuckDB for fast queries even with thousands of flights
-- Telemetry data is automatically downsampled for smooth charting
 - If charts feel slow, try zooming into a smaller time range
 
 ### Organizing Flights
@@ -1356,19 +1671,126 @@ When a dropdown is open:
 
 ### Docker Users
 
-- Mount your log folder for automatic import
-- Set the `SYNC_LOGS_PATH` environment variable to enable folder sync
-- Set the `SYNC_INTERVAL` environment variable with a cron expression for scheduled automatic sync (e.g., `0 0 */8 * * *` for every 8 hours)
-- Optionally set `DEFAULT_PROFILE_PASSWORD` to initialize a password for the `default` profile on first startup (never overwrites an existing one)
+- All server settings are listed under [Server settings](#server-settings)
 - Data persists in the Docker volume and survives container updates
 
 ### Privacy
 
-- All data stays on your device
-- Decryption keys are cached locally after first use
-- No telemetry or tracking
-- The server looks up the weather for each flight with a rough area and time, see [Weather Data](#weather-data)
-- Use "Hide Serial Numbers" for screenshots
+Flights, pilots and equipment are stored on your server only. The app has no tracking. It does contact these services:
+
+| Service | When | What it receives |
+|---------|------|------------------|
+| **DJI** | An encrypted DJI log is imported for the first time | Data from the log that DJI needs to provide its key |
+| **Weather services** | After an import, from the server | A rough area and the time, see [Weather Data](#weather-data) |
+| **Open-Meteo, OpenStreetMap** | You open the weather window of a flight, from your browser | The takeoff position, to estimate the weather or name the place |
+| **Map providers** | You look at a map, from your browser | Which part of the map you look at |
+| **Your AI provider** | You use [chat](#flight-chat) or an [external agent](#external-agents) | Your questions and the flight data needed for the answer |
+
+Use **Hide serial numbers** for screenshots.
+
+---
+
+## Frequently Asked Questions
+
+### Flights and imports
+
+**Which logs can I import?**
+
+DJI `.txt`, DroneDeploy `.log` and `.tsv`, and CSV files from Litchi, Airdata, ATAKPilot2 and this app. See [Supported Formats](#supported-formats).
+
+**Why is my DJI log skipped?**
+
+Usually because there is no [DJI API key](#dji-api-key), or DJI rejected it. The import message says so. The server also needs internet access.
+
+**Can I import the same log twice?**
+
+Yes. Flights that are already there are skipped.
+
+**I deleted a flight by mistake. Can I get it back?**
+
+Import its log again. Its name, notes, color, manual tags, crew, mission type, flight authority and FRAT score return with it. Without the log, import a backup that contains the flight.
+
+**Why does folder sync not bring back a flight I deleted?**
+
+Deleted flights are blacklisted for sync. Import the file by hand, or remove it from [the blacklist](#sync-blacklist-behavior).
+
+**Our flights stopped arriving from the controller. What now?**
+
+Look at the key under **Settings → Device uploads**. If it is missing, it was revoked and the device needs a new one. If its last upload is old, check the device's internet connection, and the endpoint and key in the flight app.
+
+### The flight record
+
+**What is the difference between "None" and "Not set" for the flight authority?**
+
+**None** means that somebody recorded that there was no authority. **Not set** means that nobody has answered yet.
+
+**Is the weather the weather of today or of the flight?**
+
+Of the flight. The window shows the time of the report. If it says **Estimated**, no airport report was available.
+
+**Why is the town in the title card not the one I expect?**
+
+The app shows the town nearest to the takeoff point. Near a city's edge, that can be a neighboring one.
+
+**Why is the height above ground different from the maximum height?**
+
+The maximum height is measured from the takeoff point. The [height above ground](#height-above-ground) is measured from the ground below the aircraft and is an estimate.
+
+**Why are there no nearby aircraft?**
+
+The drone needs an ADS-B receiver, the log has to contain its reports, and [ADS-B collection](#collect-ads-b-data-from-logs) has to be on when the log is imported. To add them to an older flight, delete it and import its log again.
+
+**Can I see who changed a flight?**
+
+No. People who share a profile are not told apart.
+
+### Pilots, equipment and maintenance
+
+**Where do pilots and equipment come from?**
+
+From the logs. Whatever a log names is added by itself. You can also add both by hand.
+
+**Why can I not delete a pilot or an aircraft?**
+
+Because it still has flights. Give the flights to another pilot first, or mark the equipment as retired.
+
+**How do I get rid of an alert?**
+
+Take care of its cause: close the defect, record the maintenance or enter the new expiry date. Alerts cannot be dismissed.
+
+**Does the app stop me from flying with a defect or an expired license?**
+
+No. It only shows warnings.
+
+### Profiles, access and data
+
+**What is the difference between a profile and a pilot?**
+
+A profile is a separate database with its own flights, pilots, equipment and password. Pilots are people within a profile. A team that wants to see its flights together uses one profile.
+
+**I forgot the profile password.**
+
+It cannot be looked up or reset in the app. Contact the administrator of your server.
+
+**Why do I have to log in again?**
+
+A login lasts 24 hours unless the administrator changed that. It also ends when the server restarts, for example after an update.
+
+**Does "Import Backup" delete my current flights?**
+
+No. It adds the flights of the backup and replaces those that are in both.
+
+**Why do I see other units or another language than my colleague?**
+
+Units, language, theme and formats are kept in each browser.
+
+**Can I use the app on a phone?**
+
+Yes, in the browser. Most browsers can also add it to the home screen. Large charts and tables are easier to read on a computer.
+
+**How do I get a new version?**
+
+An administrator updates the server. The installed version is at the bottom of every page. This manual is updated with it.
 
 ---
 
@@ -1379,7 +1801,8 @@ When a dropdown is open:
 | Check | Solution |
 |-------|----------|
 | **File format** | Ensure the file is a supported DJI `.txt`, DroneDeploy `.log`/`.tsv`, or recognized `.csv` export |
-| **Internet connection** | Required for DJI log decryption on first import |
+| **DJI API key** | Encrypted DJI logs need [your own key](#dji-api-key) |
+| **Internet connection** | The server needs it for DJI log decryption on first import |
 | **Isolate the issue** | Try importing a single file |
 
 ### Map Not Loading
@@ -1400,4 +1823,4 @@ When a dropdown is open:
 
 ---
 
-**For more information, visit the [GitHub repository](https://github.com/cfd2474/TAK_UAS_Log) or check the README for technical details.**
+For installation, updates and technical details, see the [README](../README.md).

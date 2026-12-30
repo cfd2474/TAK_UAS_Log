@@ -1285,6 +1285,15 @@
     "nameRequired": "Introduzca un nombre.",
     "columnsRequired": "Elija al menos una columna."
   },
+  "userManual": {
+    "title": "Manual de usuario",
+    "contents": "Contenido",
+    "search": "Buscar en el manual…",
+    "noResults": "No se encontró nada.",
+    "newest": "Edición más reciente",
+    "englishOnly": "El manual solo está disponible en inglés.",
+    "loadFailed": "No se pudo abrir el manual. Recarga la página e inténtalo de nuevo."
+  },
   "uploadKeys": {
     "title": "Subidas desde dispositivos",
     "badge": "Solo subida",

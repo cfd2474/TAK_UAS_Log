@@ -1284,6 +1284,15 @@
     "nameRequired": "Voer een naam in.",
     "columnsRequired": "Kies minstens één kolom."
   },
+  "userManual": {
+    "title": "Gebruikershandleiding",
+    "contents": "Inhoud",
+    "search": "Handleiding doorzoeken…",
+    "noResults": "Niets gevonden.",
+    "newest": "Nieuwste uitgave",
+    "englishOnly": "De handleiding is alleen in het Engels beschikbaar.",
+    "loadFailed": "Kan de handleiding niet openen. Laad de pagina opnieuw en probeer het nog eens."
+  },
   "uploadKeys": {
     "title": "Uploads vanaf apparaten",
     "badge": "Alleen uploaden",
