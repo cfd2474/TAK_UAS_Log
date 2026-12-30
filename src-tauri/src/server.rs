@@ -3011,6 +3011,18 @@ pub(crate) fn build_router_with_mcp(
             }),
         )
         .route(
+            "/api/update",
+            get({
+                let updates = Arc::new(crate::update_check::UpdateCheck::default());
+                move || async move {
+                    (
+                        [(axum::http::header::CACHE_CONTROL, "no-store")],
+                        Json(serde_json::json!({ "newer": updates.newer_version().await })),
+                    )
+                }
+            }),
+        )
+        .route(
             "/api/mcp/operation",
             post(mcp_operation).layer(DefaultBodyLimit::max(65536)),
         )

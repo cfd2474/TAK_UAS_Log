@@ -1535,6 +1535,8 @@ Needed to import encrypted DJI logs (version 13 and later). Everything else work
 
 Shows the installed version. It is also at the bottom of every page, where it links to the release notes.
 
+When a newer version has been published, the bottom of the page also shows **Update available** with its number. It is only a notice: an administrator updates the server. While the app is in use, the server asks GitHub at most every 6 hours, so the notice can take that long to appear. Without internet access, no notice appears.
+
 ### Collect ADS-B Data From Logs
 
 Records nearby aircraft that the drone's receiver reported, for all new imports of the profile. It is on by default. If you turn it off, aircraft that were recorded earlier stay. If the switch cannot be changed, an administrator has fixed it on the server with `COLLECT_ADB_B_DATA`.
@@ -1683,6 +1685,7 @@ Flights, pilots and equipment are stored on your server only. The app has no tra
 | **DJI** | An encrypted DJI log is imported for the first time | Data from the log that DJI needs to provide its key |
 | **Weather services** | After an import, from the server | A rough area and the time, see [Weather Data](#weather-data) |
 | **Open-Meteo, OpenStreetMap** | You open the weather window of a flight, from your browser | The takeoff position, to estimate the weather or name the place |
+| **GitHub** | A few times a day while the app is in use, from the server | That a server asks for the newest version of this app. Neither its version nor any data |
 | **Map providers** | You look at a map, from your browser | Which part of the map you look at |
 | **Your AI provider** | You use [chat](#flight-chat) or an [external agent](#external-agents) | Your questions and the flight data needed for the answer |
 
@@ -1790,7 +1793,7 @@ Yes, in the browser. Most browsers can also add it to the home screen. Large cha
 
 **How do I get a new version?**
 
-An administrator updates the server. The installed version is at the bottom of every page. This manual is updated with it.
+An administrator updates the server. The bottom of every page shows the installed version and, when there is a newer one, **Update available**. This manual is updated with it.
 
 ---
 

@@ -25,6 +25,7 @@
     "flightsImported": "{{count}} uçuş(lar) içe aktarıldı",
     "starOnGithub": "GitHub'da yıldız verin",
     "sourceCode": "Kaynak kodu",
+    "updateAvailable": "Güncelleme var: v{{version}}",
     "hideSidebar": "Kenar çubuğunu gizle",
     "showSidebar": "Kenar çubuğunu göster",
     "settings": "Ayarlar",

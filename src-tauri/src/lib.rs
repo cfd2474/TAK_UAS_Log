@@ -42,6 +42,8 @@ pub mod server;
 
 pub mod session_store;
 
+pub mod update_check;
+
 pub mod upload;
 
 pub mod version;

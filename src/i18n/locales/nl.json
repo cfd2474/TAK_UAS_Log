@@ -25,6 +25,7 @@
     "flightsImported": "{{count}} vlucht(en) geïmporteerd",
     "starOnGithub": "Ster op GitHub",
     "sourceCode": "Broncode",
+    "updateAvailable": "Update beschikbaar: v{{version}}",
     "hideSidebar": "Zijbalk verbergen",
     "showSidebar": "Zijbalk tonen",
     "settings": "Instellingen",

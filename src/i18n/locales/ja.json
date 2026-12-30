@@ -25,6 +25,7 @@
     "flightsImported": "{{count}} 件のフライトをインポートしました",
     "starOnGithub": "GitHub でスターを付ける",
     "sourceCode": "ソースコード",
+    "updateAvailable": "アップデートがあります: v{{version}}",
     "hideSidebar": "サイドバーを隠す",
     "showSidebar": "サイドバーを表示",
     "settings": "設定",

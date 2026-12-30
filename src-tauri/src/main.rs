@@ -42,6 +42,7 @@ mod risk;
 mod risk_api;
 mod server;
 mod session_store;
+mod update_check;
 mod upload;
 mod version;
 mod web_import;

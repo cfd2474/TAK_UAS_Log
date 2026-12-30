@@ -25,6 +25,7 @@
     "flightsImported": "{{count}} flight(s) imported",
     "starOnGithub": "Star on GitHub",
     "sourceCode": "Source code",
+    "updateAvailable": "Update available: v{{version}}",
     "hideSidebar": "Hide sidebar",
     "showSidebar": "Show sidebar",
     "settings": "Settings",

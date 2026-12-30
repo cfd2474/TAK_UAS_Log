@@ -25,6 +25,7 @@
     "flightsImported": "{{count}}회 비행 가져옴",
     "starOnGithub": "GitHub에서 스타",
     "sourceCode": "소스 코드",
+    "updateAvailable": "업데이트 있음: v{{version}}",
     "hideSidebar": "사이드바 숨기기",
     "showSidebar": "사이드바 보기",
     "settings": "설정",

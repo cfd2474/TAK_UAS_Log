@@ -25,6 +25,7 @@
     "flightsImported": "{{count}} repülés importálva",
     "starOnGithub": "Csillag a GitHubon",
     "sourceCode": "Forráskód",
+    "updateAvailable": "Frissítés érhető el: v{{version}}",
     "hideSidebar": "Oldalsáv elrejtése",
     "showSidebar": "Oldalsáv megjelenítése",
     "settings": "Beállítások",

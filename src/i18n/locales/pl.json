@@ -25,6 +25,7 @@
     "flightsImported": "Zaimportowano {{count}} lot(ów)",
     "starOnGithub": "Daj gwiazdkę na GitHub",
     "sourceCode": "Kod źródłowy",
+    "updateAvailable": "Dostępna aktualizacja: v{{version}}",
     "hideSidebar": "Ukryj pasek boczny",
     "showSidebar": "Pokaż pasek boczny",
     "settings": "Ustawienia",

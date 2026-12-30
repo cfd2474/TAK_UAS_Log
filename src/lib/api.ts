@@ -1079,6 +1079,10 @@ export interface UploadKeyList { profile: string; keys: UploadKey[]; max_keys: n
 export async function listUploadKeys(): Promise<UploadKeyList> {
   return fetchJson<UploadKeyList>('/upload-keys');
 }
+/** The newest published version if it is newer than this server's. */
+export async function getNewerVersion(): Promise<string | null> {
+  return (await fetchJson<{ newer: string | null }>('/update')).newer;
+}
 export async function createUploadKey(profile: string, name: string): Promise<{ key: string; info: Omit<UploadKey, 'viewable'> }> {
   return fetchJson('/upload-keys', { method: 'POST', body: JSON.stringify({ profile, name }) });
 }

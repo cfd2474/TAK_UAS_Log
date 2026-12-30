@@ -25,6 +25,7 @@
     "flightsImported": "{{count}} vol(s) importé(s)",
     "starOnGithub": "Étoiler sur GitHub",
     "sourceCode": "Code source",
+    "updateAvailable": "Mise à jour disponible : v{{version}}",
     "hideSidebar": "Masquer la barre latérale",
     "showSidebar": "Afficher la barre latérale",
     "settings": "Paramètres",

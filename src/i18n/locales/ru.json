@@ -25,6 +25,7 @@
     "flightsImported": "Импортировано {{count}} полётов",
     "starOnGithub": "Поставить звезду на GitHub",
     "sourceCode": "Исходный код",
+    "updateAvailable": "Доступно обновление: v{{version}}",
     "hideSidebar": "Скрыть боковую панель",
     "showSidebar": "Показать боковую панель",
     "settings": "Настройки",

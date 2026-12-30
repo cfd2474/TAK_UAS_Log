@@ -25,6 +25,7 @@
     "flightsImported": "已导入 {{count}} 次飞行",
     "starOnGithub": "在 GitHub 上加星",
     "sourceCode": "源代码",
+    "updateAvailable": "有可用更新：v{{version}}",
     "hideSidebar": "隐藏侧边栏",
     "showSidebar": "显示侧边栏",
     "settings": "设置",
