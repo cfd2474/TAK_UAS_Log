@@ -34,7 +34,6 @@ import {
   formatDuration,
   formatSpeed,
   formatAltitude,
-  formatDateTime,
   formatDateDisplay as fmtDateDisplay,
   formatDateNumeric,
   normalizeSerial,
@@ -42,6 +41,7 @@ import {
   resolveThemeMode,
   type UnitPreferences,
 } from '@/lib/utils';
+import { formatFlightDateTime } from '@/lib/flightTime';
 import { useFlightStore } from '@/stores/flightStore';
 import { chartFontFamily, chartSeriesColors, getChartTheme } from '@/lib/chartTheme';
 import { FlightClusterMap } from './FlightClusterMap';
@@ -229,6 +229,8 @@ export function Overview({ stats, flights, unitPrefs, onSelectFlight, onManagePi
         displayName: f.displayName || f.fileName,
         durationSecs: f.durationSecs ?? 0,
         startTime: f.startTime,
+        homeLat: f.homeLat,
+        homeLon: f.homeLon,
       }));
 
 
@@ -305,10 +307,12 @@ export function Overview({ stats, flights, unitPrefs, onSelectFlight, onManagePi
   }, [filteredStats.batteriesUsed, batteryPairIndex, getBatteryDisplayName, t]);
 
   const filteredTopDistanceFlights = useMemo(() => {
-    if (!stats.topDistanceFlights?.length) return [] as typeof stats.topDistanceFlights;
-    const idSet = new Set(filteredFlights.map((flight) => flight.id));
-    return stats.topDistanceFlights
-      .filter((flight) => idSet.has(flight.id))
+    const flightsById = new Map(filteredFlights.map((flight) => [flight.id, flight]));
+    return (stats.topDistanceFlights ?? [])
+      .flatMap((top) => {
+        const flight = flightsById.get(top.id);
+        return flight ? [{ ...top, homeLat: flight.homeLat, homeLon: flight.homeLon }] : [];
+      })
       .sort((a, b) => b.maxDistanceFromHomeM - a.maxDistanceFromHomeM)
       .slice(0, 3);
   }, [filteredFlights, stats.topDistanceFlights]);
@@ -484,7 +488,7 @@ export function Overview({ stats, flights, unitPrefs, onSelectFlight, onManagePi
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-white truncate">{flight.displayName}</p>
-                    <p className="text-xs text-gray-400">{formatDateTime(flight.startTime, dateLocale, appLanguage, timeFormat !== '24h')}</p>
+                    <p className="text-xs text-gray-400">{formatFlightDateTime(flight, dateLocale, appLanguage, timeFormat !== '24h')}</p>
                   </div>
                   <div className="text-sm font-medium text-drone-accent">
                     {formatDuration(flight.durationSecs)}
@@ -518,7 +522,7 @@ export function Overview({ stats, flights, unitPrefs, onSelectFlight, onManagePi
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm text-white truncate">{flight.displayName}</p>
-                      <p className="text-xs text-gray-400">{formatDateTime(flight.startTime, dateLocale, appLanguage, timeFormat !== '24h')}</p>
+                      <p className="text-xs text-gray-400">{formatFlightDateTime(flight, dateLocale, appLanguage, timeFormat !== '24h')}</p>
                     </div>
                     <div className="text-sm font-medium text-drone-accent">
                       {formatDistance(flight.maxDistanceFromHomeM, unitPrefs.distance, locale)}

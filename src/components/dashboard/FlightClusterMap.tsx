@@ -9,7 +9,8 @@ import Map, { Source, Layer, NavigationControl, AttributionControl, Popup } from
 import type { MapRef, MapLayerMouseEvent } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Flight } from '@/types';
-import { formatDuration, formatDistance, formatAltitude, formatDateTime } from '@/lib/utils';
+import { formatDuration, formatDistance, formatAltitude } from '@/lib/utils';
+import { formatFlightDateTime } from '@/lib/flightTime';
 import type { UnitPreferences } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { useFlightStore } from '@/stores/flightStore';
@@ -927,7 +928,7 @@ export function FlightClusterMap({
                     <PopupStatRow
                       icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={iconColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>}
                       label={t('clusterMap.date')}
-                      value={formatDateTime(popupInfo.flight.startTime, dateLocale, appLanguage, timeFormat !== '24h')}
+                      value={formatFlightDateTime(popupInfo.flight, dateLocale, appLanguage, timeFormat !== '24h')}
                     />
                     <PopupStatRow
                       icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={iconColor} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>}

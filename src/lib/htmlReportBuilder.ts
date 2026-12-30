@@ -14,6 +14,7 @@ import { RISK_LEVEL_LABEL } from '@/lib/risk';
 import { pilotLabel } from '@/lib/pilots';
 import type { TFunction } from 'i18next';
 import type { Flight, FlightDataResponse, TelemetryData } from '@/types';
+import { flightLocalTime, formatFlightClockTime, type FlightStart } from '@/lib/flightTime';
 import { metarTexts } from '@/lib/metarText';
 import type { FlightConditions } from '@/lib/weather';
 import {
@@ -271,60 +272,39 @@ function fmtAltitude(meters: number | null, unitSystem: UnitSystem, locale?: str
   return `${fmt(meters, 1)} m`;
 }
 
-/** Format to "DD MMM YYYY, hh:mm:ss AM/PM TZ" */
-function fmtDateTimeFull(isoString: string | null, dateFormat?: string, lang?: string, hour12?: boolean): string {
-  if (!isoString) return '—';
-  try {
-    const date = new Date(isoString);
-    const datePart = dateFormat
-      ? formatDateDisplay(date, dateFormat, lang)
-      : date.toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric' });
-    const timePart = date.toLocaleTimeString(lang || 'en', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: hour12 !== undefined ? hour12 : true,
-      timeZoneName: 'short',
-    });
-    return ensureAmPmUpperCase(`${datePart}, ${timePart}`);
-  } catch {
-    return isoString;
-  }
+/** The day of a flight where it took off, "YYYY-MM-DD"; null without a usable date. */
+function flightDay(flight: FlightStart): string | null {
+  return flightLocalTime(flight)?.slice(0, 10) ?? null;
 }
 
-/** Format time only: "hh:mm:ss AM/PM TZ" */
-function fmtTimeFull(isoString: string | null, lang?: string, hour12?: boolean): string {
-  if (!isoString) return '—';
-  try {
-    const date = new Date(isoString);
-    return ensureAmPmUpperCase(date.toLocaleTimeString(lang || 'en', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: hour12 !== undefined ? hour12 : true,
-      timeZoneName: 'short',
-    }));
-  } catch {
-    return isoString;
-  }
+/** That day as a date for the formatters, which use this computer's time zone. */
+function flightDate(flight: FlightStart): Date | null {
+  const day = flightDay(flight);
+  return day === null ? null : new Date(`${day}T12:00:00`);
+}
+
+/** Format time only, secs into the flight: "hh:mm:ss AM/PM TZ" */
+function fmtTimeFull(flight: FlightStart, secs: number, lang?: string, hour12 = true): string {
+  return formatFlightClockTime(flight, secs * 1000, lang || 'en', hour12, { second: '2-digit', timeZoneName: 'short' }) ?? '—';
+}
+
+/** Format to "DD MMM YYYY, hh:mm:ss AM/PM TZ" */
+function fmtDateTimeFull(flight: FlightStart, dateFormat?: string, lang?: string, hour12 = true): string {
+  const date = flightDate(flight);
+  if (!date) return '—';
+  const datePart = dateFormat
+    ? formatDateDisplay(date, dateFormat, lang)
+    : date.toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric' });
+  return `${datePart}, ${fmtTimeFull(flight, 0, lang, hour12)}`;
 }
 
 /** Format date for day header: "Monday, 10 Mar 2025" */
-function fmtDateHeader(isoString: string | null, dateFormat?: string, lang?: string): string {
-  if (!isoString) return '';
-  try {
-    const date = new Date(isoString);
-    return dateFormat
-      ? utilFormatDateHeader(date, dateFormat, lang)
-      : date.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
-  } catch {
-    return isoString;
-  }
-}
-
-function fmtDateShort(isoString: string | null): string {
-  if (!isoString) return '';
-  return new Date(isoString).toISOString().split('T')[0];
+function fmtDateHeader(flight: FlightStart, dateFormat?: string, lang?: string): string {
+  const date = flightDate(flight);
+  if (!date) return '';
+  return dateFormat
+    ? utilFormatDateHeader(date, dateFormat, lang)
+    : date.toLocaleDateString(lang, { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 /** Get current timestamp formatted */
@@ -341,18 +321,6 @@ function fmtNow(dateFormat?: string, lang?: string, hour12?: boolean): string {
     timeZoneName: 'short',
   });
   return ensureAmPmUpperCase(`${datePart}, ${timePart}`);
-}
-
-function calculateLandingTime(takeoffTime: string | null, durationSecs: number | null, lang?: string, hour12?: boolean): string {
-  if (!takeoffTime || !durationSecs) return '—';
-  const landing = new Date(new Date(takeoffTime).getTime() + durationSecs * 1000);
-  return ensureAmPmUpperCase(landing.toLocaleTimeString(lang || 'en', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: hour12 !== undefined ? hour12 : true,
-    timeZoneName: 'short',
-  }));
 }
 
 function calculateMaxDistanceFromHome(telemetry: TelemetryData): number | null {
@@ -462,9 +430,9 @@ function buildFlightColumns(
   // 1. General Info Column
   const generalItems: { label: string; value: string }[] = [];
   if (fc.flightName) generalItems.push({ label: tr('report.flightName', 'Flight Name'), value: esc(fd.flight.displayName || fd.flight.fileName) });
-  if (fc.flightDateTime) generalItems.push({ label: tr('report.dateTime', 'Date/Time'), value: esc(fmtDateTimeFull(fd.flight.startTime, dateLocale, lang, hour12)) });
-  if (fc.takeoffTime) generalItems.push({ label: tr('report.takeoff', 'Takeoff'), value: esc(fmtTimeFull(fd.flight.startTime, lang, hour12)) });
-  if (fc.landingTime) generalItems.push({ label: tr('report.landing', 'Landing'), value: esc(calculateLandingTime(fd.flight.startTime, fd.flight.durationSecs, lang, hour12)) });
+  if (fc.flightDateTime) generalItems.push({ label: tr('report.dateTime', 'Date/Time'), value: esc(fmtDateTimeFull(fd.flight, dateLocale, lang, hour12)) });
+  if (fc.takeoffTime) generalItems.push({ label: tr('report.takeoff', 'Takeoff'), value: esc(fmtTimeFull(fd.flight, 0, lang, hour12)) });
+  if (fc.landingTime) generalItems.push({ label: tr('report.landing', 'Landing'), value: fd.flight.durationSecs ? esc(fmtTimeFull(fd.flight, fd.flight.durationSecs, lang, hour12)) : '—' });
   if (fc.duration) generalItems.push({ label: tr('report.duration', 'Duration'), value: esc(fmtDuration(fd.flight.durationSecs)) });
   if (fc.takeoffCoordinates) {
     const lat = fd.flight.homeLat ?? fd.data.telemetry.latitude?.[0];
@@ -698,12 +666,12 @@ export function buildHtmlReport(
   const hour12 = timeFormat === '24h' ? false : true;
   const tr = (key: string, fallback: string) => t ? t(key) : fallback;
 
-  // Group flights by day
+  // Group flights by the day at the takeoff place
   type DayGroup = { date: string; dateLabel: string; flights: FlightReportData[] };
   const dayMap = new Map<string, DayGroup>();
   for (const fd of flightsData) {
-    const dateKey = fmtDateShort(fd.flight.startTime) || 'Unknown';
-    const dateLabel = fmtDateHeader(fd.flight.startTime, dateLocale, lang) || 'Unknown Date';
+    const dateKey = flightDay(fd.flight) ?? 'Unknown';
+    const dateLabel = fmtDateHeader(fd.flight, dateLocale, lang) || 'Unknown Date';
     if (!dayMap.has(dateKey)) dayMap.set(dateKey, { date: dateKey, dateLabel, flights: [] });
     dayMap.get(dateKey)!.flights.push(fd);
   }

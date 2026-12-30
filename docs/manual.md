@@ -1379,6 +1379,7 @@ Generate a configurable, print-ready flight regulation report:
 The generated report features:
 - A4-width layout optimized for printing
 - Flights grouped by day with subtotals and a grand total
+- Dates and times in the time zone where each flight took off
 - Weather data for each flight (if available), with its source: the airport report, or an estimate
 
 > [!TIP]

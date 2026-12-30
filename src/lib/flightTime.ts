@@ -33,12 +33,12 @@ export function formatFlightClockTime(
   offsetMs: number,
   language: string | undefined,
   hour12: boolean,
-  seconds = false,
+  extra: Intl.DateTimeFormatOptions = {},
 ): string | null {
   const time = flight.startTime ? new Date(new Date(flight.startTime).getTime() + offsetMs) : null;
   if (!time || Number.isNaN(time.getTime())) return null;
   const options: Intl.DateTimeFormatOptions = {
-    hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}), hour12,
+    hour: '2-digit', minute: '2-digit', hour12, ...extra,
   };
   try {
     return ensureAmPmUpperCase(time.toLocaleTimeString(language, { ...options, timeZone: flightTimeZone(flight) }));

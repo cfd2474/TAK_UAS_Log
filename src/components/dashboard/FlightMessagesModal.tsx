@@ -167,7 +167,7 @@ export function FlightMessagesModal({
                 >
                   {/* Clock time */}
                   <span className="text-[11px] font-medium text-gray-200 tabular-nums leading-tight msg-time">
-                    {formatFlightClockTime(flight, msg.timestampMs, appLanguage, hour12, true) ?? '—'}
+                    {formatFlightClockTime(flight, msg.timestampMs, appLanguage, hour12, { second: '2-digit' }) ?? '—'}
                   </span>
 
                   {/* Flight time */}
