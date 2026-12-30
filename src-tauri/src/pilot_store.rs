@@ -3,7 +3,7 @@
 //! A record stays until a user deletes it: deleting flights never removes one.
 
 use super::equipment_store::in_transaction;
-use super::{crew_store, former_pilot_store, Database, DatabaseError};
+use super::{crew_store, former_pilot_store, pilot_merge_store, Database, DatabaseError};
 use crate::import_row::ImportRow;
 use crate::pilots::{Pilot, PilotCredentials, PilotDetails, PilotEdit, PilotListEntry, PilotType};
 use duckdb::{params, Connection};
@@ -86,7 +86,19 @@ fn read_credentials(
     Ok(credentials)
 }
 
-fn save_credentials(
+pub(super) fn save_details(
+    conn: &Connection,
+    id: &str,
+    details: &PilotDetails,
+) -> Result<(), DatabaseError> {
+    conn.execute(
+        "UPDATE pilots SET name = ?, pilot_id = ?, agency = ? WHERE id = ?",
+        params![details.name, details.pilot_id, details.agency, id],
+    )?;
+    Ok(())
+}
+
+pub(super) fn save_credentials(
     conn: &Connection,
     id: &str,
     credentials: &PilotCredentials,
@@ -188,22 +200,27 @@ pub(super) fn apply_saved_choice(
 
 /// Add a backup's pilots after its flights and customizations are restored.
 /// Someone already listed under another record ID keeps the current record, and
-/// credentials it lacks are filled in from the backup.
-pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseError> {
+/// credentials it lacks are filled in from the backup. Returns the record IDs
+/// of the backup that have another one here.
+pub(super) fn restore(
+    conn: &Connection,
+    parquet: &Path,
+) -> Result<HashMap<String, String>, DatabaseError> {
     let path = parquet.to_string_lossy().replace('\'', "''");
     let source = format!("read_parquet('{path}')");
+    let mut replaced = HashMap::new();
     let mut saved = read_credentials(conn, &source)?;
     let current_credentials = read_credentials(conn, "pilots")?;
     for pilot in read_pilots(conn, &source)? {
-        let known = all(conn)?;
-        let current = known
-            .iter()
-            .find(|p| p.id == pilot.id)
-            .or_else(|| known.iter().find(|p| p.details.same_pilot(&pilot.details)));
+        let listed = all(conn)?.into_iter().find(|p| p.id == pilot.id);
+        let current = match listed {
+            Some(listed) => Some(listed),
+            None => find(conn, &pilot.details)?,
+        };
         if current.is_none() {
             insert(conn, &pilot)?;
         }
-        let current = current.unwrap_or(&pilot);
+        let current = current.as_ref().unwrap_or(&pilot);
         if let Some(mut from_backup) = saved.remove(&pilot.id) {
             let own = current_credentials.get(&current.id).cloned();
             let own = own.unwrap_or_default();
@@ -217,43 +234,36 @@ pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseE
         if current.id == pilot.id {
             continue;
         }
-        crew_store::replace_pilot(conn, &pilot.id, &current.id)?;
-        for table in [
-            "flights",
-            "flight_customizations",
-            former_pilot_store::TABLE,
-        ] {
-            conn.execute(
-                &format!("UPDATE {table} SET pilot_ref = ? WHERE pilot_ref = ?"),
-                params![current.id, pilot.id],
-            )?;
-        }
+        pilot_merge_store::relink(conn, &pilot.id, &current.id)?;
+        replaced.insert(pilot.id.clone(), current.id.clone());
     }
-    Ok(())
+    Ok(replaced)
 }
 
-fn require(conn: &Connection, id: &str) -> Result<Pilot, DatabaseError> {
+pub(super) fn require(conn: &Connection, id: &str) -> Result<Pilot, DatabaseError> {
     let pilot = all(conn)?.into_iter().find(|p| p.id == id);
     pilot.ok_or(DatabaseError::PilotNotFound)
 }
 
-/// Clean details that no pilot other than `except` already has.
-fn checked(
+/// Clean details that no pilot other than those of `except` already has.
+pub(super) fn checked(
     conn: &Connection,
     details: &PilotDetails,
-    except: Option<&str>,
+    except: &[&str],
 ) -> Result<PilotDetails, DatabaseError> {
     let details = details.validated().map_err(DatabaseError::InvalidPilot)?;
     let taken = all(conn)?
         .iter()
-        .any(|p| Some(p.id.as_str()) != except && p.details.same_pilot(&details));
+        .any(|p| !except.contains(&p.id.as_str()) && p.details.same_pilot(&details));
     if taken {
         return Err(DatabaseError::PilotExists);
     }
     Ok(details)
 }
 
-fn checked_credentials(edit: &PilotEdit) -> Result<Option<PilotCredentials>, DatabaseError> {
+pub(super) fn checked_credentials(
+    edit: &PilotEdit,
+) -> Result<Option<PilotCredentials>, DatabaseError> {
     let credentials = edit.credentials.as_ref().map(PilotCredentials::validated);
     credentials.transpose().map_err(DatabaseError::InvalidPilot)
 }
@@ -289,7 +299,7 @@ impl Database {
     pub fn create_pilot(&self, edit: &PilotEdit) -> Result<Pilot, DatabaseError> {
         let conn = self.conn.lock().unwrap();
         let credentials = checked_credentials(edit)?;
-        let pilot = new_pilot(checked(&conn, &edit.details, None)?);
+        let pilot = new_pilot(checked(&conn, &edit.details, &[])?);
         insert(&conn, &pilot)?;
         if let Some(credentials) = credentials {
             save_credentials(&conn, &pilot.id, &credentials)?;
@@ -302,13 +312,10 @@ impl Database {
         let conn = self.conn.lock().unwrap();
         let current = require(&conn, id)?;
         let credentials = checked_credentials(edit)?;
-        let details = checked(&conn, &edit.details, Some(id))?;
+        let details = checked(&conn, &edit.details, &[id])?;
         in_transaction(&conn, || {
             former_pilot_store::remember(&conn, &current, &details)?;
-            conn.execute(
-                "UPDATE pilots SET name = ?, pilot_id = ?, agency = ? WHERE id = ?",
-                params![details.name, details.pilot_id, details.agency, id],
-            )?;
+            save_details(&conn, id, &details)?;
             match &credentials {
                 Some(credentials) => save_credentials(&conn, id, credentials),
                 None => Ok(()),

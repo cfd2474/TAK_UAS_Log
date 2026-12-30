@@ -83,6 +83,10 @@ interface FlightState {
   setRisk: (flightId: number, risk: RiskEntry | null) => Promise<void>;
   /** Correct a pilot on all their flights. Rejects on failure. */
   updatePilot: (id: string, edit: PilotEdit) => Promise<void>;
+  /** Make one pilot of two records, also on the flights. Rejects on failure. */
+  mergePilots: (keep: string, remove: string, edit: PilotEdit) => Promise<void>;
+  /** The last merge, so that filters for the removed record follow. */
+  lastPilotMerge: { removed: string; kept: string } | null;
   /** Show the pilots as listed now on their flights, after many changed at once. */
   refreshPilots: () => Promise<void>;
   addTag: (flightId: number, tag: string) => Promise<void>;
@@ -227,6 +231,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   flights: [],
   isFlightsInitialized: false,
   needsAuth: false,
+  lastPilotMerge: null,
   selectedFlightId: null,
   currentFlightData: null,
   overviewStats: null,
@@ -749,6 +754,14 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   updatePilot: async (id: string, edit: PilotEdit) => {
     const pilot = await api.updatePilot(id, edit);
     set((state) => withFlights(state, (flight) => withCurrentPilots(flight, (other) => (other === id ? pilot : undefined))));
+  },
+
+  mergePilots: async (keep: string, remove: string, edit: PilotEdit) => {
+    const pilot = await api.mergePilots(keep, remove, edit);
+    set((state) => ({
+      ...withFlights(state, (flight) => withCurrentPilots(flight, (id) => (id === keep || id === remove ? pilot : undefined))),
+      lastPilotMerge: { removed: remove, kept: keep },
+    }));
   },
 
   refreshPilots: async () => {

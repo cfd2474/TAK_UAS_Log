@@ -323,6 +323,11 @@ export async function updatePilot(id: string, pilot: PilotEdit): Promise<Pilot> 
   return fetchJson<Pilot>(`/pilots/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(pilot) });
 }
 
+/** Make one pilot of two records: `remove` goes, and `keep` gets all its flights and these details. */
+export async function mergePilots(keep: string, remove: string, pilot: PilotEdit): Promise<Pilot> {
+  return fetchJson<Pilot>('/pilots/merge', { method: 'POST', body: JSON.stringify({ keep, remove, pilot }) });
+}
+
 /** Delete a pilot who has no flights. */
 export async function deletePilot(id: string): Promise<void> {
   await fetchJson(`/pilots/${encodeURIComponent(id)}`, { method: 'DELETE' });

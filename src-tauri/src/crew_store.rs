@@ -59,7 +59,29 @@ pub(super) fn flights_by_pilot(conn: &Connection) -> Result<HashMap<String, i64>
     Ok(counts)
 }
 
-/// Put crew members of a backup under the record ID their pilot has here.
+/// On how many flights both pilots took part, flying or in the crew.
+pub(super) fn flights_together(
+    conn: &Connection,
+    one: &str,
+    other: &str,
+) -> Result<i64, DatabaseError> {
+    let mut stmt = conn.prepare("SELECT id, pilot_ref FROM flights WHERE pilot_ref IN (?, ?)")?;
+    let flown: HashMap<i64, String> = stmt
+        .query_map(params![one, other], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    let together = entries(conn)?.into_iter().filter(|(flight, crew)| {
+        let took_part = |pilot: &str| {
+            flown.get(flight).is_some_and(|id| id == pilot)
+                || crew
+                    .iter()
+                    .any(|entry| entry.pilot.as_deref() == Some(pilot))
+        };
+        took_part(one) && took_part(other)
+    });
+    Ok(together.count() as i64)
+}
+
+/// Put crew members of a backup or a merged pilot under the record ID their pilot has here.
 pub(super) fn replace_pilot(conn: &Connection, from: &str, to: &str) -> Result<(), DatabaseError> {
     conn.execute(
         "UPDATE flight_crew SET crew = replace(crew, ?, ?) WHERE contains(crew, ?)",

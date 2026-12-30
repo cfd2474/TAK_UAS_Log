@@ -4,6 +4,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { SortableTable, type TableColumn, type TableSort } from '@/components/ui/SortableTable';
 import * as api from '@/lib/api';
 import { crewTime, type CrewTime } from '@/lib/crew';
+import { possibleDuplicates } from '@/lib/pilotDuplicates';
 import { knownAgencies, pilotLabel } from '@/lib/pilots';
 import { EXPIRES_SOON_DAYS, expiryState, RECENT_PERIODS, recentFlying, type RecentFlying, type RecentPeriod } from '@/lib/pilotCurrency';
 import { summarizeFlights, type SummaryRow } from '@/lib/pilotSummary';
@@ -13,6 +14,7 @@ import type { Flight, PilotCredentials, PilotDetails, PilotListEntry } from '@/t
 import { ExpiryDate } from './ExpiryDate';
 import { NO_CREDENTIALS, PILOT_TYPE_LABEL, PilotForm, pilotInputClass } from './PilotForm';
 import { PilotImportDialog } from './PilotImportDialog';
+import { PilotMergeDialog } from './PilotMergeDialog';
 import { usePilotList } from './usePilotList';
 
 interface PilotRow {
@@ -30,7 +32,7 @@ interface PilotsPageProps {
   unitPrefs: UnitPreferences;
 }
 
-/** Everyone in the open profile's pilot list: add, correct, import and delete. */
+/** Everyone in the open profile's pilot list: add, correct, import, merge and delete. */
 export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
   const { t } = useTranslation();
   const locale = useFlightStore((state) => state.locale);
@@ -42,7 +44,7 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
   const [period, setPeriod] = useState<RecentPeriod>(90);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<TableSort>({ key: 'name', descending: false });
-  const [open, setOpen] = useState<PilotListEntry | 'new' | 'import' | null>(null);
+  const [open, setOpen] = useState<PilotListEntry | 'new' | 'import' | 'merge' | null>(null);
 
   // Taken anew with every load, so a page left open does not stay in the past.
   const now = useMemo(() => new Date(), [flights, pilots]);
@@ -59,15 +61,17 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
     const states = rows.map(({ entry }) => expiryState(entry.credentials.expiresOn, now));
     return { expired: states.filter((state) => state === 'expired').length, soon: states.filter((state) => state === 'soon').length };
   }, [rows, now]);
+  const duplicates = useMemo(() => possibleDuplicates(pilots ?? [], flights), [pilots, flights]);
   const shown = useMemo(() => {
     const text = query.trim().toLowerCase();
     return rows.filter(({ entry }) =>
       [pilotLabel(entry), entry.credentials.licenseNumber, entry.credentials.notes].some((value) => value.toLowerCase().includes(text)));
   }, [rows, query]);
 
+  const editing = typeof open === 'object' ? open : null;
   const submit = async (details: PilotDetails, credentials?: PilotCredentials) => {
     if (open === 'new') await api.createPilot({ ...details, credentials });
-    else if (open && open !== 'import') await updatePilot(open.id, { ...details, credentials });
+    else if (editing) await updatePilot(editing.id, { ...details, credentials });
     setOpen(null);
     await load();
   };
@@ -129,14 +133,18 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
         : '—'),
     },
   ];
-  const editing = open !== null && open !== 'new' && open !== 'import' ? open : null;
 
   return (
     <div className="w-full min-w-0 px-4 pt-4 pb-24">
       <div className="card p-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-1">
           <h2 className="text-base font-semibold text-white">{t('pilots.pilots')}</h2>
-          <button type="button" onClick={() => setOpen('import')} className="ml-auto text-sm text-drone-primary hover:underline">{t('pilots.import')}</button>
+          {(pilots?.length ?? 0) > 1 && (
+            <button type="button" onClick={() => setOpen('merge')} className="ml-auto text-sm text-drone-primary hover:underline">
+              {t('pilots.findDuplicates')}{duplicates.length > 0 && ` (${duplicates.length.toLocaleString(locale)})`}
+            </button>
+          )}
+          <button type="button" onClick={() => setOpen('import')} className="[&:first-of-type]:ml-auto text-sm text-drone-primary hover:underline">{t('pilots.import')}</button>
           <button type="button" onClick={() => setOpen('new')} className="text-sm text-drone-primary hover:underline">+ {t('pilots.add')}</button>
         </div>
         <p className="text-xs text-gray-500">{t('equipment.scope')}</p>
@@ -171,6 +179,7 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
           ? <SortableTable label={t('pilots.pilots')} columns={columns} rows={shown} rowKey={({ entry }) => entry.id} sort={sort} onSort={setSort} />
           : pilots && <p className="text-sm text-gray-400">{t(rows.length ? 'pilots.noMatches' : 'pilots.noPilots')}</p>}
       </div>
+      {open === 'merge' && <PilotMergeDialog pilots={pilots ?? []} duplicates={duplicates} onMerged={load} onClose={() => setOpen(null)} />}
       {open === 'import' && (
         <PilotImportDialog
           onClose={() => setOpen(null)}

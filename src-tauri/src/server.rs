@@ -34,7 +34,8 @@ use crate::health_api::{fleet_health, flight_health};
 use crate::authority_api::set_authority;
 use crate::mission_api::set_mission;
 use crate::pilot_api::{
-    assign_pilot, create_pilot, delete_pilot, import_pilots, list_pilots, update_pilot,
+    assign_pilot, create_pilot, delete_pilot, import_pilots, list_pilots, merge_pilots,
+    update_pilot,
 };
 use crate::risk_api::set_risk;
 use crate::upload::http::{
@@ -3057,6 +3058,7 @@ pub(crate) fn build_router_with_mcp(
         .route("/api/flights/risk", put(set_risk))
         .route("/api/pilots", get(list_pilots).post(create_pilot))
         .route("/api/pilots/import", post(import_pilots))
+        .route("/api/pilots/merge", post(merge_pilots))
         .route("/api/pilots/:id", put(update_pilot).delete(delete_pilot))
         .route("/api/flights/tags/add", post(add_flight_tag))
         .route("/api/flights/tags/remove", post(remove_flight_tag))

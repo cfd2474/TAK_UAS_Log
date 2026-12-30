@@ -19,6 +19,7 @@ fn api_error(error: DatabaseError) -> ApiError {
         DatabaseError::PilotNotFound | DatabaseError::FlightNotFound(_) => StatusCode::NOT_FOUND,
         DatabaseError::PilotExists
         | DatabaseError::PilotHasFlights(_)
+        | DatabaseError::PilotsFlewTogether(_)
         | DatabaseError::PilotInCrew(_) => StatusCode::CONFLICT,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
@@ -72,6 +73,27 @@ pub async fn update_pilot(
     Json(edit): Json<PilotEdit>,
 ) -> Result<Json<Pilot>, ApiError> {
     let work = move |db: &crate::database::Database| db.update_pilot(&id, &edit);
+    pdb.db.run_blocking(work).await.map(Json).map_err(api_error)
+}
+
+#[derive(Deserialize)]
+pub struct MergePilots {
+    /// Record ID that stays.
+    keep: String,
+    /// Record ID that goes.
+    remove: String,
+    /// What the merged pilot is listed with.
+    pilot: PilotEdit,
+}
+
+/// POST /api/pilots/merge
+pub async fn merge_pilots(
+    pdb: ProfileDb,
+    Json(request): Json<MergePilots>,
+) -> Result<Json<Pilot>, ApiError> {
+    let work = move |db: &crate::database::Database| {
+        db.merge_pilots(&request.keep, &request.remove, &request.pilot)
+    };
     pdb.db.run_blocking(work).await.map(Json).map_err(api_error)
 }
 

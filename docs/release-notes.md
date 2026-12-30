@@ -4,6 +4,10 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.36.0 — 2026-12-30
+
+- **Find duplicate pilots:** **Find duplicates** on the Pilots page lists records that may be the same person, such as the same name with another pilot ID, and merges two of them. You choose or enter the right value for each detail that differs. The merged pilot has the flights and crew entries of both, and later uploads with the old details go there too. Pilots who took part in the same flight cannot be merged. See the [manual](../docs/manual.md#pilots-page).
+
 ## v4.35.0 — 2026-12-30
 
 - **Corrected pilots stay one pilot:** after you change a pilot's name, pilot ID or agency, uploads that still carry the old details go to the corrected pilot instead of adding a second one. Agency, name and pilot ID all have to match the old details, so flights of somebody else who has the old ID now are not mixed up. It works for changes made from this version on. See the [manual](../docs/manual.md#pilots-page).

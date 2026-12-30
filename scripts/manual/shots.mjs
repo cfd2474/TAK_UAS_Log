@@ -53,4 +53,6 @@ export default [
   { name: 'profile-menu', code: "const button = document.querySelector('button[title^=\"Switch profile\"]'); button.click(); await wait(500); mark(button, button.nextElementSibling);" },
   { name: 'phone', width: 400, height: 860, mobile: true, code: 'await wait(1500);' },
   { name: 'phone-flight', width: 400, height: 860, mobile: true, code: `await click('Flights'); if (!document.querySelector('[data-flight-id]')?.getClientRects().length) await wait(500); [...document.querySelectorAll('[data-flight-id]')].find((e) => e.textContent.includes('${MAIN}')).click(); await wait(6000);` },
+  // Last, because it adds a pilot who would show up in other pictures.
+  { name: 'pilot-merge', height: 1300, code: "const none = { type: null, issuedOn: null, expiresOn: null, notes: '' }; await fetch('/api/pilots', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'D. Reyes', pilotId: 'P-110', agency: 'Clear Creek Rescue', credentials: { ...none, licenseNumber: '4100001' } }) }); " + page('Pilots', "await click('Find duplicates'); document.querySelector('button[aria-label^=\"Compare: Dana\"]').click(); await wait(500); mark(dialog());") },
 ];

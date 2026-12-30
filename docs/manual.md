@@ -1270,6 +1270,19 @@ Record what is wrong with an aircraft, battery, payload or controller, and what 
 
 A row belongs to a listed pilot when the agency and pilot ID match, or, when neither has an ID, when the agency and name match. Filled cells replace what is listed; empty cells change nothing.
 
+**Find duplicates** lists records that may be the same person and makes one pilot of two. The number in brackets is how many pairs were found.
+
+![Window for comparing two pilot records](images/pilot-merge.webp)
+
+1. Select **Find duplicates**. Listed are pairs with the same name, pilot ID or license number, or with a similar name, such as "D. Reyes" and "Dana Reyes" in the same agency.
+2. Select **Compare** next to a pair. For any other two records, choose them under **Compare two other pilots**.
+3. Choose the right value for each detail, or enter it at **Other**. Where the records differ, nothing is chosen for you; a value that only one of them has is preselected. If the license numbers differ, the dates are left open too, because they may belong to the other license. Notes can be kept from both.
+4. Select **Merge**. The merged pilot has the flights and crew entries of both, and saved reports and filters follow. This cannot be undone.
+
+- Later uploads with the old details of either record go to the merged pilot. Importing a backup from before the merge does not bring the other record back.
+- Two pilots who took part in the same flight, as pilot and crew or both as crew, are not listed and cannot be merged, because they are two people. If that is wrong, correct the crew of the flight first.
+- Pairs that are different people stay in the list. Nothing happens to them unless you merge them.
+
 ### Reports page
 
 **Reports**, next to Pilots, has ready-made reports: monthly and annual stats, by aircraft, pilot, crew member, agency, battery, payload, mission type, flight authority and risk level, a flight log, maintenance done, maintenance status and defects.

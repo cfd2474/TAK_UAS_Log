@@ -27,6 +27,8 @@ mod authority_store;
 mod mission_store;
 #[path = "former_pilot_store.rs"]
 mod former_pilot_store;
+#[path = "pilot_merge_store.rs"]
+mod pilot_merge_store;
 #[path = "pilot_store.rs"]
 mod pilot_store;
 #[path = "risk_store.rs"]
@@ -70,6 +72,9 @@ pub enum DatabaseError {
 
     #[error("This pilot is already in the list")]
     PilotExists,
+
+    #[error("Both pilots took part in the same {0} flights, so they are two people. If not, correct the crew of these flights first.")]
+    PilotsFlewTogether(i64),
 
     #[error("This pilot still has {0} flights")]
     PilotHasFlights(i64),
@@ -3850,17 +3855,15 @@ impl Database {
             }
         }
 
-        // --- Restore pilots' earlier details (may not exist in old backups) ---
-        // Before the pilots, for the same reason.
-        let former_path = temp_dir.join("former_pilot_details.parquet");
-        if former_path.exists() {
-            former_pilot_store::restore(&conn, &former_path)?;
-        }
-
         // --- Restore pilots (backward compatible — may not exist in old backups) ---
         let pilots_path = temp_dir.join("pilots.parquet");
         if pilots_path.exists() {
-            pilot_store::restore(&conn, &pilots_path)?;
+            let replaced = pilot_store::restore(&conn, &pilots_path)?;
+            // Afterwards: the backup's own pilots must not be taken for others.
+            let former_path = temp_dir.join("former_pilot_details.parquet");
+            if former_path.exists() {
+                former_pilot_store::restore(&conn, &former_path, &replaced)?;
+            }
         }
 
         // --- Restore equipment (backward compatible — may not exist in old backups) ---

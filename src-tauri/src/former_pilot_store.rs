@@ -4,6 +4,7 @@
 use super::DatabaseError;
 use crate::pilots::{Pilot, PilotDetails};
 use duckdb::{params, Connection};
+use std::collections::HashMap;
 use std::path::Path;
 
 pub(super) const TABLE: &str = "former_pilot_details";
@@ -85,13 +86,20 @@ pub(super) fn forget(conn: &Connection, pilot: &str) -> Result<(), DatabaseError
     Ok(())
 }
 
-/// Add those of a backup; what is recorded here wins. Call before the pilots
-/// are restored, which may give them another record ID.
-pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseError> {
+/// Add those of a backup; what is recorded here wins. `replaced` has the record
+/// IDs of the backup that have another one here.
+pub(super) fn restore(
+    conn: &Connection,
+    parquet: &Path,
+    replaced: &HashMap<String, String>,
+) -> Result<(), DatabaseError> {
     let path = parquet.to_string_lossy().replace('\'', "''");
     let known = read(conn, TABLE)?;
-    for former in read(conn, &format!("read_parquet('{path}')"))? {
+    for mut former in read(conn, &format!("read_parquet('{path}')"))? {
         if !known.iter().any(|k| k.details.reads_like(&former.details)) {
+            if let Some(id) = replaced.get(&former.id) {
+                former.id.clone_from(id);
+            }
             insert(conn, &former)?;
         }
     }

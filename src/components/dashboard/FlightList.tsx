@@ -295,6 +295,7 @@ export function FlightList({
   const hour12 = timeFormat !== '24h';
   const heatmapDateFilter = useFlightStore((s) => s.heatmapDateFilter);
   const setHeatmapDateFilter = useFlightStore((s) => s.setHeatmapDateFilter);
+  const lastPilotMerge = useFlightStore((s) => s.lastPilotMerge);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -643,6 +644,20 @@ export function FlightList({
       cancelled = true;
     };
   }, [activeProfile]);
+
+  // Filters for a pilot record that was merged into another one follow it; the
+  // server does the same for the saved ones.
+  useEffect(() => {
+    if (!lastPilotMerge) return;
+    const { removed, kept } = lastPilotMerge;
+    const follow = (ids: string[]) => (ids.includes(removed) ? Array.from(new Set(ids.map((id) => (id === removed ? kept : id)))) : ids);
+    setSelectedPilots(follow);
+    setSelectedCrew(follow);
+    setSavedFilterProfiles((profiles) => profiles.map((profile) => ({
+      ...profile,
+      filters: { ...profile.filters, selectedPilots: follow(profile.filters.selectedPilots), selectedCrew: follow(profile.filters.selectedCrew) },
+    })));
+  }, [lastPilotMerge]);
 
   // Persist current tag matching mode and restore it when profile changes.
   useEffect(() => {
