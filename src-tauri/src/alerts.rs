@@ -65,6 +65,9 @@ pub struct NewDismissal {
     /// Null when it was only dismissed.
     #[serde(default)]
     pub record: Option<AlertRecord>,
+    /// Whether its flights show the alert from now on, see `KeptAlert`.
+    #[serde(default)]
+    pub keep_on_flight: bool,
 }
 
 impl NewDismissal {
@@ -105,8 +108,24 @@ impl NewDismissal {
             author,
             targets: self.targets.iter().map(target).collect::<Result<_, _>>()?,
             record: self.record.clone(),
+            keep_on_flight: self.keep_on_flight,
         })
     }
+}
+
+/// A dismissed alert that its flight keeps showing until the dismissal is undone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeptAlert {
+    /// Of the dismissal.
+    pub id: String,
+    pub title: String,
+    pub note: String,
+    pub author: String,
+    /// UTC milliseconds.
+    pub kept_at: i64,
+    /// What it is about in this flight.
+    pub items: Vec<EquipmentKey>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

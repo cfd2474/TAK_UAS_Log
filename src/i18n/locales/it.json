@@ -553,6 +553,7 @@
     "missionType": "Tipo di missione",
     "flightAuthority": "Autorizzazione di volo",
     "fratScore": "Punteggio FRAT",
+    "keptAlerts": "Avvertenze conservate",
     "pilotName": "Nome Pilota",
     "defaultTitle": "Report Regolamenti di Volo",
     "titlePlaceholder": "es. Report Regolamenti di Volo",
@@ -1079,6 +1080,13 @@
     "recordMaintenance": "Registra manutenzione",
     "actNote": "Entrambe le azioni rimuovono anche questo avviso. Un difetto aperto resta negli avvisi finché non viene chiuso.",
     "entrySaved": "La voce è stata salvata, ma l’avviso è ancora qui. Seleziona Ignora per riprovare.",
+    "keep": "Conserva nella scheda del volo",
+    "keepNote": "Conserva nella scheda del volo rimuove anche l’avviso e contrassegna questi voli con l’avviso e la tua nota, finché non rimuovi il contrassegno.",
+    "kept": "Conservato nella scheda del volo",
+    "keptTitle": "Avvertenze conservate",
+    "keptOnly": "Solo voli con avvertenze conservate",
+    "unkeep": "Rimuovi",
+    "unkeepNote": "Il contrassegno viene rimosso da tutti i voli interessati. L’avviso ritorna se compare ancora negli ultimi 5 voli.",
     "restartNote": "I contatori dell’intervento scelto ripartono dopo questa data."
   },
   "defects": {

@@ -556,6 +556,7 @@
     "missionType": "Mission type",
     "flightAuthority": "Flight authority",
     "fratScore": "FRAT score",
+    "keptAlerts": "Kept warnings",
     "pilotName": "Pilot Name",
     "defaultTitle": "Flight Regulation Report",
     "titlePlaceholder": "e.g. Flight Regulation Report",
@@ -1081,6 +1082,13 @@
     "recordMaintenance": "Record maintenance",
     "actNote": "Either one also removes this alert. An open defect stays under Alerts until it is closed.",
     "entrySaved": "The entry was saved, but the alert is still here. Select Dismiss to try again.",
+    "keep": "Keep on flight record",
+    "keepNote": "Keep on flight record also removes the alert, and marks these flights with it and your note until you remove the mark.",
+    "kept": "Kept on flight record",
+    "keptTitle": "Kept warnings",
+    "keptOnly": "Only flights with kept warnings",
+    "unkeep": "Remove",
+    "unkeepNote": "The mark is removed from every flight it was kept on. The alert comes back if the finding is still among the latest 5 flights.",
     "restartNote": "The counters of the chosen service restart after this date."
   },
   "defects": {

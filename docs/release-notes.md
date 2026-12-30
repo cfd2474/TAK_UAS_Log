@@ -4,6 +4,11 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.39.0 — 2026-12-30
+
+- **Keep a warning on the flight record:** select a health alert and then **Keep on flight record**. The alert goes away, and its flights show the warning at the top with your note and name until you remove it. See the [manual](../docs/manual.md#keep-a-warning-on-the-flight-record).
+- **Find these flights:** the filter **Only flights with kept warnings** lists them, and the **Flight log** report and the HTML report have a **Kept warnings** field.
+
 ## v4.38.0 — 2026-12-30
 
 - **Act on a health alert:** **Report a defect** opens the form with the item, flight, date and message filled in, and **Record maintenance** records work that is already done. Either one takes care of the alert, and the list **Handled** on the Alerts page shows what became of it. See the [manual](../docs/manual.md#deal-with-a-health-alert).

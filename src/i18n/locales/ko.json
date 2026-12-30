@@ -553,6 +553,7 @@
     "missionType": "임무 유형",
     "flightAuthority": "비행 승인",
     "fratScore": "FRAT 점수",
+    "keptAlerts": "남긴 경고",
     "pilotName": "조종사 이름",
     "defaultTitle": "비행 규정 보고서",
     "titlePlaceholder": "예: 비행 규정 보고서",
@@ -1078,6 +1079,13 @@
     "recordMaintenance": "정비 기록",
     "actNote": "어느 쪽을 선택해도 이 알림은 사라집니다. 열린 결함은 종료될 때까지 알림에 남습니다.",
     "entrySaved": "기록은 저장되었지만 알림이 아직 남아 있습니다. 무시를 선택하여 다시 시도하세요.",
+    "keep": "비행 기록에 남기기",
+    "keepNote": "비행 기록에 남기기를 선택하면 알림이 사라지고, 표시를 삭제할 때까지 경고와 메모가 이 비행들에 표시됩니다.",
+    "kept": "비행 기록에 남김",
+    "keptTitle": "남긴 경고",
+    "keptOnly": "남긴 경고가 있는 비행만",
+    "unkeep": "삭제",
+    "unkeepNote": "남긴 모든 비행에서 표시가 삭제됩니다. 최근 5회 비행에 아직 해당되면 알림이 다시 나타납니다.",
     "restartNote": "선택한 정비 항목의 카운터는 이 날짜 이후 다시 시작됩니다."
   },
   "defects": {

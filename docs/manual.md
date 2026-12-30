@@ -259,6 +259,7 @@ The application is divided into three main areas:
 
 - **Name:** at first the name of the uploaded log. Select the pencil to change it; Enter saves and Escape cancels.
 - **Place:** the town nearest to the takeoff point, with its state or region. It is looked up in a list inside the app, so no position is sent anywhere. Near a city's edge, the nearest town can be a neighboring one. More than 30 km from any town, only the state or region is shown.
+- **Kept warnings:** warnings that somebody [kept on the flight record](#keep-a-warning-on-the-flight-record), if there are any.
 - **Flown with:** the aircraft, controller, batteries and payloads, each with its name, model, serial number and firmware, and the app that recorded the flight. Details that the log does not contain are left out.
 - **Tags:** add or remove them here.
 
@@ -689,6 +690,11 @@ The gray box scrolls: agency, pilot, mission type, flight authority and the othe
 - Appears once a flight has a [FRAT score](#frat-score)
 - Shows flights with the selected risk levels, with a score but no level, or with no FRAT score
 
+#### Kept Warnings Filter
+
+- Appears once a flight has a [kept warning](#keep-a-warning-on-the-flight-record)
+- **Only flights with kept warnings** hides all other flights
+
 #### Color Filter
 
 - Dropdown to select customized assigned flight colors
@@ -719,7 +725,7 @@ The gray box scrolls: agency, pilot, mission type, flight authority and the othe
 #### Saved Filter Profiles
 
 - Use the **Saved** dropdown to apply a previously saved filter preset
-- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, mission type, flight authority, risk level, tags, color, duration, altitude, distance)
+- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, mission type, flight authority, risk level, kept warnings, tags, color, duration, altitude, distance)
 - If you save with an existing name, the preset is overwritten
 - Presets can be deleted from the dropdown using inline confirmation
 - **None** and the currently selected preset cannot be deleted
@@ -1178,7 +1184,7 @@ View per-minute charge usage over time:
 | **License** | Expired | Expires within 60 days |
 | **Registration** | An aircraft's registration has expired | Expires within 60 days |
 
-- Select a health alert to see the flights it comes from, report a defect, record maintenance, or dismiss it. See [Deal with a health alert](#deal-with-a-health-alert).
+- Select a health alert to see the flights it comes from, report a defect, record maintenance, keep the warning on the flight record, or dismiss it. See [Deal with a health alert](#deal-with-a-health-alert).
 - Select a defect to open it and add an update. Select maintenance that is due to record it. A license or registration takes you to the Pilots or Equipment page. These alerts cannot be dismissed. They disappear once their cause is resolved, such as when a defect is closed, maintenance is recorded or a new expiry date is entered.
 - Every finding about an item has its own alert. It covers the item's latest 5 flights with health data, so it also goes away after 5 flights without that finding, or when the item is marked as retired.
 - Retired equipment gives no alerts. Both batteries of a pair share their maintenance alerts.
@@ -1192,12 +1198,13 @@ View per-minute charge usage over time:
 - **Report a defect** is for something that still has to be looked at or repaired. The item, flight, date and text are filled in. The health alert goes away, and the [defect](#defects) stays under Alerts until it is closed.
 - **Record maintenance** is for work that is already done. Choose the service and the date. The counters of that service restart, as when [recording maintenance](#recording-maintenance) on the Equipment page, and the health alert goes away.
 - **Dismiss** removes the alert for these flights. You can say why and who decided it. The alert comes back when a later flight has the same finding.
+- **Keep on flight record** also removes the alert, and marks its flights with the warning, your note and your name. See [Keep a warning on the flight record](#keep-a-warning-on-the-flight-record).
 - **Don't alert for this message again** turns off one kind of message for all equipment in the profile. It is offered for messages from the aircraft that have a DJI code, not for battery measurements.
 - All of these also change the status under Health on the Equipment page. The flight page and the item's **History** always keep what was recorded.
 
 Below the alerts:
 
-- **Handled** lists what was done about each alert, when, by whom and why. Select a defect to open it. **Undo** brings the alert back while the finding is still among the latest 5 flights. The defect or maintenance entry stays.
+- **Handled** lists what was done about each alert, when, by whom and why. Select a defect to open it. **Undo** brings the alert back while the finding is still among the latest 5 flights. The defect or maintenance entry stays, but the mark on a flight is removed.
 - **Messages without alerts** lists the messages that are turned off. **Alert again** turns one back on.
 
 These messages describe the situation and not the condition of the aircraft, so they are off from the start:
@@ -1209,7 +1216,22 @@ These messages describe the situation and not the condition of the aircraft, so 
 | Aircraft on moving platform | `0x161000A4` |
 | Aircraft pitch angle too large. This one cannot be turned on | `0x16100015` |
 
-Dismissed alerts and the messages that are turned off belong to the profile and are in its backups. A dismissal stays with its flight when the flight is deleted and its log is imported again.
+#### Keep a warning on the flight record
+
+![Title card of a flight with a kept warning, its note and the name](images/kept-warning.webp)
+
+Use this when a warning should stay visible with the flight, for example because it explains an incident.
+
+1. Select the alert on the Alerts page.
+2. Enter a note and your name, if you like.
+3. Select **Keep on flight record**.
+
+- The flight shows it at the top under **Kept warnings**, whatever happens in later flights. If the alert was found in several flights, all of them are marked.
+- **Remove** next to it takes the mark away from all these flights. The alert comes back if the finding is still among the latest 5 flights.
+- To list marked flights, check [**Only flights with kept warnings**](#kept-warnings-filter) in the filters.
+- The **Flight log** on the [Reports page](#reports-page) and the HTML report have a **Kept warnings** field.
+
+Dismissed alerts and the messages that are turned off belong to the profile and are in its backups. A dismissal or kept warning stays with its flight when the flight is deleted and its log is imported again.
 
 ### Equipment page
 
@@ -1617,7 +1639,7 @@ Records nearby aircraft that the drone's receiver reported, for all new imports 
 
 | Action | Description |
 |--------|-------------|
-| **Backup Database** | Saves the profile that is open now to a `.backup` file: flights with all recorded data, names, tags, notes, crew, mission types, flight authorities, FRAT scores, pilots, equipment, maintenance, defects, dismissed alerts, weather reports and settings |
+| **Backup Database** | Saves the profile that is open now to a `.backup` file: flights with all recorded data, names, tags, notes, crew, mission types, flight authorities, FRAT scores, pilots, equipment, maintenance, defects, dismissed alerts and kept warnings, weather reports and settings |
 | **Import Backup** | Adds the content of a backup to the profile that is open now. Flights that are in both are replaced by those of the backup. **Flights that are not in the backup stay** |
 | **Clear Project Database** | Deletes all flights of the profile, after asking. Names, notes, colors, manual tags, crew, mission types, flight authorities and FRAT scores return when the same logs are imported again |
 | **Manage blacklisted logs** | Lists logs that folder sync skips because you deleted their flight, and lets you allow them again. See [Sync Blacklist Behavior](#sync-blacklist-behavior) |
@@ -1831,7 +1853,7 @@ Because it still has flights. Give the flights to another pilot first, or mark t
 
 **How do I get rid of an alert?**
 
-Select it. A health alert can be [dismissed](#deal-with-a-health-alert), or turned off for that kind of message. For the others, take care of the cause: close the defect, record the maintenance or enter the new expiry date.
+Select it. A health alert can be [dismissed](#deal-with-a-health-alert) or [kept on the flight record](#keep-a-warning-on-the-flight-record), or turned off for that kind of message. For the others, take care of the cause: close the defect, record the maintenance or enter the new expiry date.
 
 **Does the app stop me from flying with a defect or an expired license?**
 

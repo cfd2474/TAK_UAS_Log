@@ -551,6 +551,7 @@
     "missionType": "Rodzaj misji",
     "flightAuthority": "Zezwolenie na lot",
     "fratScore": "Wynik FRAT",
+    "keptAlerts": "Zachowane ostrzeżenia",
     "pilotName": "Imię Pilota",
     "defaultTitle": "Raport Regulacji Lotów",
     "titlePlaceholder": "np. Raport Regulacji Lotów",
@@ -1076,6 +1077,13 @@
     "recordMaintenance": "Zapisz konserwację",
     "actNote": "Obie czynności usuwają też ten alert. Otwarta usterka pozostaje w alertach do czasu zamknięcia.",
     "entrySaved": "Wpis zapisano, ale alert nadal tu jest. Wybierz Odrzuć, aby spróbować ponownie.",
+    "keep": "Zachowaj przy locie",
+    "keepNote": "Zachowanie przy locie także usuwa alert i oznacza te loty ostrzeżeniem i notatką, dopóki nie usuniesz oznaczenia.",
+    "kept": "Zachowany przy locie",
+    "keptTitle": "Zachowane ostrzeżenia",
+    "keptOnly": "Tylko loty z zachowanymi ostrzeżeniami",
+    "unkeep": "Usuń",
+    "unkeepNote": "Oznaczenie zniknie ze wszystkich lotów, przy których je zachowano. Alert wróci, jeśli nadal występuje w ostatnich 5 lotach.",
     "restartNote": "Liczniki wybranej czynności serwisowej ruszają od nowa po tej dacie."
   },
   "defects": {

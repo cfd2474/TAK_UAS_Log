@@ -4,10 +4,10 @@ import { Dialog } from '@/components/ui/Dialog';
 import { HealthBadge } from '@/components/ui/HealthBadge';
 import { chooseMessage } from '@/lib/alertDecisions';
 import type { HealthAlertRow } from '@/lib/alerts';
-import * as api from '@/lib/api';
 import { equipmentKey, knownAuthors } from '@/lib/defects';
 import type { NamedEquipmentRow } from '@/lib/equipment';
 import { flightLocalTime } from '@/lib/flightTime';
+import { useFlightStore } from '@/stores/flightStore';
 import type { AlertRecord, Flight } from '@/types';
 import { DefectReportDialog } from './DefectReportDialog';
 import { FlightLinks } from './FlightLinks';
@@ -32,6 +32,7 @@ export function AlertDialog({ alert, rows, flights, onOpenFlight, onOpenEquipmen
   const { targets, message } = alert.source;
   const [entry, setEntry] = useState({ note: '', author: '' });
   const { busy, error, run } = useSubmit();
+  const dismissAlert = useFlightStore((state) => state.dismissAlert);
   const authors = useMemo(() => knownAuthors(flights), [flights]);
 
   const [action, setAction] = useState<AlertRecord['kind'] | null>(null);
@@ -43,8 +44,8 @@ export function AlertDialog({ alert, rows, flights, onOpenFlight, onOpenEquipmen
   }, [targets, rows]);
   const newest = flights.find(({ id }) => id === targets[0].flightId);
 
-  const finish = (made: AlertRecord | null, note = entry) => run(async () => {
-    await api.dismissAlert({ title: alert.text, ...note, targets, record: made });
+  const finish = (made: AlertRecord | null, note = entry, keepOnFlight = false) => run(async () => {
+    await dismissAlert({ title: alert.text, ...note, targets, record: made, keepOnFlight });
     onClose();
   });
   const dismiss = (event: React.FormEvent) => {
@@ -103,7 +104,10 @@ export function AlertDialog({ alert, rows, flights, onOpenFlight, onOpenEquipmen
           </div>
         )}
         <NoteFields value={entry} onChange={(values) => setEntry({ ...entry, ...values })} authors={authors} />
-        <p className="text-xs text-gray-500">{t('alerts.dismissNote')}</p>
+        <div className="space-y-1 text-xs text-gray-500">
+          <p>{t('alerts.dismissNote')}</p>
+          {!record && <p>{t('alerts.keepNote')}</p>}
+        </div>
         {message && !record && (
           <div className="border-t border-gray-700 pt-3">
             <button type="button" disabled={busy} onClick={() => void silence()} className="text-xs text-drone-primary hover:underline disabled:opacity-50">
@@ -116,6 +120,9 @@ export function AlertDialog({ alert, rows, flights, onOpenFlight, onOpenEquipmen
         <div className="flex flex-wrap items-center justify-end gap-3">
           <button type="button" onClick={onOpenEquipment} className="mr-auto text-xs text-drone-primary hover:underline">{t('alerts.openEquipment')}</button>
           <button type="button" autoFocus onClick={onClose} className="px-3 py-1.5 text-sm text-gray-300 hover:text-white">{t('manager.close')}</button>
+          {!record && (
+            <button type="button" disabled={busy} className={actionClass} onClick={() => void finish(null, entry, true)}>{t('alerts.keep')}</button>
+          )}
           <button type="submit" disabled={busy} className="px-3 py-1.5 text-sm bg-drone-primary text-white rounded-lg hover:bg-drone-primary/80 disabled:opacity-50">
             {t('alerts.dismiss')}
           </button>

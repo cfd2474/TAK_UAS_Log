@@ -3,10 +3,11 @@
 use super::defect_store::flight_hash;
 use super::equipment_store::in_transaction;
 use super::{Database, DatabaseError};
-use crate::alerts::{AlertRecord, AlertTarget, Dismissal, NewDismissal, RecordKind};
+use crate::alerts::{AlertRecord, AlertTarget, Dismissal, KeptAlert, NewDismissal, RecordKind};
 use crate::equipment::{EquipmentKey, EquipmentType};
 use chrono::Utc;
 use duckdb::{params, Connection};
+use std::collections::HashMap;
 use std::path::Path;
 
 pub(super) const TABLE: &str = "dismissed_alerts";
@@ -29,12 +30,14 @@ pub(super) const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS dismissed_aler
 );
 -- The defect or maintenance entry the alert was turned into.
 ALTER TABLE dismissed_alerts ADD COLUMN IF NOT EXISTS record_kind VARCHAR;
-ALTER TABLE dismissed_alerts ADD COLUMN IF NOT EXISTS record_id VARCHAR;";
+ALTER TABLE dismissed_alerts ADD COLUMN IF NOT EXISTS record_id VARCHAR;
+-- True when the flight keeps showing the alert.
+ALTER TABLE dismissed_alerts ADD COLUMN IF NOT EXISTS keep_on_flight BOOLEAN;";
 
 const SELECT: &str = "
 SELECT a.dismissal_id, a.dismissed_at, a.title, a.note, a.author,
        coalesce(same.id, again.id), a.equipment_type, a.serial, a.finding,
-       a.record_kind, a.record_id
+       a.record_kind, a.record_id, coalesce(a.keep_on_flight, false)
 FROM dismissed_alerts a
 LEFT JOIN flights same ON same.id = a.flight_id
 LEFT JOIN flights again ON again.file_hash = a.flight_hash
@@ -93,11 +96,51 @@ fn load(conn: &Connection) -> Result<Vec<Dismissal>, DatabaseError> {
                     author: row.get(4)?,
                     targets: vec![target],
                     record,
+                    keep_on_flight: row.get(11)?,
                 },
             }),
         }
     }
     Ok(dismissals)
+}
+
+/// The alerts each flight keeps, by flight id, latest first.
+pub(super) fn kept_by_flight(
+    conn: &Connection,
+) -> Result<HashMap<i64, Vec<KeptAlert>>, DatabaseError> {
+    let mut kept: HashMap<i64, Vec<KeptAlert>> = HashMap::new();
+    for Dismissal {
+        id,
+        dismissed_at,
+        details,
+    } in load(conn)?
+    {
+        if !details.keep_on_flight {
+            continue;
+        }
+        for AlertTarget { flight_id, key, .. } in details.targets {
+            let Some(flight_id) = flight_id else {
+                continue;
+            };
+            let alerts = kept.entry(flight_id).or_default();
+            match alerts.last_mut() {
+                Some(last) if last.id == id => {
+                    if !last.items.contains(&key) {
+                        last.items.push(key);
+                    }
+                }
+                _ => alerts.push(KeptAlert {
+                    id: id.clone(),
+                    title: details.title.clone(),
+                    note: details.note.clone(),
+                    author: details.author.clone(),
+                    kept_at: dismissed_at,
+                    items: vec![key],
+                }),
+            }
+        }
+    }
+    Ok(kept)
 }
 
 impl Database {
@@ -125,8 +168,9 @@ impl Database {
                 conn.execute(
                     "INSERT OR IGNORE INTO dismissed_alerts
                          (dismissal_id, flight_id, equipment_type, serial, finding, flight_hash,
-                          dismissed_at, title, note, author, record_kind, record_id)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                          dismissed_at, title, note, author, record_kind, record_id,
+                          keep_on_flight)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     params![
                         id,
                         target.flight_id,
@@ -139,7 +183,8 @@ impl Database {
                         details.note,
                         details.author,
                         record.map(|record| record.kind.as_str()),
-                        record.map(|record| &record.id)
+                        record.map(|record| &record.id),
+                        details.keep_on_flight
                     ],
                 )?;
             }
@@ -286,6 +331,60 @@ mod tests {
     }
 
     #[test]
+    fn flights_keep_an_alert_until_it_is_undone() {
+        let (dir, db) = open();
+        for (id, hash) in [(1, "h1"), (2, "h2"), (3, "h3")] {
+            add_flight(&db, id, hash);
+        }
+        // As the flight itself and the list show it.
+        let shown = |db: &Database, flight: i64| {
+            let one = db.get_flight_by_id(flight).unwrap().kept_alerts;
+            let listed = db.get_all_flights().unwrap();
+            let listed = listed.into_iter().find(|f| f.id == flight).unwrap();
+            assert_eq!(listed.kept_alerts, one);
+            json!(one)
+        };
+        let mut battery = target(1);
+        battery["type"] = "battery".into();
+        let mut second = target(1);
+        second["finding"] = "code:6".into();
+        db.dismiss_alert(&dismissal(json!({"targets": [target(3)]})))
+            .unwrap();
+        let kept = db
+            .dismiss_alert(&dismissal(json!({
+                "keepOnFlight": true, "targets": [target(1), second, battery, target(2)],
+            })))
+            .unwrap();
+        assert!(kept.details.keep_on_flight);
+        let mark = |items: Value| {
+            json!([{
+                "id": kept.id, "title": "Landing area", "note": "Grass", "author": "A. Pilot",
+                "keptAt": kept.dismissed_at, "items": items,
+            }])
+        };
+        let aircraft = json!({"type": "aircraft", "serial": "AIR1"});
+        let both = mark(json!([aircraft, {"type": "battery", "serial": "AIR1"}]));
+        assert_eq!(shown(&db, 1), both);
+        assert_eq!(shown(&db, 2), mark(json!([aircraft])));
+        assert_eq!(shown(&db, 3), json!([]));
+
+        // It returns with the log and with a backup.
+        let backup = dir.path().join("test.backup");
+        db.export_backup(&backup).unwrap();
+        db.delete_flight(1).unwrap();
+        add_flight(&db, 7, "h1");
+        assert_eq!(shown(&db, 7), both);
+        let (_other_dir, other) = open();
+        other.import_backup(&backup).unwrap();
+        assert_eq!(shown(&other, 1), both);
+
+        db.undo_dismissal(&kept.id).unwrap();
+        for flight in [2, 7] {
+            assert_eq!(shown(&db, flight), json!([]));
+        }
+    }
+
+    #[test]
     fn a_table_from_4_37_0_gets_the_new_columns() {
         let (_dir, db) = open();
         let conn = db.conn.lock().unwrap();
@@ -305,6 +404,7 @@ mod tests {
         drop(conn);
         let listed = db.list_dismissals().unwrap();
         assert_eq!((listed.len(), &listed[0].details.record), (1, &None));
+        assert!(!listed[0].details.keep_on_flight);
     }
 
     #[test]

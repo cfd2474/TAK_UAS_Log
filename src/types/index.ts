@@ -193,6 +193,21 @@ export interface NewDismissal {
   targets: AlertTarget[];
   /** Null when it was only dismissed. */
   record: AlertRecord | null;
+  /** Whether its flights show the alert from now on. */
+  keepOnFlight: boolean;
+}
+
+/** A dismissed alert that its flight keeps showing until the dismissal is undone. */
+export interface KeptAlert {
+  /** Of the dismissal. */
+  id: string;
+  title: string;
+  note: string;
+  author: string;
+  /** UTC milliseconds */
+  keptAt: number;
+  /** What it is about in this flight. */
+  items: { type: EquipmentType; serial: string }[];
 }
 
 export interface Dismissal extends NewDismissal {
@@ -272,6 +287,8 @@ export interface Flight {
   mission?: Mission | null;
   authority?: Authority | null;
   risk?: Risk | null;
+  /** Latest first. */
+  keptAlerts?: KeptAlert[];
 }
 
 /** Telemetry data formatted for ECharts */

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SortableTable, type TableColumn, type TableSort } from '@/components/ui/SortableTable';
 import { chooseMessage, silentMessages, type AlertDecisions, type SilentMessage } from '@/lib/alertDecisions';
-import * as api from '@/lib/api';
 import type { NamedEquipmentRow } from '@/lib/equipment';
 import { currentState, equipmentKey } from '@/lib/defects';
 import { serviceName } from '@/lib/maintenance';
@@ -33,6 +32,7 @@ export function HandledAlerts({ decisions, rows, defects, flights, onOpenFlight,
   const dateLocale = useFlightStore((state) => state.dateLocale);
   const appLanguage = useFlightStore((state) => state.appLanguage);
   const timeFormat = useFlightStore((state) => state.timeFormat);
+  const undoDismissal = useFlightStore((state) => state.undoDismissal);
   const displaySerial = useFlightStore((state) => state.getDisplaySerial);
   const logs = useFlightStore((state) => state.maintenanceLogs);
   const services = useFlightStore((state) => state.maintenanceServices);
@@ -42,8 +42,8 @@ export function HandledAlerts({ decisions, rows, defects, flights, onOpenFlight,
   const { dismissals, choices } = decisions;
   const silent = useMemo(() => silentMessages(choices), [choices]);
   const nameByKey = useMemo(() => new Map(rows.map((row) => [row.key, row.name])), [rows]);
-  const outcomeOf = ({ record }: Dismissal) => t(
-    !record ? 'alerts.onlyDismissed' : record.kind === 'defect' ? 'alerts.defect' : 'overview.maintenance');
+  const outcomeOf = ({ record, keepOnFlight }: Dismissal) => t(
+    !record ? (keepOnFlight ? 'alerts.kept' : 'alerts.onlyDismissed') : record.kind === 'defect' ? 'alerts.defect' : 'overview.maintenance');
   const outcome = (dismissal: Dismissal) => {
     const { record } = dismissal;
     if (!record) return outcomeOf(dismissal);
@@ -82,7 +82,7 @@ export function HandledAlerts({ decisions, rows, defects, flights, onOpenFlight,
     {
       key: 'undo', label: '', value: () => null,
       render: ({ id }) => (
-        <button type="button" disabled={busy} className={linkClass} onClick={() => void run(() => api.undoDismissal(id))}>{t('alerts.undo')}</button>
+        <button type="button" disabled={busy} className={linkClass} onClick={() => void run(() => undoDismissal(id))}>{t('alerts.undo')}</button>
       ),
     },
   ];

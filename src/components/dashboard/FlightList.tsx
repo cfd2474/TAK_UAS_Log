@@ -33,6 +33,7 @@ import { MultiSelectFilter } from '@/components/ui/MultiSelectFilter';
 import { crewFilterKeys, crewOptions, hasCrewMember } from '@/lib/crew';
 import { missionFilterKey, missionOptions } from '@/lib/mission';
 import { authorityFilterKey, authorityOptions } from '@/lib/authority';
+import { isMarked } from '@/lib/keptAlerts';
 import { riskFilterKey, riskOptions } from '@/lib/risk';
 import { agencyFilterKey, agencyOptions, commonPilot, pilotFilterKey, pilotOptions } from '@/lib/pilots';
 import { buildHtmlReport, type HtmlReportFieldConfig, type FlightReportData } from '@/lib/htmlReportBuilder';
@@ -149,6 +150,7 @@ interface SavedFilterSnapshot {
   selectedMissions: string[];
   selectedAuthorities: string[];
   selectedRisks: string[];
+  markedOnly: boolean;
   selectedTags: string[];
   tagFilterMode: 'and' | 'or';
   selectedColors: string[];
@@ -198,6 +200,7 @@ function normalizeSavedFilterSnapshot(value: unknown): SavedFilterSnapshot | nul
     selectedMissions: asStringArray(obj.selectedMissions),
     selectedAuthorities: asStringArray(obj.selectedAuthorities),
     selectedRisks: asStringArray(obj.selectedRisks),
+    markedOnly: obj.markedOnly === true,
     selectedTags: asStringArray(obj.selectedTags),
     tagFilterMode,
     selectedColors: asStringArray(obj.selectedColors),
@@ -316,6 +319,8 @@ export function FlightList({
   const [selectedMissions, setSelectedMissions] = useState<string[]>([]);
   const [selectedAuthorities, setSelectedAuthorities] = useState<string[]>([]);
   const [selectedRisks, setSelectedRisks] = useState<string[]>([]);
+  /** Only flights that keep an alert. */
+  const [markedOnly, setMarkedOnly] = useState(false);
   /** Flights whose pilot is being set; null when the picker is closed. */
   const [pilotPickerFlightIds, setPilotPickerFlightIds] = useState<number[] | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -479,6 +484,7 @@ export function FlightList({
     selectedMissions.length > 0 ||
     selectedAuthorities.length > 0 ||
     selectedRisks.length > 0 ||
+    markedOnly ||
     selectedTags.length > 0 ||
     selectedColors.length > 0 ||
     photoFilterMin > 0 ||
@@ -498,6 +504,7 @@ export function FlightList({
     setSelectedMissions([]);
     setSelectedAuthorities([]);
     setSelectedRisks([]);
+    setMarkedOnly(false);
     setDurationFilterMin(null);
     setDurationFilterMax(null);
     setAltitudeFilterMin(null);
@@ -530,6 +537,7 @@ export function FlightList({
     setSelectedMissions(snapshot.selectedMissions);
     setSelectedAuthorities(snapshot.selectedAuthorities);
     setSelectedRisks(snapshot.selectedRisks);
+    setMarkedOnly(snapshot.markedOnly);
     setSelectedTags(snapshot.selectedTags);
     setTagFilterMode(snapshot.tagFilterMode);
     setSelectedColors(snapshot.selectedColors);
@@ -563,6 +571,7 @@ export function FlightList({
     selectedMissions,
     selectedAuthorities,
     selectedRisks,
+    markedOnly,
     selectedTags,
     tagFilterMode,
     selectedColors,
@@ -586,6 +595,7 @@ export function FlightList({
     selectedMissions,
     selectedAuthorities,
     selectedRisks,
+    markedOnly,
     selectedTags,
     tagFilterMode,
     selectedColors,
@@ -763,6 +773,7 @@ export function FlightList({
     selectedMissions,
     selectedAuthorities,
     selectedRisks,
+    markedOnly,
     selectedTags,
     tagFilterMode,
     selectedColors,
@@ -951,6 +962,7 @@ export function FlightList({
         if (exclude !== 'mission' && selectedMissions.length > 0 && !selectedMissions.includes(missionFilterKey(flight))) return false;
         if (exclude !== 'authority' && selectedAuthorities.length > 0 && !selectedAuthorities.includes(authorityFilterKey(flight))) return false;
         if (exclude !== 'risk' && selectedRisks.length > 0 && !selectedRisks.includes(riskFilterKey(flight))) return false;
+        if (markedOnly && !isMarked(flight)) return false;
         // Duration filter
         if (exclude !== 'duration' && (durationFilterMin !== null || durationFilterMax !== null)) {
           const mins = (flight.durationSecs ?? 0) / 60;
@@ -1021,7 +1033,7 @@ export function FlightList({
       forPhoto: applyFilters('photo'),
       forVideo: applyFilters('video'),
     };
-  }, [flights, dateRange, selectedDrones, selectedBatteries, selectedControllers, selectedAgencies, selectedPilots, selectedCrew, selectedMissions, selectedAuthorities, selectedRisks, durationFilterMin, durationFilterMax, altitudeFilterMin, altitudeFilterMax, distanceFilterMin, distanceFilterMax, selectedTags, tagFilterMode, selectedColors, photoFilterMin, videoFilterMin, mapAreaFilterEnabled, mapVisibleBounds, batteryPairIndex]);
+  }, [flights, dateRange, selectedDrones, selectedBatteries, selectedControllers, selectedAgencies, selectedPilots, selectedCrew, selectedMissions, selectedAuthorities, selectedRisks, markedOnly, durationFilterMin, durationFilterMax, altitudeFilterMin, altitudeFilterMax, distanceFilterMin, distanceFilterMax, selectedTags, tagFilterMode, selectedColors, photoFilterMin, videoFilterMin, mapAreaFilterEnabled, mapVisibleBounds, batteryPairIndex]);
 
   const mediaMaxima = useMemo(() => {
     let maxPhotos = 0;
@@ -1149,6 +1161,7 @@ export function FlightList({
     () => new Set(crossFiltered.forAuthority.map(authorityFilterKey)),
     [crossFiltered.forAuthority],
   );
+  const hasMarked = useMemo(() => flights.some(isMarked), [flights]);
   const hasRisks = useMemo(() => flights.some((flight) => flight.risk), [flights]);
   const riskFilterOptions = useMemo(() => riskOptions(flights, t), [flights, t]);
   const availableRisks = useMemo(
@@ -1397,7 +1410,7 @@ export function FlightList({
     if (end) end.setHours(23, 59, 59, 999);
     const normalizedSearch = searchQuery.trim().toLowerCase();
 
-    const hasAnyFilter = !!(start || end || selectedDrones.length > 0 || selectedBatteries.length > 0 || selectedControllers.length > 0 || selectedAgencies.length > 0 || selectedPilots.length > 0 || selectedCrew.length > 0 || selectedMissions.length > 0 || selectedAuthorities.length > 0 || selectedRisks.length > 0 || durationFilterMin !== null || durationFilterMax !== null || altitudeFilterMin !== null || altitudeFilterMax !== null || distanceFilterMin !== null || distanceFilterMax !== null || selectedTags.length > 0 || selectedColors.length > 0 || photoFilterMin > 0 || videoFilterMin > 0 || (mapAreaFilterEnabled && mapVisibleBounds) || normalizedSearch);
+    const hasAnyFilter = !!(start || end || selectedDrones.length > 0 || selectedBatteries.length > 0 || selectedControllers.length > 0 || selectedAgencies.length > 0 || selectedPilots.length > 0 || selectedCrew.length > 0 || selectedMissions.length > 0 || selectedAuthorities.length > 0 || selectedRisks.length > 0 || markedOnly || durationFilterMin !== null || durationFilterMax !== null || altitudeFilterMin !== null || altitudeFilterMax !== null || distanceFilterMin !== null || distanceFilterMax !== null || selectedTags.length > 0 || selectedColors.length > 0 || photoFilterMin > 0 || videoFilterMin > 0 || (mapAreaFilterEnabled && mapVisibleBounds) || normalizedSearch);
 
     return flights.filter((flight) => {
       // When no filters are active, show all
@@ -1467,6 +1480,7 @@ export function FlightList({
         const matchesRisk = selectedRisks.includes(riskFilterKey(flight));
         if (isFilterInverted ? matchesRisk : !matchesRisk) return false;
       }
+      if (markedOnly && isMarked(flight) === isFilterInverted) return false;
 
       if (durationFilterMin !== null || durationFilterMax !== null) {
         const durationMins = (flight.durationSecs ?? 0) / 60;
@@ -1538,7 +1552,7 @@ export function FlightList({
 
       return true;
     });
-  }, [dateRange, flights, selectedBatteries, selectedControllers, selectedAgencies, selectedPilots, selectedCrew, selectedMissions, selectedAuthorities, selectedRisks, selectedDrones, durationFilterMin, durationFilterMax, altitudeFilterMin, altitudeFilterMax, distanceFilterMin, distanceFilterMax, selectedTags, tagFilterMode, selectedColors, photoFilterMin, videoFilterMin, isFilterInverted, mapAreaFilterEnabled, mapVisibleBounds, searchQuery, batteryPairIndex]);
+  }, [dateRange, flights, selectedBatteries, selectedControllers, selectedAgencies, selectedPilots, selectedCrew, selectedMissions, selectedAuthorities, selectedRisks, markedOnly, selectedDrones, durationFilterMin, durationFilterMax, altitudeFilterMin, altitudeFilterMax, distanceFilterMin, distanceFilterMax, selectedTags, tagFilterMode, selectedColors, photoFilterMin, videoFilterMin, isFilterInverted, mapAreaFilterEnabled, mapVisibleBounds, searchQuery, batteryPairIndex]);
 
   const batteryLabelByKey = useMemo(() => {
     const map = new Map<string, string>();
@@ -3462,6 +3476,14 @@ export function FlightList({
                         onChange={setSelectedRisks}
                         text={{ all: t('risk.all'), search: t('risk.search'), empty: t('pilots.noMatches'), clear: t('risk.clear') }}
                       />
+                    )}
+
+                    {/* Kept warnings */}
+                    {(hasMarked || markedOnly) && (
+                      <label className="flex items-center gap-2 text-xs text-gray-400 cursor-pointer">
+                        <input type="checkbox" checked={markedOnly} onChange={(event) => setMarkedOnly(event.target.checked)} />
+                        {t('alerts.keptOnly')}
+                      </label>
                     )}
 
                     {/* Tag filter */}

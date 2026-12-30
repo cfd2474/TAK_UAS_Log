@@ -141,6 +141,7 @@ const CODED = [
   { timestamp_ms: 210_000, type: 'warn', message: 'Compass interference. Move away from metal objects', code: '0x16100083' },
   { timestamp_ms: 585_000, type: 'warn', message: 'Area under aircraft unsuitable for landing. Control aircraft to land in safe area', code: '522190848' },
 ];
+const WIND = [{ timestamp_ms: 240_000, type: 'warn', message: 'Strong wind. Fly with caution', code: '0x1611000A' }];
 const incident = { type: 'incident' };
 const training = { type: 'training' };
 const other = (text) => ({ type: 'other', text });
@@ -164,7 +165,7 @@ const FLIGHTS = [
 await call('POST', '/settings/value', { key: 'frat_limits', value: JSON.stringify({ medium: 20, high: 40 }) });
 for (const [name, daysAgo, hour, aircraft, pilot, site, seconds, height] of FLIGHTS) {
   const main = daysAgo === 2;
-  await importFlight({ name, daysAgo, hour, aircraft, pilot, site, seconds, height, weak: aircraft === 'falcon', adsb: main, messages: main ? MESSAGES : daysAgo === 11 ? CODED : undefined });
+  await importFlight({ name, daysAgo, hour, aircraft, pilot, site, seconds, height, weak: aircraft === 'falcon', adsb: main, messages: main ? MESSAGES : daysAgo === 11 ? CODED : daysAgo === 47 ? WIND : undefined });
 }
 const flights = Object.fromEntries((await call('GET', '/flights')).map((flight) => [flight.displayName, flight.id]));
 for (const [name, , , , , , , , mission, authority, score] of FLIGHTS) {
@@ -173,6 +174,10 @@ for (const [name, , , , , , , , mission, authority, score] of FLIGHTS) {
   await call('PUT', '/flights/authority', { flight_id: flights[name], authority });
   if (score) await call('PUT', '/flights/risk', { flight_id: flights[name], risk: { score, notes: score > 20 ? 'Second observer on the ridge, landing area cleared.' : '', approvedBy: 'Chief Morgan' } });
 }
+await call('POST', '/alert_dismissals', {
+  title: 'Strong wind. Fly with caution', note: 'Gusts of 28 mph on the ridge. Crew agreed to stay below 300 ft.', author: 'Chief Morgan', keepOnFlight: true,
+  targets: [{ flightId: flights['Smoke report check'], type: 'aircraft', serial: AIRCRAFT.heron.serial, finding: `code:${0x1611000A}` }],
+});
 const [first, , night, fire] = FLIGHTS.map(([name]) => flights[name]);
 
 const pilots = Object.fromEntries((await call('GET', '/pilots')).map((pilot) => [pilot.name, pilot]));

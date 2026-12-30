@@ -1402,6 +1402,7 @@ impl Database {
                     mission: None,
                     authority: None,
                     risk: None,
+                    kept_alerts: Vec::new(),
                     batteries: Vec::new(),
                     id: row.get(0)?,
                     file_name: row.get(1)?,
@@ -1455,12 +1456,14 @@ impl Database {
         let mut missions = mission_store::MISSIONS.load(&conn)?;
         let mut authorities = authority_store::AUTHORITIES.load(&conn)?;
         let mut risks = risk_store::RISKS.load(&conn)?;
+        let mut kept_alerts = alert_store::kept_by_flight(&conn)?;
         for f in &mut flights {
             f.batteries = battery_map.remove(&f.id).unwrap_or_default();
             f.crew = crews.remove(&f.id).unwrap_or_default();
             f.mission = missions.remove(&f.id);
             f.authority = authorities.remove(&f.id);
             f.risk = risks.remove(&f.id);
+            f.kept_alerts = kept_alerts.remove(&f.id).unwrap_or_default();
         }
         // Load all tags and attach to flights
         // Use a separate query to avoid breaking if flight_tags table doesn't exist yet
@@ -1533,6 +1536,7 @@ impl Database {
                         mission: None,
                         authority: None,
                         risk: None,
+                        kept_alerts: Vec::new(),
                         batteries: Vec::new(),
                         id: row.get(0)?,
                         file_name: row.get(1)?,
@@ -1582,10 +1586,12 @@ impl Database {
         let mut missions = mission_store::MISSIONS.load(&conn)?;
         let mut authorities = authority_store::AUTHORITIES.load(&conn)?;
         let mut risks = risk_store::RISKS.load(&conn)?;
+        let mut kept_alerts = alert_store::kept_by_flight(&conn)?;
         flight.crew = crews.remove(&flight_id).unwrap_or_default();
         flight.mission = missions.remove(&flight_id);
         flight.authority = authorities.remove(&flight_id);
         flight.risk = risks.remove(&flight_id);
+        flight.kept_alerts = kept_alerts.remove(&flight_id).unwrap_or_default();
         // Load tags for this flight
         if let Ok(mut stmt) =
             conn.prepare("SELECT tag, tag_type FROM flight_tags WHERE flight_id = ? ORDER BY tag")

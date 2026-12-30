@@ -294,8 +294,8 @@ The web app works out the alerts itself. The server keeps which health findings 
 | Method | Endpoint / Command | Description |
 |--------|-------------------|-------------|
 | GET | `/api/alert_dismissals` | List all dismissals, latest first, in the format below. |
-| POST | `/api/alert_dismissals` | Dismiss an alert. Body: `{ title, note, author, targets, record }`; `note`, `author` and `record` are optional. `400` if the record does not exist. `404` if a flight is not listed. |
-| DELETE | `/api/alert_dismissals/{id}` | Undo a dismissal. |
+| POST | `/api/alert_dismissals` | Dismiss an alert. Body: `{ title, note, author, targets, record, keepOnFlight }`; only `title` and `targets` are required. `400` if the record does not exist. `404` if a flight is not listed. |
+| DELETE | `/api/alert_dismissals/{id}` | Undo a dismissal. Its flights no longer keep the alert. |
 
 ```typescript
 {
@@ -314,6 +314,7 @@ The web app works out the alerts itself. The server keeps which health findings 
     kind: 'defect' | 'maintenance';
     id: string;               // may have been deleted since
   } | null;
+  keepOnFlight: boolean;      // whether its flights list it under keptAlerts
 }
 ```
 
@@ -493,6 +494,14 @@ interface Flight {
     level: 'low' | 'medium' | 'high' | null; // null if there were no limits
     scoredAt: number;     // When the score was entered, in UTC milliseconds
   } | null;
+  keptAlerts: {           // Dismissed alerts that stay on the flight, latest first
+    id: string;           // Of the dismissal; undo it to remove the mark
+    title: string;
+    note: string;
+    author: string;
+    keptAt: number;       // UTC milliseconds
+    items: { type: 'aircraft' | 'battery' | 'payload' | 'controller'; serial: string }[]; // What it is about
+  }[];
   batteryLife?: number;   // Battery capacity/life percentage
 }
 ```

@@ -553,6 +553,7 @@
     "missionType": "Einsatzart",
     "flightAuthority": "Fluggenehmigung",
     "fratScore": "FRAT-Wert",
+    "keptAlerts": "Behaltene Warnungen",
     "pilotName": "Pilotenname",
     "defaultTitle": "Flugvorschriften-Bericht",
     "titlePlaceholder": "z.B. Flugvorschriften-Bericht",
@@ -1078,6 +1079,13 @@
     "recordMaintenance": "Wartung eintragen",
     "actNote": "Beides entfernt auch diesen Hinweis. Ein offener Mangel bleibt unter Hinweise, bis er geschlossen ist.",
     "entrySaved": "Der Eintrag wurde gespeichert, aber der Hinweis ist noch da. Wähle Verwerfen, um es erneut zu versuchen.",
+    "keep": "Im Flugbericht behalten",
+    "keepNote": "Im Flugbericht behalten entfernt den Hinweis ebenfalls und markiert diese Flüge damit und mit Ihrer Notiz, bis Sie die Markierung entfernen.",
+    "kept": "Im Flugbericht behalten",
+    "keptTitle": "Behaltene Warnungen",
+    "keptOnly": "Nur Flüge mit behaltenen Warnungen",
+    "unkeep": "Entfernen",
+    "unkeepNote": "Die Markierung wird von allen Flügen entfernt, für die sie gilt. Der Hinweis kommt wieder, wenn der Befund noch in den letzten 5 Flügen vorkommt.",
     "restartNote": "Die Zähler der gewählten Wartungsart beginnen nach diesem Datum neu."
   },
   "defects": {

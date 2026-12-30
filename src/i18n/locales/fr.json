@@ -553,6 +553,7 @@
     "missionType": "Type de mission",
     "flightAuthority": "Autorisation de vol",
     "fratScore": "Score FRAT",
+    "keptAlerts": "Avertissements conservés",
     "pilotName": "Nom du pilote",
     "defaultTitle": "Rapport de réglementation de vol",
     "titlePlaceholder": "ex. Rapport de réglementation de vol",
@@ -1079,6 +1080,13 @@
     "recordMaintenance": "Enregistrer une maintenance",
     "actNote": "Les deux retirent aussi cette alerte. Un défaut ouvert reste dans les alertes jusqu’à sa clôture.",
     "entrySaved": "L’entrée a été enregistrée, mais l’alerte est toujours là. Sélectionnez Ignorer pour réessayer.",
+    "keep": "Conserver dans le dossier du vol",
+    "keepNote": "Conserver dans le dossier du vol retire aussi l’alerte et marque ces vols avec elle et votre note, jusqu’à ce que vous retiriez la marque.",
+    "kept": "Conservée dans le dossier du vol",
+    "keptTitle": "Avertissements conservés",
+    "keptOnly": "Seulement les vols avec avertissements conservés",
+    "unkeep": "Retirer",
+    "unkeepNote": "La marque est retirée de tous les vols concernés. L’alerte revient si le constat figure encore dans les 5 derniers vols.",
     "restartNote": "Les compteurs de l’entretien choisi repartent après cette date."
   },
   "defects": {

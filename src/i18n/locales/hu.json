@@ -556,6 +556,7 @@
     "missionType": "Küldetés típusa",
     "flightAuthority": "Repülési engedély",
     "fratScore": "FRAT-pontszám",
+    "keptAlerts": "Megőrzött figyelmeztetések",
     "pilotName": "Pilóta Neve",
     "defaultTitle": "Repülési Szabályozási Jelentés",
     "titlePlaceholder": "pl. Repülési Szabályozási Jelentés",
@@ -1081,6 +1082,13 @@
     "recordMaintenance": "Karbantartás rögzítése",
     "actNote": "Mindkettő eltávolítja ezt a riasztást is. A nyitott hiba a lezárásáig a riasztások között marad.",
     "entrySaved": "A bejegyzés mentve, de a riasztás még itt van. Az újrapróbáláshoz válaszd az Elvetés lehetőséget.",
+    "keep": "Megőrzés a repülésnél",
+    "keepNote": "A megőrzés a riasztást is eltávolítja, és a figyelmeztetéssel és a megjegyzéssel jelöli meg ezeket a repüléseket, amíg el nem távolítja a jelölést.",
+    "kept": "Megőrizve a repülésnél",
+    "keptTitle": "Megőrzött figyelmeztetések",
+    "keptOnly": "Csak megőrzött figyelmeztetéssel",
+    "unkeep": "Eltávolítás",
+    "unkeepNote": "A jelölés minden érintett repülésről lekerül. A riasztás visszatér, ha a legutóbbi 5 repülésben még előfordul.",
     "restartNote": "A kiválasztott szerviz számlálói e dátum után újraindulnak."
   },
   "defects": {

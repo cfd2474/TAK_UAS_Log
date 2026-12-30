@@ -547,6 +547,7 @@
     "missionType": "Tipo de missão",
     "flightAuthority": "Autorização de voo",
     "fratScore": "Pontuação FRAT",
+    "keptAlerts": "Avisos mantidos",
     "pilotName": "Nome do Piloto",
     "defaultTitle": "Relatório de Regulamentação de Voo",
     "titlePlaceholder": "ex. Relatório de Regulamentação de Voo",
@@ -1073,6 +1074,13 @@
     "recordMaintenance": "Registrar manutenção",
     "actNote": "As duas opções também removem este alerta. Um defeito aberto continua nos alertas até ser fechado.",
     "entrySaved": "O registro foi salvo, mas o alerta ainda está aqui. Selecione Dispensar para tentar novamente.",
+    "keep": "Manter no registro do voo",
+    "keepNote": "Manter no registro do voo também remove o alerta e marca estes voos com ele e com sua nota, até você remover a marca.",
+    "kept": "Mantido no registro do voo",
+    "keptTitle": "Avisos mantidos",
+    "keptOnly": "Somente voos com avisos mantidos",
+    "unkeep": "Remover",
+    "unkeepNote": "A marca é removida de todos os voos em que foi mantida. O alerta volta se ainda aparecer nos últimos 5 voos.",
     "restartNote": "Os contadores do serviço escolhido recomeçam depois desta data."
   },
   "defects": {

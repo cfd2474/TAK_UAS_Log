@@ -553,6 +553,7 @@
     "missionType": "Tipo de misión",
     "flightAuthority": "Autorización de vuelo",
     "fratScore": "Puntuación FRAT",
+    "keptAlerts": "Avisos conservados",
     "pilotName": "Nombre del Piloto",
     "defaultTitle": "Informe de Regulación de Vuelo",
     "titlePlaceholder": "ej. Informe de Regulación de Vuelo",
@@ -1079,6 +1080,13 @@
     "recordMaintenance": "Registrar mantenimiento",
     "actNote": "Ambas opciones quitan también esta alerta. Un defecto abierto sigue en Alertas hasta que se cierra.",
     "entrySaved": "La entrada se guardó, pero la alerta sigue aquí. Selecciona Descartar para volver a intentarlo.",
+    "keep": "Conservar en el registro del vuelo",
+    "keepNote": "Conservar en el registro del vuelo también quita la alerta y marca estos vuelos con ella y con su nota hasta que quite la marca.",
+    "kept": "Conservada en el registro del vuelo",
+    "keptTitle": "Avisos conservados",
+    "keptOnly": "Solo vuelos con avisos conservados",
+    "unkeep": "Quitar",
+    "unkeepNote": "La marca se quita de todos los vuelos en los que se conservó. La alerta vuelve si sigue apareciendo en los últimos 5 vuelos.",
     "restartNote": "Los contadores del servicio elegido se reinician después de esta fecha."
   },
   "defects": {

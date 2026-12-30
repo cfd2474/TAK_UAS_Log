@@ -5,6 +5,7 @@ import { formatFlightDateTime } from '@/lib/flightTime';
 import { isDecommissioned } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
 import type { FlightDataResponse, FlightHealth, Place } from '@/types';
+import { FlightKeptAlerts } from './FlightKeptAlerts';
 import { FlightName } from './FlightName';
 import { FlightTags } from './FlightTags';
 
@@ -63,6 +64,7 @@ export function FlightTitleCard({ data, health }: FlightTitleCardProps) {
         <span>{formatFlightDateTime(flight, dateLocale, appLanguage, timeFormat !== '24h')}</span>
         <span className="text-xs text-gray-500">{flight.pointCount?.toLocaleString(locale) || 0} {t('flightStats.dataPoints')}</span>
       </div>
+      <FlightKeptAlerts key={`kept-${flight.id}`} flight={flight} />
       <dl aria-label={t('health.flownWith')} className="mt-3 pt-3 border-t border-gray-700 grid gap-x-6 gap-y-3 grid-cols-2 lg:grid-cols-4">
         {flownParts(data, health).map((part) => (
           <Item key={part.part} label={t(`flightDetails.component_${part.part}`, { defaultValue: part.part })} {...describe(part)} />

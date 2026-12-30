@@ -556,6 +556,7 @@
     "missionType": "Görev türü",
     "flightAuthority": "Uçuş izni",
     "fratScore": "FRAT puanı",
+    "keptAlerts": "Tutulan uyarılar",
     "pilotName": "Pilot Adı",
     "defaultTitle": "Uçuş Yönetmeliği Raporu",
     "titlePlaceholder": "Örnek: Uçuş Yönetmeliği Raporu",
@@ -1081,6 +1082,13 @@
     "recordMaintenance": "Bakım kaydet",
     "actNote": "Her ikisi de bu uyarıyı kaldırır. Açık bir arıza, kapatılana kadar uyarılarda kalır.",
     "entrySaved": "Kayıt kaydedildi ancak uyarı hâlâ burada. Yeniden denemek için Kapat'ı seçin.",
+    "keep": "Uçuş kaydında tut",
+    "keepNote": "Uçuş kaydında tut seçeneği de uyarıyı kaldırır ve işareti kaldırana kadar bu uçuşları uyarı ve notunuzla işaretler.",
+    "kept": "Uçuş kaydında tutuldu",
+    "keptTitle": "Tutulan uyarılar",
+    "keptOnly": "Yalnızca tutulan uyarısı olan uçuşlar",
+    "unkeep": "Kaldır",
+    "unkeepNote": "İşaret, tutulduğu tüm uçuşlardan kaldırılır. Son 5 uçuşta hâlâ görülüyorsa uyarı geri gelir.",
     "restartNote": "Seçilen bakım türünün sayaçları bu tarihten sonra yeniden başlar."
   },
   "defects": {

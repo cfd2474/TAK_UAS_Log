@@ -10,6 +10,7 @@ import appLogo from '@/assets/icon-small.png?inline';
 import { CREW_ROLE_LABEL, crewLabel } from '@/lib/crew';
 import { authorityLabel } from '@/lib/authority';
 import { missionLabel } from '@/lib/mission';
+import { itemName, keptAlertText } from '@/lib/keptAlerts';
 import { RISK_LEVEL_LABEL } from '@/lib/risk';
 import { pilotLabel } from '@/lib/pilots';
 import type { TFunction } from 'i18next';
@@ -47,6 +48,7 @@ export interface HtmlReportFieldConfig {
   missionType: boolean;
   flightAuthority: boolean;
   fratScore: boolean;
+  keptAlerts: boolean;
 
   // Equipment
   aircraftName: boolean;
@@ -98,6 +100,7 @@ export const DEFAULT_FIELD_CONFIG: HtmlReportFieldConfig = {
   missionType: true,
   flightAuthority: true,
   fratScore: true,
+  keptAlerts: true,
   aircraftName: true,
   droneModel: true,
   droneSerial: true,
@@ -145,6 +148,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       { key: 'missionType', label: 'Mission Type' },
       { key: 'flightAuthority', label: 'Flight Authority' },
       { key: 'fratScore', label: 'FRAT Score' },
+      { key: 'keptAlerts', label: 'Kept Warnings' },
     ],
   },
   {
@@ -449,6 +453,10 @@ function buildFlightColumns(
       approvedBy && `${esc(tr('risk.approvedBy', 'Approved by'))}: ${esc(approvedBy)}`,
     ];
     generalItems.push({ label: tr('report.fratScore', 'FRAT Score'), value: lines.filter(Boolean).join('<br>') });
+  }
+  if (fc.keptAlerts && fd.flight.keptAlerts?.length) {
+    const lines = fd.flight.keptAlerts.map((alert) => esc(keptAlertText(alert, (item) => itemName(item, fd.flight, fd))).replace(/\r?\n/g, '<br>'));
+    generalItems.push({ label: tr('report.keptAlerts', 'Kept Warnings'), value: lines.join('<br>') });
   }
   if (fc.flightPilot && fd.flight.pilot) generalItems.push({ label: tr('report.flightPilot', 'Pilot'), value: esc(pilotLabel(fd.flight.pilot)) });
   if (fc.flightCrew && fd.flight.crew?.length) {

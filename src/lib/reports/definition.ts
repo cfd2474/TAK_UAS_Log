@@ -38,6 +38,7 @@ export const REPORT_COLUMNS = {
   authority: { label: 'authority.title', kind: 'text' },
   fratScore: { label: 'risk.title', kind: 'count' },
   fratLevel: { label: 'risk.level', kind: 'text' },
+  keptAlerts: { label: 'alerts.keptTitle', kind: 'text' },
   notes: { label: 'equipment.notes', kind: 'text' },
   // Figures worked out from the flights
   flights: { label: 'pilots.flights', kind: 'count' },
@@ -125,7 +126,7 @@ const COLUMNS_BY_GROUPING: Record<ReportGrouping, ReportColumn[]> = {
   mission: ['mission', ...FIGURES],
   authority: ['authority', ...FIGURES],
   risk: ['fratLevel', ...FIGURES],
-  flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'mission', 'authority', 'fratScore', 'fratLevel', ...FLIGHT_FIGURES, 'notes'],
+  flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'mission', 'authority', 'fratScore', 'fratLevel', ...FLIGHT_FIGURES, 'keptAlerts', 'notes'],
   maintenance: ['date', 'service', 'type', 'name', 'serial', 'agency', 'comment'],
   defect: ['occurredOn', 'type', 'name', 'serial', 'agency', 'defect', 'severity', 'stage', 'flight', 'reportedBy', 'closedOn', 'daysOpen'],
   maintenanceStatus: ['type', 'name', 'model', 'serial', 'agency', 'cycles', 'service', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],

@@ -106,6 +106,9 @@ pub struct Flight {
     pub authority: Option<crate::authority::Authority>,
     #[serde(default)]
     pub risk: Option<crate::risk::Risk>,
+    /// Alerts someone chose to keep on the flight, latest first.
+    #[serde(default)]
+    pub kept_alerts: Vec<crate::alerts::KeptAlert>,
     #[serde(default)]
     pub tags: Vec<FlightTag>,
     pub notes: Option<String>,

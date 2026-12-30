@@ -11,6 +11,7 @@ import { summaryTotal } from '@/lib/pilotSummary';
 import { normalizeSerial } from '@/lib/utils';
 import type { Authority, CrewMember, CrewRole, Defect, EquipmentType, Flight, MaintenanceLog, Mission, Pilot, RiskLevel, ServiceRef } from '@/types';
 import { hasPeriod, NO_FILTERS, type ReportColumn, type ReportDefinition, type ReportFilters, type ReportGrouping } from './definition';
+import { keptAlertText, type KeptItem } from '@/lib/keptAlerts';
 import { inRange, periodRange, periodsBetween, toDay, type DayRange } from './period';
 
 export type ReportCells = Partial<Record<ReportColumn, string | number | null>>;
@@ -233,6 +234,8 @@ function eachFlight(flights: DatedFlight[], source: ReportSource): Group[] {
     return (flight: Flight) => names.get(flight.id)?.join(', ') ?? null;
   };
   const [aircraft, batteries, payloads] = [namesOf('aircraft'), namesOf('battery'), namesOf('payload')];
+  const equipment = new Map(source.equipment.map((row) => [row.key, row.name]));
+  const nameOf = (item: KeptItem) => equipment.get(`${item.type}:${item.serial}`) ?? source.displaySerial(item.serial);
   return flights.map((item) => {
     const { flight, start } = item;
     return {
@@ -244,7 +247,8 @@ function eachFlight(flights: DatedFlight[], source: ReportSource): Group[] {
         mission: flight.mission ? source.text.mission(flight.mission) : null,
         authority: flight.authority ? source.text.authority(flight.authority) : null,
         fratScore: flight.risk?.score ?? null,
-        fratLevel: flight.risk?.level ? source.text.riskLevel(flight.risk.level) : null, notes: flight.notes ?? null,
+        fratLevel: flight.risk?.level ? source.text.riskLevel(flight.risk.level) : null,
+        keptAlerts: flight.keptAlerts?.map((alert) => keptAlertText(alert, nameOf)).join('; ') || null, notes: flight.notes ?? null,
       },
       flights: [item],
     };

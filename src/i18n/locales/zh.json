@@ -553,6 +553,7 @@
     "missionType": "任务类型",
     "flightAuthority": "飞行许可",
     "fratScore": "FRAT 评分",
+    "keptAlerts": "保留的警告",
     "pilotName": "飞手姓名",
     "defaultTitle": "飞行法规报告",
     "titlePlaceholder": "例如 飞行法规报告",
@@ -1078,6 +1079,13 @@
     "recordMaintenance": "记录维护",
     "actNote": "这两种操作都会移除此提醒。未关闭的故障会一直显示在提醒中，直到关闭。",
     "entrySaved": "记录已保存，但提醒仍在。请选择“忽略”重试。",
+    "keep": "保留在飞行记录中",
+    "keepNote": "“保留在飞行记录中”同样会移除提醒，并在这些飞行上显示该警告和您的备注，直到您移除标记。",
+    "kept": "已保留在飞行记录中",
+    "keptTitle": "保留的警告",
+    "keptOnly": "仅显示有保留警告的飞行",
+    "unkeep": "移除",
+    "unkeepNote": "标记将从保留它的所有飞行中移除。如果最近 5 次飞行中仍有该情况，提醒会重新显示。",
     "restartNote": "所选保养项目的计数将在此日期之后重新开始。"
   },
   "defects": {

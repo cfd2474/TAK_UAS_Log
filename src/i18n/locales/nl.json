@@ -553,6 +553,7 @@
     "missionType": "Missietype",
     "flightAuthority": "Vliegtoestemming",
     "fratScore": "FRAT-score",
+    "keptAlerts": "Bewaarde waarschuwingen",
     "pilotName": "Pilootnaam",
     "defaultTitle": "Rapport Vluchtvoorschriften",
     "titlePlaceholder": "bijv. Rapport Vluchtvoorschriften",
@@ -1078,6 +1079,13 @@
     "recordMaintenance": "Onderhoud vastleggen",
     "actNote": "Beide verwijderen ook deze melding. Een open defect blijft bij de meldingen staan tot het is gesloten.",
     "entrySaved": "Het item is opgeslagen, maar de melding staat er nog. Selecteer Negeren om het opnieuw te proberen.",
+    "keep": "Bij de vlucht bewaren",
+    "keepNote": "Bij de vlucht bewaren verwijdert ook de melding en markeert deze vluchten ermee en met uw notitie, tot u de markering verwijdert.",
+    "kept": "Bij de vlucht bewaard",
+    "keptTitle": "Bewaarde waarschuwingen",
+    "keptOnly": "Alleen vluchten met bewaarde waarschuwingen",
+    "unkeep": "Verwijderen",
+    "unkeepNote": "De markering verdwijnt van alle vluchten waarbij ze is bewaard. De melding komt terug als dit nog bij de laatste 5 vluchten voorkomt.",
     "restartNote": "De tellers van de gekozen onderhoudsbeurt beginnen na deze datum opnieuw."
   },
   "defects": {

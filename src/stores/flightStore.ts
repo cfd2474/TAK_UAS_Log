@@ -4,10 +4,11 @@
  */
 
 import { create } from 'zustand';
+import { withKeptAlert } from '@/lib/keptAlerts';
 import * as api from '@/lib/api';
 import { parseLimits, parseServices, type MaintenanceLimits, type MaintenanceService, type MaintenanceThresholds } from '@/lib/maintenance';
 import { withoutCredentials } from '@/lib/pilots';
-import type { Authority, CrewMember, MaintainedType, Flight, FlightDataResponse, Pilot, PilotEdit, ImportResult, MaintenanceLog, Mission, NewMaintenanceLog, OverviewStats, RiskEntry } from '@/types';
+import type { Authority, CrewMember, MaintainedType, NewDismissal, Flight, FlightDataResponse, Pilot, PilotEdit, ImportResult, MaintenanceLog, Mission, NewMaintenanceLog, OverviewStats, RiskEntry } from '@/types';
 import {
   normalizeSerial,
   LEGACY_DATE_LOCALE_MAP,
@@ -81,6 +82,10 @@ interface FlightState {
   setAuthority: (flightId: number, authority: Authority | null) => Promise<void>;
   /** Set or remove a flight's risk assessment. Rejects on failure. */
   setRisk: (flightId: number, risk: RiskEntry | null) => Promise<void>;
+  /** Dismiss an alert, and mark its flights if they are to keep it. Rejects on failure. */
+  dismissAlert: (dismissal: NewDismissal) => Promise<void>;
+  /** Undo a dismissal, also on the flights that keep it. Rejects on failure. */
+  undoDismissal: (id: string) => Promise<void>;
   /** Correct a pilot on all their flights. Rejects on failure. */
   updatePilot: (id: string, edit: PilotEdit) => Promise<void>;
   /** Make one pilot of two records, also on the flights. Rejects on failure. */
@@ -749,6 +754,18 @@ export const useFlightStore = create<FlightState>((set, get) => ({
   setRisk: async (flightId: number, risk: RiskEntry | null) => {
     const saved = await api.setRisk(flightId, risk);
     set((state) => withFlights(state, (flight) => (flight.id === flightId ? { ...flight, risk: saved } : flight)));
+  },
+
+  dismissAlert: async (dismissal: NewDismissal) => {
+    const saved = await api.dismissAlert(dismissal);
+    set((state) => withFlights(state, (flight) => withKeptAlert(flight, saved)));
+  },
+
+  undoDismissal: async (id: string) => {
+    await api.undoDismissal(id);
+    set((state) => withFlights(state, (flight) => (
+      flight.keptAlerts?.some((alert) => alert.id === id)
+        ? { ...flight, keptAlerts: flight.keptAlerts.filter((alert) => alert.id !== id) } : flight)));
   },
 
   // Correct a pilot on all their flights
