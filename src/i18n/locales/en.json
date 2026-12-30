@@ -1010,6 +1010,8 @@
     "agencyNote": "Leave empty to use the agency of the first pilot who flew with it.",
     "agencyDetected": "From the first pilot who flew with it",
     "retire": "Retired: no longer in use, so no maintenance is due",
+    "registration": "FAA registration number",
+    "registrationExpires": "Registration expires",
     "noPayloads": "No payloads yet. They appear here when a flight log names them, or you can add them.",
     "serialRequired": "Enter a serial number.",
     "loadFailed": "Could not load the equipment list.",
@@ -1046,6 +1048,7 @@
     "reason": "Reason",
     "defect": "Defect",
     "license": "License",
+    "registration": "Registration",
     "note": "An alert disappears once its cause is resolved, for example when a defect is closed or maintenance is recorded.",
     "none": "Nothing needs attention.",
     "loadFailed": "Some alerts could not be loaded."

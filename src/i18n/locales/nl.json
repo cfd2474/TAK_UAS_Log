@@ -1007,6 +1007,8 @@
     "agencyNote": "Laat leeg om de organisatie te gebruiken van de eerste piloot die ermee vloog.",
     "agencyDetected": "Van de eerste piloot die ermee vloog",
     "retire": "Buiten gebruik: er is geen onderhoud nodig",
+    "registration": "FAA-registratienummer",
+    "registrationExpires": "Registratie verloopt",
     "noPayloads": "Nog geen payloads. Ze verschijnen hier zodra een vluchtlog ze noemt, of je kunt ze toevoegen.",
     "serialRequired": "Voer een serienummer in.",
     "loadFailed": "De materieellijst kon niet worden geladen.",
@@ -1043,6 +1045,7 @@
     "reason": "Reden",
     "defect": "Defect",
     "license": "Licentie",
+    "registration": "Registratie",
     "note": "Een melding verdwijnt zodra de oorzaak is opgelost, bijvoorbeeld als een defect wordt gesloten of onderhoud wordt vastgelegd.",
     "none": "Niets vraagt om aandacht.",
     "loadFailed": "Sommige meldingen konden niet worden geladen."

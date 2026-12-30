@@ -1010,6 +1010,8 @@
     "agencyNote": "Hagyd üresen, hogy az első vele repülő pilóta szervezete legyen megadva.",
     "agencyDetected": "Az első vele repülő pilóta alapján",
     "retire": "Kivonva: már nincs használatban, ezért nem esedékes karbantartás",
+    "registration": "FAA lajstromszám",
+    "registrationExpires": "Lajstromozás lejárata",
     "noPayloads": "Még nincs hasznos teher. Akkor jelenik meg itt, ha egy repülési napló megnevezi, vagy ha hozzáadod.",
     "serialRequired": "Adj meg egy sorozatszámot.",
     "loadFailed": "A felszereléslista betöltése nem sikerült.",
@@ -1046,6 +1048,7 @@
     "reason": "Ok",
     "defect": "Hiba",
     "license": "Engedély",
+    "registration": "Lajstromozás",
     "note": "A riasztás eltűnik, amint az oka megszűnik, például ha egy hibát lezárnak vagy egy karbantartást rögzítenek.",
     "none": "Semmi sem igényel figyelmet.",
     "loadFailed": "Néhány riasztást nem sikerült betölteni."

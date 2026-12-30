@@ -5,12 +5,12 @@ import { SortableTable, type TableColumn, type TableSort } from '@/components/ui
 import * as api from '@/lib/api';
 import { crewTime, type CrewTime } from '@/lib/crew';
 import { knownAgencies, pilotLabel } from '@/lib/pilots';
-import { EXPIRES_SOON_DAYS, licenseState, RECENT_PERIODS, recentFlying, type RecentFlying, type RecentPeriod } from '@/lib/pilotCurrency';
+import { EXPIRES_SOON_DAYS, expiryState, RECENT_PERIODS, recentFlying, type RecentFlying, type RecentPeriod } from '@/lib/pilotCurrency';
 import { summarizeFlights, type SummaryRow } from '@/lib/pilotSummary';
 import { formatDateDisplay, formatDistance, formatDuration, type UnitPreferences } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
 import type { Flight, PilotCredentials, PilotDetails, PilotListEntry } from '@/types';
-import { LicenseExpiry } from './LicenseExpiry';
+import { ExpiryDate } from './ExpiryDate';
 import { NO_CREDENTIALS, PILOT_TYPE_LABEL, PilotForm, pilotInputClass } from './PilotForm';
 import { PilotImportDialog } from './PilotImportDialog';
 import { usePilotList } from './usePilotList';
@@ -56,7 +56,7 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
     });
   }, [flights, pilots, period, now]);
   const licenses = useMemo(() => {
-    const states = rows.map(({ entry }) => licenseState(entry.credentials, now));
+    const states = rows.map(({ entry }) => expiryState(entry.credentials.expiresOn, now));
     return { expired: states.filter((state) => state === 'expired').length, soon: states.filter((state) => state === 'soon').length };
   }, [rows, now]);
   const shown = useMemo(() => {
@@ -95,7 +95,7 @@ export function PilotsPage({ flights, unitPrefs }: PilotsPageProps) {
     { key: 'license', label: t('pilots.licenseNumber'), text: true, value: ({ entry }) => entry.credentials.licenseNumber || null },
     {
       key: 'expires', label: t('pilots.expiresOn'), text: true, value: ({ entry }) => entry.credentials.expiresOn,
-      render: ({ entry }) => <LicenseExpiry credentials={entry.credentials} now={now} />,
+      render: ({ entry }) => <ExpiryDate expiresOn={entry.credentials.expiresOn} issuedOn={entry.credentials.issuedOn} now={now} />,
     },
     {
       key: 'recentFlights', label: t('pilots.recentFlights', { n: period }), value: ({ recent }) => recent.flights,

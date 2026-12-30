@@ -1007,6 +1007,8 @@
     "agencyNote": "留空则使用首位用其飞行的飞手所属机构。",
     "agencyDetected": "来自首位用其飞行的飞手",
     "retire": "已退役：不再使用，无需维护",
+    "registration": "FAA 注册号",
+    "registrationExpires": "注册到期日",
     "noPayloads": "暂无负载。飞行日志中出现后会显示在这里，也可以手动添加。",
     "serialRequired": "请输入序列号。",
     "loadFailed": "无法加载设备列表。",
@@ -1043,6 +1045,7 @@
     "reason": "原因",
     "defect": "故障",
     "license": "执照",
+    "registration": "注册",
     "note": "原因解决后提醒会消失，例如关闭故障或记录维护后。",
     "none": "没有需要注意的事项。",
     "loadFailed": "部分提醒无法加载。"

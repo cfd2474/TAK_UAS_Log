@@ -1008,6 +1008,8 @@
     "agencyNote": "Lascia vuoto per usare l'ente del primo pilota che l'ha usato in volo.",
     "agencyDetected": "Dal primo pilota che l'ha usato in volo",
     "retire": "Ritirato: non più in uso, quindi nessuna manutenzione prevista",
+    "registration": "Numero di registrazione FAA",
+    "registrationExpires": "Scadenza della registrazione",
     "noPayloads": "Ancora nessun payload. Compaiono qui quando un registro di volo li indica, oppure puoi aggiungerli.",
     "serialRequired": "Inserisci un numero di serie.",
     "loadFailed": "Impossibile caricare l'elenco delle attrezzature.",
@@ -1044,6 +1046,7 @@
     "reason": "Motivo",
     "defect": "Difetto",
     "license": "Licenza",
+    "registration": "Registrazione",
     "note": "Un avviso scompare quando la causa è risolta, ad esempio quando un difetto viene chiuso o una manutenzione registrata.",
     "none": "Nulla richiede attenzione.",
     "loadFailed": "Impossibile caricare alcuni avvisi."

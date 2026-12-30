@@ -3,11 +3,11 @@ import { currentState, equipmentKey, isClosed } from '@/lib/defects';
 import type { NamedEquipmentRow } from '@/lib/equipment';
 import { aircraftSummary, alertText, batteryFindings, batterySummary, type HealthBySerial } from '@/lib/equipmentHealth';
 import { daysSince } from '@/lib/maintenance';
-import { licenseState } from '@/lib/pilotCurrency';
+import { expiryState, type ExpiryState } from '@/lib/pilotCurrency';
 import { pilotLabel } from '@/lib/pilots';
 import type { Defect, EquipmentType, PilotListEntry } from '@/types';
 
-export type AlertKind = 'defect' | 'maintenance' | 'health' | 'license';
+export type AlertKind = 'defect' | 'maintenance' | 'health' | 'license' | 'registration';
 export type AlertLevel = 'caution' | 'warning';
 
 /** Something about an item or a pilot that needs attention. */
@@ -110,10 +110,30 @@ export function healthAlerts(rows: NamedEquipmentRow[], health: HealthBySerial, 
   });
 }
 
-export function licenseAlerts(pilots: PilotListEntry[], now: Date, { t, formatDay }: AlertWording): Alert[] {
+function expiryText(state: ExpiryState, expiresOn: string, { t, formatDay }: AlertWording): string {
+  return `${t(state === 'expired' ? 'pilots.expired' : 'pilots.expiresOn')}: ${formatDay(expiresOn)}`;
+}
+
+export function registrationAlerts(rows: NamedEquipmentRow[], now: Date, wording: AlertWording): Alert[] {
+  return rows.flatMap((row) => {
+    const expiresOn = row.item?.registrationExpiresOn ?? null;
+    const state = expiryState(expiresOn, now);
+    if (row.retired || !expiresOn || !state || state === 'valid') return [];
+    return [{
+      key: `registration:${row.key}`,
+      kind: 'registration',
+      level: state === 'expired' ? 'warning' : 'caution',
+      name: row.name,
+      equipment: row.type,
+      text: [row.item?.registration, expiryText(state, expiresOn, wording)].filter(Boolean).join(' · '),
+    } satisfies Alert];
+  });
+}
+
+export function licenseAlerts(pilots: PilotListEntry[], now: Date, wording: AlertWording): Alert[] {
   return pilots.flatMap((pilot) => {
     const { expiresOn } = pilot.credentials;
-    const state = licenseState(pilot.credentials, now);
+    const state = expiryState(expiresOn, now);
     if (!expiresOn || !state || state === 'valid') return [];
     return [{
       key: `license:${pilot.id}`,
@@ -121,7 +141,7 @@ export function licenseAlerts(pilots: PilotListEntry[], now: Date, { t, formatDa
       level: state === 'expired' ? 'warning' : 'caution',
       name: pilotLabel(pilot),
       equipment: null,
-      text: `${t(state === 'expired' ? 'pilots.expired' : 'pilots.expiresOn')}: ${formatDay(expiresOn)}`,
+      text: expiryText(state, expiresOn, wording),
     } satisfies Alert];
   });
 }

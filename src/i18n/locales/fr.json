@@ -1008,6 +1008,8 @@
     "agencyNote": "Laissez vide pour utiliser l'organisme du premier pilote qui l'a utilisé en vol.",
     "agencyDetected": "D'après le premier pilote qui l'a utilisé en vol",
     "retire": "Retiré : n'est plus utilisé, donc aucun entretien à prévoir",
+    "registration": "Numéro d'immatriculation FAA",
+    "registrationExpires": "Expiration de l'immatriculation",
     "noPayloads": "Aucune charge utile pour l'instant. Elles apparaissent ici quand un journal de vol les mentionne, ou vous pouvez les ajouter.",
     "serialRequired": "Saisissez un numéro de série.",
     "loadFailed": "Impossible de charger la liste des équipements.",
@@ -1044,6 +1046,7 @@
     "reason": "Motif",
     "defect": "Défaut",
     "license": "Licence",
+    "registration": "Immatriculation",
     "note": "Une alerte disparaît dès que sa cause est résolue, par exemple quand un défaut est clos ou qu'un entretien est enregistré.",
     "none": "Rien ne demande votre attention.",
     "loadFailed": "Certaines alertes n'ont pas pu être chargées."

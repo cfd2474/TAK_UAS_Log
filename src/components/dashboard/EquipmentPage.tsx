@@ -14,6 +14,7 @@ import { OpenDefectsBadge } from './DefectBadge';
 import { DefectSection } from './DefectSection';
 import { EquipmentForm, TYPE_LABEL } from './EquipmentForm';
 import { EquipmentHealthSection } from './EquipmentHealthSection';
+import { ExpiryDate } from './ExpiryDate';
 import { MaintenanceBadge } from './MaintenanceBadge';
 import type { MaintainedRow } from './MaintenancePanel';
 import { MaintenanceSection } from './MaintenanceSection';
@@ -91,6 +92,14 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
     key: 'firmware', label: t('flightDetails.firmware'), text: true,
     value: (row) => (health && row.item ? latestFirmware(health, row.type, row.item.serial) : null),
   };
+  const registrationColumns: TableColumn<NamedEquipmentRow>[] = [
+    { key: 'registration', label: t('equipment.registration'), text: true, value: (row) => row.item?.registration || null },
+    {
+      key: 'registrationExpires', label: t('equipment.registrationExpires'), text: true,
+      value: (row) => row.item?.registrationExpiresOn ?? null,
+      render: (row) => <ExpiryDate expiresOn={row.item?.registrationExpiresOn ?? null} now={new Date()} />,
+    },
+  ];
   const sharedColumns: TableColumn<NamedEquipmentRow>[] = [
     {
       key: 'serial', label: t('equipment.serial'), text: true, value: (row) => row.item?.serial ?? null,
@@ -121,7 +130,7 @@ export function EquipmentPage({ flights, unitPrefs, onOpenFlight, initialTab }: 
     },
   };
   const ownColumns: Record<EquipmentType, TableColumn<NamedEquipmentRow>[]> = {
-    aircraft: [modelColumn, firmwareColumn],
+    aircraft: [modelColumn, firmwareColumn, ...registrationColumns],
     battery: [modelColumn, { key: 'cycles', label: t('equipment.cycles'), value: (row) => row.cycles }, firmwareColumn],
     payload: [
       { key: 'part', label: t('equipment.type'), text: true, value: (row) => componentLabel(row.item?.component) || null },

@@ -4,6 +4,10 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.32.0 — 2026-12-30
+
+- **Aircraft registration:** record each aircraft's **FAA registration number** and the date its **registration expires** with **Edit** on the Equipment page. The list shows both, with the date in amber within 60 days and in red once it has passed. [Alerts](../docs/manual.md#alerts-page) lists registrations that are about to expire or have expired. Backups include both. See the [manual](../docs/manual.md#equipment-page).
+
 ## v4.31.2 — 2026-12-30
 
 - **Fixed:** the HTML report, the longest and furthest flights on **Overview** and the flight details on the Overview map now show times in the time zone where the flight took off, like the flight page. Before, they used the time zone of the computer.

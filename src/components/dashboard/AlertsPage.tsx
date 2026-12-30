@@ -9,6 +9,7 @@ import { useAlerts } from './useAlerts';
 
 const KIND_LABEL: Record<AlertKind, string> = {
   defect: 'alerts.defect', maintenance: 'overview.maintenance', health: 'health.title', license: 'alerts.license',
+  registration: 'alerts.registration',
 };
 const TYPE_LABEL: Record<EquipmentType, string> = {
   aircraft: 'equipment.aircraft', battery: 'reports.battery', payload: 'reports.payload', controller: 'flightList.controller',

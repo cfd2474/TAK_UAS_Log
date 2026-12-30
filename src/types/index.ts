@@ -122,6 +122,10 @@ export interface EquipmentDetails {
   agency: string;
   notes: string;
   retired: boolean;
+  /** FAA registration number. Aircraft only, like its expiry. */
+  registration: string;
+  /** "YYYY-MM-DD", the last valid day */
+  registrationExpiresOn: string | null;
 }
 
 export interface NewEquipment extends EquipmentDetails {

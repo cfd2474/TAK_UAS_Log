@@ -1008,6 +1008,8 @@
     "agencyNote": "Déjalo vacío para usar la agencia del primer piloto que voló con él.",
     "agencyDetected": "Del primer piloto que voló con él",
     "retire": "Retirado: ya no se usa, así que no requiere mantenimiento",
+    "registration": "Número de registro de la FAA",
+    "registrationExpires": "El registro caduca",
     "noPayloads": "Aún no hay cargas útiles. Aparecen aquí cuando un registro de vuelo las menciona, o puedes añadirlas.",
     "serialRequired": "Introduce un número de serie.",
     "loadFailed": "No se pudo cargar la lista de equipos.",
@@ -1044,6 +1046,7 @@
     "reason": "Motivo",
     "defect": "Defecto",
     "license": "Licencia",
+    "registration": "Registro",
     "note": "Una alerta desaparece cuando se resuelve su causa, por ejemplo, al cerrar un defecto o registrar un mantenimiento.",
     "none": "Nada requiere atención.",
     "loadFailed": "No se pudieron cargar algunas alertas."

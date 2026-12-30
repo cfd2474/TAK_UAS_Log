@@ -36,6 +36,8 @@ export function EquipmentForm({
     agency: item?.agency ?? '',
     notes: item?.notes ?? '',
     retired: item?.retired ?? false,
+    registration: item?.registration ?? '',
+    registrationExpiresOn: item?.registrationExpiresOn ?? null,
   });
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -60,10 +62,11 @@ export function EquipmentForm({
       setError(t('equipment.serialRequired'));
       return;
     }
-    void run(() => onSubmit(draft));
+    // The fields are hidden, but keep what was typed, after choosing another type.
+    void run(() => onSubmit(draft.type === 'aircraft' ? draft : { ...draft, registration: '', registrationExpiresOn: null }));
   };
 
-  const field = (key: keyof EquipmentDetails & ('name' | 'model' | 'agency'), label: string, placeholder?: string | null) => (
+  const field = (key: keyof EquipmentDetails & ('name' | 'model' | 'agency' | 'registration'), label: string, placeholder?: string | null) => (
     <label className="block text-xs text-gray-400">
       {label}
       <input
@@ -104,6 +107,20 @@ export function EquipmentForm({
         {field('agency', t('pilots.agency'), item?.detectedAgency)}
         <p className="mt-1 text-xs text-gray-500">{t('equipment.agencyNote')}</p>
       </div>
+      {draft.type === 'aircraft' && (
+        <>
+          {field('registration', t('equipment.registration'))}
+          <label className="block text-xs text-gray-400">
+            {t('equipment.registrationExpires')}
+            <input
+              type="date"
+              value={draft.registrationExpiresOn ?? ''}
+              onChange={(e) => change({ registrationExpiresOn: e.target.value || null })}
+              className={`${pilotInputClass} mt-1`}
+            />
+          </label>
+        </>
+      )}
       <label className="block text-xs text-gray-400">
         {t('equipment.notes')}
         <textarea rows={2} value={draft.notes} maxLength={2000} onChange={(e) => change({ notes: e.target.value })} className={`${pilotInputClass} mt-1 resize-y`} />

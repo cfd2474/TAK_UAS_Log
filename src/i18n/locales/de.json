@@ -1007,6 +1007,8 @@
     "agencyNote": "Leer lassen, um die Behörde des ersten Piloten zu verwenden, der damit geflogen ist.",
     "agencyDetected": "Vom ersten Piloten, der damit geflogen ist",
     "retire": "Ausgemustert: nicht mehr im Einsatz, daher keine Wartung fällig",
+    "registration": "FAA-Registrierungsnummer",
+    "registrationExpires": "Registrierung läuft ab",
     "noPayloads": "Noch keine Nutzlasten. Sie erscheinen hier, sobald ein Flugprotokoll sie nennt, oder du fügst sie hinzu.",
     "serialRequired": "Gib eine Seriennummer ein.",
     "loadFailed": "Die Ausrüstungsliste konnte nicht geladen werden.",
@@ -1043,6 +1045,7 @@
     "reason": "Grund",
     "defect": "Mangel",
     "license": "Lizenz",
+    "registration": "Registrierung",
     "note": "Ein Hinweis verschwindet, sobald seine Ursache behoben ist, zum Beispiel wenn ein Mangel geschlossen oder eine Wartung eingetragen wird.",
     "none": "Nichts erfordert Aufmerksamkeit.",
     "loadFailed": "Einige Hinweise konnten nicht geladen werden."

@@ -124,7 +124,7 @@ Select **Flights**, then a flight in the list. From top to bottom:
 
 - **[Pilots](#pilots-page):** complete the pilots found in logs with their type, license number and expiry date, or import them from a CSV file.
 - **[Equipment](#equipment-page):** give aircraft, batteries and payloads names, and set when [maintenance](#maintenance-tracking) is due.
-- **[Alerts](#alerts-page):** look here regularly. It lists open defects, maintenance that is due, health warnings and expiring licenses.
+- **[Alerts](#alerts-page):** look here regularly. It lists open defects, maintenance that is due, health warnings, and expiring licenses and registrations.
 
 ### 6. Report and back up
 
@@ -1164,6 +1164,7 @@ View per-minute charge usage over time:
 | **Maintenance** | A service or the general maintenance is due | Due soon: 75% of a limit is reached |
 | **Health** | A battery or aircraft with the status Warning | Status Caution |
 | **License** | Expired | Expires within 60 days |
+| **Registration** | An aircraft's registration has expired | Expires within 60 days |
 
 - Select a name to go to the Equipment or Pilots page, where you can take care of it.
 - Alerts cannot be dismissed. An alert disappears once its cause is resolved, such as when a defect is closed, maintenance is recorded or a new expiry date is entered.
@@ -1180,6 +1181,7 @@ View per-minute charge usage over time:
 - Equipment appears by itself when a flight log contains its serial number. Payloads are parts such as cameras and gimbals; not every log names them.
 - Select **Add equipment** for something that has not flown yet. Its flights are linked by serial number.
 - Select **Edit** to set the name, model, agency and notes. If you leave the agency empty, the agency of the first pilot who flew with the item is shown in italics.
+- For an aircraft, **Edit** also has its **FAA registration number** and the date the **registration expires**. The list shows both. The date is shown in amber within 60 days and in red once it has passed, and [Alerts](#alerts-page) lists it. The registration is still valid on the date itself. The app does not check the number with the FAA. Backups include both.
 - Mark equipment as retired when it is no longer used. It moves to the bottom of the list and no longer needs maintenance. In the rest of the app its name shows `[X]`.
 - Only equipment without flights can be deleted.
 - Controllers have no maintenance limits.

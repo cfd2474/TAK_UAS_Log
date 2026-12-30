@@ -1010,6 +1010,8 @@
     "agencyNote": "Onunla uçan ilk pilotun kurumunu kullanmak için boş bırakın.",
     "agencyDetected": "Onunla uçan ilk pilottan",
     "retire": "Emekli: artık kullanılmıyor, bakım gerekmiyor",
+    "registration": "FAA kayıt numarası",
+    "registrationExpires": "Kaydın bitiş tarihi",
     "noPayloads": "Henüz faydalı yük yok. Bir uçuş kaydında geçtiklerinde burada görünürler veya siz ekleyebilirsiniz.",
     "serialRequired": "Bir seri numarası girin.",
     "loadFailed": "Ekipman listesi yüklenemedi.",
@@ -1046,6 +1048,7 @@
     "reason": "Neden",
     "defect": "Arıza",
     "license": "Lisans",
+    "registration": "Kayıt",
     "note": "Bir uyarı, nedeni giderildiğinde kaybolur; örneğin bir arıza kapatıldığında veya bakım kaydedildiğinde.",
     "none": "Dikkat gerektiren bir şey yok.",
     "loadFailed": "Bazı uyarılar yüklenemedi."

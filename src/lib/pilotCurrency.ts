@@ -1,13 +1,13 @@
 import { isNightFlight } from '@/lib/daylight';
-import type { Flight, PilotCredentials } from '@/types';
+import type { Flight } from '@/types';
 
 const DAY_MS = 86_400_000;
-/** A license counts as expiring soon this many days ahead. */
+/** A license or registration counts as expiring soon this many days ahead. */
 export const EXPIRES_SOON_DAYS = 60;
 export const RECENT_PERIODS = [30, 60, 90, 365] as const;
 export type RecentPeriod = typeof RECENT_PERIODS[number];
 
-export type LicenseState = 'valid' | 'soon' | 'expired';
+export type ExpiryState = 'valid' | 'soon' | 'expired';
 
 /** "YYYY-MM-DD" in the browser's time zone. */
 function localDay(time: Date): string {
@@ -15,8 +15,8 @@ function localDay(time: Date): string {
   return `${time.getFullYear()}-${two(time.getMonth() + 1)}-${two(time.getDate())}`;
 }
 
-/** Null without an expiry date. The license is still valid on that day. */
-export function licenseState({ expiresOn }: Pick<PilotCredentials, 'expiresOn'>, now: Date): LicenseState | null {
+/** Null without an expiry date, "YYYY-MM-DD". That day itself is still valid. */
+export function expiryState(expiresOn: string | null, now: Date): ExpiryState | null {
   if (!expiresOn) return null;
   if (expiresOn < localDay(now)) return 'expired';
   const soon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + EXPIRES_SOON_DAYS);

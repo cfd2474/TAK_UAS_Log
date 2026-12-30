@@ -1,6 +1,7 @@
 //! Fleet equipment: aircraft, batteries, payloads and controllers. Storage is in
 //! `equipment_store.rs`.
 
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use crate::pilots::{clean, MAX_FIELD_CHARS};
@@ -75,10 +76,14 @@ pub struct EquipmentDetails {
     pub agency: String,
     pub notes: String,
     pub retired: bool,
+    /// FAA registration number. Aircraft only, like its expiry.
+    pub registration: String,
+    /// The last day the registration is valid.
+    pub registration_expires_on: Option<NaiveDate>,
 }
 
 impl EquipmentDetails {
-    pub fn validated(&self) -> Result<Self, &'static str> {
+    pub fn validated(&self, kind: EquipmentType) -> Result<Self, &'static str> {
         let (name, marked) = split_display_name(&self.name);
         let details = Self {
             name,
@@ -86,8 +91,20 @@ impl EquipmentDetails {
             agency: clean(&self.agency),
             notes: self.notes.trim().to_owned(),
             retired: self.retired || marked,
+            registration: clean(&self.registration).to_uppercase(),
+            registration_expires_on: self.registration_expires_on,
         };
-        let fields = [&details.name, &details.model, &details.agency];
+        let registered =
+            !details.registration.is_empty() || details.registration_expires_on.is_some();
+        if registered && kind != EquipmentType::Aircraft {
+            return Err("only aircraft have a registration");
+        }
+        let fields = [
+            &details.name,
+            &details.model,
+            &details.agency,
+            &details.registration,
+        ];
         if fields.iter().any(|f| f.chars().count() > MAX_FIELD_CHARS) {
             return Err("each field can have up to 200 characters");
         }
@@ -195,7 +212,7 @@ mod tests {
             notes: " line 1\nline 2 ".into(),
             ..Default::default()
         };
-        let details = typed.validated().unwrap();
+        let details = typed.validated(EquipmentType::Battery).unwrap();
         assert_eq!((details.name.as_str(), details.retired), ("Old one", true));
         assert_eq!(details.notes, "line 1\nline 2");
         let long = |model: usize, notes: usize| EquipmentDetails {
@@ -203,9 +220,10 @@ mod tests {
             notes: "é".repeat(notes),
             ..Default::default()
         };
-        assert!(long(200, 2_000).validated().is_ok());
-        assert!(long(201, 0).validated().is_err());
-        assert!(long(0, 2_001).validated().is_err());
+        let valid = |details: EquipmentDetails| details.validated(EquipmentType::Battery).is_ok();
+        assert!(valid(long(200, 2_000)));
+        assert!(!valid(long(201, 0)));
+        assert!(!valid(long(0, 2_001)));
 
         let key = |serial: &str| EquipmentKey {
             kind: EquipmentType::Payload,
@@ -213,5 +231,23 @@ mod tests {
         };
         assert_eq!(key(" ab1 ").validated().unwrap().serial, "AB1");
         assert!(key("  ").validated().is_err());
+    }
+
+    #[test]
+    fn only_aircraft_have_a_registration() {
+        let numbered = EquipmentDetails {
+            registration: " fa3abc  1234 ".into(),
+            ..Default::default()
+        };
+        let dated = EquipmentDetails {
+            registration_expires_on: NaiveDate::from_ymd_opt(2027, 5, 1),
+            ..Default::default()
+        };
+        let aircraft = numbered.validated(EquipmentType::Aircraft).unwrap();
+        assert_eq!(aircraft.registration, "FA3ABC 1234");
+        assert!(dated.validated(EquipmentType::Aircraft).is_ok());
+        for details in [numbered, dated] {
+            assert!(details.validated(EquipmentType::Battery).is_err());
+        }
     }
 }

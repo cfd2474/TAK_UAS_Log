@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { defectAlerts, healthAlerts, licenseAlerts, maintenanceAlerts, type Alert, type AlertWording } from '@/lib/alerts';
+import { defectAlerts, healthAlerts, licenseAlerts, maintenanceAlerts, registrationAlerts, type Alert, type AlertWording } from '@/lib/alerts';
 import { onFleetChanged } from '@/lib/api';
 import { formatIsoDay } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
@@ -50,6 +50,7 @@ export function useAlerts(flights: Flight[]) {
       // Without its history, all maintenance would look due.
       ...(logsStatus === 'ready' ? maintenanceAlerts(rows, wording) : []),
       ...(health ? healthAlerts(rows, health, wording) : []),
+      ...registrationAlerts(rows, new Date(), wording),
       ...licenseAlerts(pilots ?? [], new Date(), wording),
     ];
   // displaySerial reads hideSerialNumbers.

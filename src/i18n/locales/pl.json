@@ -1005,6 +1005,8 @@
     "agencyNote": "Pozostaw puste, aby użyć agencji pierwszego pilota, który z tym latał.",
     "agencyDetected": "Od pierwszego pilota, który z tym latał",
     "retire": "Wycofane: nie jest już używane, więc nie wymaga konserwacji",
+    "registration": "Numer rejestracyjny FAA",
+    "registrationExpires": "Rejestracja wygasa",
     "noPayloads": "Brak ładunków. Pojawią się tutaj, gdy wymieni je dziennik lotu, lub możesz je dodać.",
     "serialRequired": "Podaj numer seryjny.",
     "loadFailed": "Nie udało się wczytać listy sprzętu.",
@@ -1041,6 +1043,7 @@
     "reason": "Powód",
     "defect": "Usterka",
     "license": "Licencja",
+    "registration": "Rejestracja",
     "note": "Alert znika, gdy jego przyczyna zostanie usunięta, na przykład po zamknięciu usterki lub zapisaniu przeglądu.",
     "none": "Nic nie wymaga uwagi.",
     "loadFailed": "Nie udało się wczytać niektórych alertów."

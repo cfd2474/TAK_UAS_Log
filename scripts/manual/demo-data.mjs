@@ -191,6 +191,10 @@ const propeller = await report('aircraft', 'DEMO-M30T-02', 'Nick in rear left pr
 await call('POST', `/defects/${propeller.id}/events`, { stage: 'inRepair', severity: 'grounded', note: 'New propellers ordered.', author: 'Lee Novak' });
 await report('battery', 'DEMO-TB65-B', 'Cell 7 weaker than the others', first, day(-2), 'minor', 'Watch it on the next flights.');
 
+for (const [name, registration, months] of [['falcon', 'FA3DEMO001', 20], ['heron', 'FA3DEMO002', 27], ['swift', 'FA3DEMO003', 9]]) {
+  await call('PUT', `/equipment/aircraft/${AIRCRAFT[name].serial}`, { name: AIRCRAFT[name].name, registration, registrationExpiresOn: day(months * 30) });
+}
+
 await call('POST', '/settings/value', { key: 'maintenance_services', value: JSON.stringify([
   { id: 'props', name: 'Propellers', type: 'aircraft', limits: { flights: 5, airtime: null, days: 90 } },
   { id: 'firmware', name: 'Firmware check', type: 'aircraft', limits: { flights: null, airtime: null, days: 120 } },

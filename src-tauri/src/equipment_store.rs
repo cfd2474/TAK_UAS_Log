@@ -58,6 +58,10 @@ type Items = BTreeMap<EquipmentKey, Equipment>;
 
 pub(super) fn prepare_tables(conn: &Connection) -> Result<(), DatabaseError> {
     conn.execute_batch(CREATE_EQUIPMENT)?;
+    conn.execute_batch(
+        "ALTER TABLE equipment ADD COLUMN IF NOT EXISTS registration VARCHAR;
+         ALTER TABLE equipment ADD COLUMN IF NOT EXISTS registration_expires DATE;",
+    )?;
     conn.execute_batch(CREATE_MAINTENANCE_LOGS)?;
     allow_payload_maintenance(conn)?;
     conn.execute_batch(
@@ -152,8 +156,11 @@ fn add_used(conn: &Connection, items: &mut Items) -> Result<(), DatabaseError> {
 }
 
 fn add_recorded(conn: &Connection, items: &mut Items) -> Result<(), DatabaseError> {
-    let mut stmt =
-        conn.prepare("SELECT equipment_type, serial, model, agency, notes FROM equipment")?;
+    let mut stmt = conn.prepare(
+        "SELECT equipment_type, serial, model, agency, notes,
+                coalesce(registration, ''), registration_expires::VARCHAR
+         FROM equipment",
+    )?;
     let mut rows = stmt.query([])?;
     while let Some(row) = rows.next()? {
         let kind: String = row.get(0)?;
@@ -165,6 +172,10 @@ fn add_recorded(conn: &Connection, items: &mut Items) -> Result<(), DatabaseErro
             model: row.get(2)?,
             agency: row.get(3)?,
             notes: row.get(4)?,
+            registration: row.get(5)?,
+            registration_expires_on: row
+                .get::<_, Option<String>>(6)?
+                .and_then(|day| day.parse().ok()),
             ..Default::default()
         };
     }
@@ -208,9 +219,18 @@ fn save(
     let kind = key.kind.as_str();
     in_transaction(conn, || {
         conn.execute(
-            "INSERT OR REPLACE INTO equipment (serial, equipment_type, model, agency, notes, updated_at)
-             VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
-            params![key.serial, kind, details.model, details.agency, details.notes],
+            "INSERT OR REPLACE INTO equipment (serial, equipment_type, model, agency, notes,
+                registration, registration_expires, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?::DATE, CURRENT_TIMESTAMP)",
+            params![
+                key.serial,
+                kind,
+                details.model,
+                details.agency,
+                details.notes,
+                details.registration,
+                details.registration_expires_on.map(|day| day.to_string()),
+            ],
         )?;
         let name = details.display_name(&key.serial);
         Database::save_equipment_name(conn, &key.serial, kind, &name)
@@ -231,7 +251,7 @@ impl Database {
     ) -> Result<Equipment, DatabaseError> {
         let key = key.validated().map_err(DatabaseError::InvalidEquipment)?;
         let details = details
-            .validated()
+            .validated(key.kind)
             .map_err(DatabaseError::InvalidEquipment)?;
         let conn = self.conn.lock().unwrap();
         if all(&conn)?.contains_key(&key) {
@@ -251,7 +271,7 @@ impl Database {
     ) -> Result<Equipment, DatabaseError> {
         let key = key.validated().map_err(DatabaseError::InvalidEquipment)?;
         let details = details
-            .validated()
+            .validated(key.kind)
             .map_err(DatabaseError::InvalidEquipment)?;
         let conn = self.conn.lock().unwrap();
         let mut item = all(&conn)?
@@ -552,6 +572,79 @@ mod tests {
             assert_eq!(find(&target, Payload, "CAM1").unwrap().details, details);
             assert_eq!(target.get_maintenance_logs().unwrap().len(), 1);
         }
+    }
+
+    fn registered() -> EquipmentDetails {
+        EquipmentDetails {
+            registration: "FA3ABC1234".into(),
+            registration_expires_on: chrono::NaiveDate::from_ymd_opt(2027, 5, 1),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_registration_is_kept_and_restored() {
+        let (dir, source) = open();
+        let drone = key(Aircraft, "AIR1");
+        source.create_equipment(&drone, &registered()).unwrap();
+        assert_eq!(
+            find(&source, Aircraft, "AIR1").unwrap().details,
+            registered()
+        );
+        assert!(matches!(
+            source.create_equipment(&key(Battery, "BAT1"), &registered()),
+            Err(DatabaseError::InvalidEquipment(_))
+        ));
+        let backup = dir.path().join("test.backup");
+        source.export_backup(&backup).unwrap();
+        let (_target_dir, target) = open();
+        target.import_backup(&backup).unwrap();
+        assert_eq!(
+            find(&target, Aircraft, "AIR1").unwrap().details,
+            registered()
+        );
+
+        let blank = EquipmentDetails::default();
+        source.update_equipment(&drone, &blank).unwrap();
+        assert_eq!(find(&source, Aircraft, "AIR1").unwrap().details, blank);
+    }
+
+    #[test]
+    fn a_backup_without_registrations_keeps_the_own_one() {
+        let (dir, source) = open();
+        let drone = key(Aircraft, "AIR1");
+        let noted = EquipmentDetails {
+            notes: "Old".into(),
+            ..Default::default()
+        };
+        source.create_equipment(&drone, &noted).unwrap();
+        let old_backup = |db: &Database| {
+            db.conn
+                .lock()
+                .unwrap()
+                .execute_batch(
+                    "ALTER TABLE equipment DROP COLUMN registration;
+                     ALTER TABLE equipment DROP COLUMN registration_expires;",
+                )
+                .unwrap();
+        };
+        old_backup(&source);
+        let backup = dir.path().join("test.backup");
+        source.export_backup(&backup).unwrap();
+
+        let (_target_dir, target) = open();
+        target.create_equipment(&drone, &registered()).unwrap();
+        target.import_backup(&backup).unwrap();
+        let expected = EquipmentDetails {
+            notes: "Old".into(),
+            ..registered()
+        };
+        assert_eq!(find(&target, Aircraft, "AIR1").unwrap().details, expected);
+
+        // The next start adds the columns to an older database.
+        drop(source);
+        let upgraded = Database::new(dir.path().to_path_buf(), "default").unwrap();
+        assert_eq!(find(&upgraded, Aircraft, "AIR1").unwrap().details, noted);
     }
 
     #[test]
