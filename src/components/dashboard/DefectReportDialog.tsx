@@ -5,7 +5,7 @@ import * as api from '@/lib/api';
 import { knownAuthors } from '@/lib/defects';
 import type { NamedEquipmentRow } from '@/lib/equipment';
 import { flightLocalTime } from '@/lib/flightTime';
-import type { DefectDetails, DefectUpdate, Flight } from '@/types';
+import type { Defect, DefectDetails, DefectUpdate, Flight } from '@/types';
 import { DefectDetailsFields, DefectField, DefectUpdateFields, useSubmit } from './DefectFields';
 import { TYPE_LABEL } from './EquipmentForm';
 import { flightsOfRow } from './defectFlights';
@@ -17,7 +17,9 @@ interface DefectReportDialogProps {
   flights: Flight[];
   /** The flight it was noticed in, when reported from its page. */
   flight?: Flight;
-  onSaved: () => Promise<void>;
+  /** Filled in when it opens. */
+  initial?: Partial<DefectDetails & DefectUpdate>;
+  onSaved: (defect: Defect) => Promise<void>;
   onClose: () => void;
 }
 
@@ -27,13 +29,17 @@ const today = () => {
 };
 
 /** Report a new defect. */
-export function DefectReportDialog({ rows, flights, flight, onSaved, onClose }: DefectReportDialogProps) {
+export function DefectReportDialog({ rows, flights, flight, initial, onSaved, onClose }: DefectReportDialogProps) {
   const { t } = useTranslation();
   const [rowKey, setRowKey] = useState(rows.length === 1 ? rows[0].key : '');
   const [details, setDetails] = useState<DefectDetails>({
-    title: '', occurredOn: (flight && flightLocalTime(flight)?.slice(0, 10)) || today(), flightId: flight?.id ?? null,
+    title: initial?.title ?? '',
+    occurredOn: initial?.occurredOn ?? ((flight && flightLocalTime(flight)?.slice(0, 10)) || today()),
+    flightId: initial?.flightId ?? flight?.id ?? null,
   });
-  const [report, setReport] = useState<DefectUpdate>({ stage: 'reported', severity: 'minor', note: '', author: '' });
+  const [report, setReport] = useState<DefectUpdate>({
+    stage: 'reported', severity: initial?.severity ?? 'minor', note: initial?.note ?? '', author: initial?.author ?? '',
+  });
   const { busy, error, run } = useSubmit();
   const row = rows.find(({ key }) => key === rowKey);
   const rowFlights = useMemo(() => flightsOfRow(row, flights), [row, flights]);
@@ -51,8 +57,7 @@ export function DefectReportDialog({ rows, flights, flight, onSaved, onClose }: 
     if (!row?.item) return;
     const { type, serial } = row.item;
     void run(async () => {
-      await api.createDefect({ type, serial, ...details, ...report });
-      await onSaved();
+      await onSaved(await api.createDefect({ type, serial, ...details, ...report }));
     });
   };
 

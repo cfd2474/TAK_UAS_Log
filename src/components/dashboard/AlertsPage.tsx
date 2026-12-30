@@ -3,10 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { HealthBadge } from '@/components/ui/HealthBadge';
 import { SortableTable, type TableColumn, type TableSort } from '@/components/ui/SortableTable';
 import type { Alert, AlertKind, HealthAlertRow } from '@/lib/alerts';
+import { equipmentKey } from '@/lib/defects';
 import { severity } from '@/lib/equipmentHealth';
+import { useFlightStore } from '@/stores/flightStore';
 import type { EquipmentType, Flight } from '@/types';
 import { AlertDialog } from './AlertDialog';
+import { DefectDialog } from './DefectDialog';
+import { flightsOfRow } from './defectFlights';
 import { HandledAlerts } from './HandledAlerts';
+import { MaintenanceRecordDialog } from './MaintenanceRecordDialog';
 import { useAlerts } from './useAlerts';
 
 const KIND_LABEL: Record<AlertKind, string> = {
@@ -28,11 +33,19 @@ interface AlertsPageProps {
 /** What needs attention in the whole profile, whatever the sidebar filters. */
 export function AlertsPage({ flights, onOpenEquipment, onOpenPilots, onOpenFlight }: AlertsPageProps) {
   const { t } = useTranslation();
-  const { alerts, decisions, rows, failed, reload } = useAlerts(flights);
+  const displaySerial = useFlightStore((state) => state.getDisplaySerial);
+  const { alerts, decisions, rows, defects, failed, reload } = useAlerts(flights);
   const [sort, setSort] = useState(MOST_SERIOUS);
   const [selected, setSelected] = useState<HealthAlertRow | null>(null);
-  const open = ({ source, equipment, ...alert }: Alert) => {
+  const [defectId, setDefectId] = useState<string | null>(null);
+  const [service, setService] = useState<{ rowKey: string; serviceId: string; name: string } | null>(null);
+  const defect = defects?.find(({ id }) => id === defectId);
+  const defectRow = defect && rows.find(({ key }) => key === equipmentKey(defect));
+  const serviceRow = service && rows.find(({ key }) => key === service.rowKey);
+  const open = ({ source, equipment, opens, ...alert }: Alert) => {
     if (source) setSelected({ ...alert, source, equipment });
+    else if (opens && 'defectId' in opens) setDefectId(opens.defectId);
+    else if (opens) setService({ ...opens, name: alert.name });
     else if (equipment) onOpenEquipment(equipment);
     else onOpenPilots();
   };
@@ -76,12 +89,31 @@ export function AlertsPage({ flights, onOpenEquipment, onOpenPilots, onOpenFligh
           <SortableTable label={t('alerts.title')} columns={columns} rows={alerts} rowKey={({ key }) => key} sort={sort} onSort={setSort} />
         )}
         {alerts?.length === 0 && !failed && <p className="text-sm text-gray-400">{t('alerts.none')}</p>}
-        {decisions && <HandledAlerts decisions={decisions} rows={rows} flights={flights} onOpenFlight={onOpenFlight} />}
+        {decisions && (
+          <HandledAlerts
+            decisions={decisions} rows={rows} defects={defects} flights={flights}
+            onOpenFlight={onOpenFlight} onOpenDefect={setDefectId}
+          />
+        )}
       </div>
       {selected && (
         <AlertDialog
-          alert={selected} flights={flights} onOpenFlight={onOpenFlight} onClose={() => setSelected(null)}
+          alert={selected} rows={rows} flights={flights} onOpenFlight={onOpenFlight} onClose={() => setSelected(null)}
           onOpenEquipment={() => selected.equipment && onOpenEquipment(selected.equipment)}
+        />
+      )}
+      {defect && (
+        <DefectDialog
+          key={defect.id} defect={defect} equipmentName={defectRow?.name ?? displaySerial(defect.serial)}
+          itemFlights={flightsOfRow(defectRow, flights)} flights={flights} onOpenFlight={onOpenFlight}
+          // The lists load again by themselves after any change.
+          onChanged={async () => {}} onClose={() => setDefectId(null)}
+        />
+      )}
+      {service && serviceRow && (
+        <MaintenanceRecordDialog
+          rows={[{ ...serviceRow, name: service.name }]} serviceId={service.serviceId}
+          onSaved={async () => setService(null)} onClose={() => setService(null)}
         />
       )}
     </div>

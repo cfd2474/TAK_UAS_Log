@@ -165,7 +165,12 @@ pub struct HealthAlert {
 
 impl HealthAlert {
     pub fn is_about_battery(&self) -> bool {
-        self.code.to_uppercase().starts_with(BATTERY_ALERT_PREFIX)
+        // Some logs write the code as a decimal number.
+        let code = match self.code.trim().parse::<u32>() {
+            Ok(number) => format!("0X{number:X}"),
+            Err(_) => self.code.trim().to_uppercase(),
+        };
+        code.starts_with(BATTERY_ALERT_PREFIX)
     }
 }
 
@@ -447,5 +452,26 @@ mod tests {
                 {"kind": "fault", "level": "warning", "slot": 1, "fault": "cellDamaged", "cell": 3, "timestampMs": 5},
             ])
         );
+    }
+
+    #[test]
+    fn battery_alerts_are_known_by_either_way_of_writing_the_code() {
+        let about_battery = |code: &str| {
+            let alert = HealthAlert {
+                code: code.into(),
+                message: String::new(),
+                level: HealthLevel::Caution,
+                count: 1,
+                first_ms: 0,
+            };
+            alert.is_about_battery()
+        };
+        // 0x110B0002 and 0x1F200000 as decimal numbers.
+        for code in ["0x110B0002", "0X110b0002", " 285933570 "] {
+            assert!(about_battery(code), "{code}");
+        }
+        for code in ["0x16100001", "522190848", "110", "E-1"] {
+            assert!(!about_battery(code), "{code}");
+        }
     }
 }

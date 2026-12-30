@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DatePickerPopover } from '@/components/ui/DatePickerPopover';
 import type { EquipmentRow } from '@/lib/equipment';
 import {
-  daysSince, GENERAL_SERVICE, serviceName, usedShare, type MaintenanceThresholds, type ServiceStatus,
+  daysSince, GENERAL_SERVICE, MAINTENANCE_COMMENT_LIMIT, maintenanceEntry, serviceName, usedShare, type MaintenanceThresholds, type ServiceStatus,
 } from '@/lib/maintenance';
 import { formatDateDisplay, formatDateNumeric, formatDateTime } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
@@ -11,7 +11,6 @@ import type { MaintainedType } from '@/types';
 import { MaintenanceBadge } from './MaintenanceBadge';
 import { MaintenanceServices } from './MaintenanceServices';
 
-const MAINTENANCE_COMMENT_LIMIT = 200;
 const FIELDS = [
   { key: 'flights', label: 'overview.flightThreshold', min: '1', step: '1' },
   { key: 'airtime', label: 'overview.airtimeThreshold', min: '0.1', step: '0.1' },
@@ -213,18 +212,9 @@ function MaintenanceItem({ type, name, serials, statuses, isLight }: Maintenance
     setDatePickerAnchor(null);
   };
   const save = async () => {
-    const cutoff = new Date(date);
-    cutoff.setHours(23, 59, 59, 999);
     setSaveState('saving');
     try {
-      await addMaintenanceLog({
-        equipmentType: type,
-        serials,
-        maintenanceDate: formatDateNumeric(date, 'YYYY-MM-DD'),
-        resetAt: cutoff.getTime(),
-        comment: comment.trim() || null,
-        service: service.id === GENERAL_SERVICE ? null : { id: service.id, name: service.name },
-      });
+      await addMaintenanceLog(maintenanceEntry(type, serials, service, formatDateNumeric(date, 'YYYY-MM-DD'), comment));
       setPickedDate(null);
       setComment('');
       setSaveState('idle');

@@ -180,6 +180,9 @@ export interface AlertTarget {
   finding: string;
 }
 
+/** The entry an alert was turned into. It may have been deleted since. */
+export interface AlertRecord { kind: 'defect' | 'maintenance'; id: string }
+
 /** An alert to dismiss, in every flight that led to it. */
 export interface NewDismissal {
   /** What the alert said. */
@@ -188,6 +191,8 @@ export interface NewDismissal {
   /** Who dismissed it, as typed. */
   author: string;
   targets: AlertTarget[];
+  /** Null when it was only dismissed. */
+  record: AlertRecord | null;
 }
 
 export interface Dismissal extends NewDismissal {

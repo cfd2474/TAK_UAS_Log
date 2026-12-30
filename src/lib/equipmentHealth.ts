@@ -44,11 +44,22 @@ function add<T>(map: Map<string, T[]>, serial: string | null, record: T) {
   if (key) map.set(key, [...(map.get(key) ?? []), record]);
 }
 
+/** Without a battery to list them under, battery warnings count for the aircraft, so that none is lost. */
+function asAircraftRecord(health: FlightHealth): FlightHealth {
+  const { batteries, batteryAlerts, aircraftAlerts, aircraftLevel } = health;
+  if (!batteryAlerts.length || batteries.some(({ serial }) => normalizeSerial(serial))) return health;
+  return {
+    ...health,
+    aircraftAlerts: [...aircraftAlerts, ...batteryAlerts],
+    aircraftLevel: worst([aircraftLevel, ...batteryAlerts.map(({ level }) => level)]),
+  };
+}
+
 /** `flights` come newest first and stay in that order. */
 export function healthBySerial(flights: FlightHealth[]): HealthBySerial {
   const result: HealthBySerial = { aircraft: new Map(), battery: new Map(), controller: new Map() };
   for (const health of flights) {
-    add(result.aircraft, health.aircraftSerial, health);
+    add(result.aircraft, health.aircraftSerial, asAircraftRecord(health));
     add(result.controller, health.controllerSerial, health);
     for (const battery of health.batteries) add(result.battery, battery.serial, { health, battery });
   }

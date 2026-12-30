@@ -294,7 +294,7 @@ The web app works out the alerts itself. The server keeps which health findings 
 | Method | Endpoint / Command | Description |
 |--------|-------------------|-------------|
 | GET | `/api/alert_dismissals` | List all dismissals, latest first, in the format below. |
-| POST | `/api/alert_dismissals` | Dismiss an alert. Body: `{ title, note, author, targets }`; `note` and `author` are optional. `404` if a flight is not listed. |
+| POST | `/api/alert_dismissals` | Dismiss an alert. Body: `{ title, note, author, targets, record }`; `note`, `author` and `record` are optional. `400` if the record does not exist. `404` if a flight is not listed. |
 | DELETE | `/api/alert_dismissals/{id}` | Undo a dismissal. |
 
 ```typescript
@@ -310,6 +310,10 @@ The web app works out the alerts itself. The server keeps which health findings 
     serial: string;
     finding: string;          // 'cellSpread', 'lowCell', 'fault:<name>:<cell>' or 'code:<DJI code as a decimal number>'
   }[];
+  record: {                   // what the alert was turned into; null when only dismissed
+    kind: 'defect' | 'maintenance';
+    id: string;               // may have been deleted since
+  } | null;
 }
 ```
 

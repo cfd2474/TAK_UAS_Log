@@ -62,6 +62,7 @@ export function useAlerts(flights: Flight[]) {
     /** What was dismissed or gives no alerts; null until loaded. */
     decisions,
     rows,
+    defects,
     /** Some alerts may be missing. */
     failed: equipmentFailed || healthFailed || defectsFailed || pilotsFailed || logsStatus === 'error',
     reload,

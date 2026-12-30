@@ -3,7 +3,7 @@
 use super::defect_store::flight_hash;
 use super::equipment_store::in_transaction;
 use super::{Database, DatabaseError};
-use crate::alerts::{AlertTarget, Dismissal, NewDismissal};
+use crate::alerts::{AlertRecord, AlertTarget, Dismissal, NewDismissal, RecordKind};
 use crate::equipment::{EquipmentKey, EquipmentType};
 use chrono::Utc;
 use duckdb::{params, Connection};
@@ -26,11 +26,15 @@ pub(super) const CREATE_TABLE: &str = "CREATE TABLE IF NOT EXISTS dismissed_aler
     note           VARCHAR NOT NULL,
     author         VARCHAR NOT NULL,
     PRIMARY KEY (dismissal_id, flight_id, equipment_type, serial, finding)
-);";
+);
+-- The defect or maintenance entry the alert was turned into.
+ALTER TABLE dismissed_alerts ADD COLUMN IF NOT EXISTS record_kind VARCHAR;
+ALTER TABLE dismissed_alerts ADD COLUMN IF NOT EXISTS record_id VARCHAR;";
 
 const SELECT: &str = "
 SELECT a.dismissal_id, a.dismissed_at, a.title, a.note, a.author,
-       coalesce(same.id, again.id), a.equipment_type, a.serial, a.finding
+       coalesce(same.id, again.id), a.equipment_type, a.serial, a.finding,
+       a.record_kind, a.record_id
 FROM dismissed_alerts a
 LEFT JOIN flights same ON same.id = a.flight_id
 LEFT JOIN flights again ON again.file_hash = a.flight_hash
@@ -43,6 +47,15 @@ pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseE
         params![parquet.to_string_lossy().as_ref()],
     )?;
     Ok(())
+}
+
+fn record_exists(conn: &Connection, record: &AlertRecord) -> Result<bool, DatabaseError> {
+    let table = match record.kind {
+        RecordKind::Defect => "defects",
+        RecordKind::Maintenance => "maintenance_logs",
+    };
+    let sql = format!("SELECT count(*) > 0 FROM {table} WHERE id::VARCHAR = ?");
+    Ok(conn.query_row(&sql, params![record.id], |row| row.get(0))?)
 }
 
 fn load(conn: &Connection) -> Result<Vec<Dismissal>, DatabaseError> {
@@ -62,6 +75,12 @@ fn load(conn: &Connection) -> Result<Vec<Dismissal>, DatabaseError> {
             },
             finding: row.get(8)?,
         };
+        let record_kind: Option<String> = row.get(9)?;
+        let record_id: Option<String> = row.get(10)?;
+        let record = record_kind
+            .and_then(|kind| RecordKind::from_name(&kind))
+            .zip(record_id)
+            .map(|(kind, id)| AlertRecord { kind, id });
         let id: String = row.get(0)?;
         match dismissals.last_mut() {
             Some(last) if last.id == id => last.details.targets.push(target),
@@ -73,6 +92,7 @@ fn load(conn: &Connection) -> Result<Vec<Dismissal>, DatabaseError> {
                     note: row.get(3)?,
                     author: row.get(4)?,
                     targets: vec![target],
+                    record,
                 },
             }),
         }
@@ -89,6 +109,14 @@ impl Database {
     pub fn dismiss_alert(&self, new: &NewDismissal) -> Result<Dismissal, DatabaseError> {
         let details = new.validated().map_err(DatabaseError::InvalidDismissal)?;
         let conn = self.conn.lock().unwrap();
+        let record = details.record.as_ref();
+        if let Some(record) = record {
+            if !record_exists(&conn, record)? {
+                return Err(DatabaseError::InvalidDismissal(
+                    "the defect or maintenance entry is gone",
+                ));
+            }
+        }
         let id = uuid::Uuid::new_v4().to_string();
         let dismissed_at = Utc::now().timestamp_millis();
         in_transaction(&conn, || {
@@ -97,8 +125,8 @@ impl Database {
                 conn.execute(
                     "INSERT OR IGNORE INTO dismissed_alerts
                          (dismissal_id, flight_id, equipment_type, serial, finding, flight_hash,
-                          dismissed_at, title, note, author)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                          dismissed_at, title, note, author, record_kind, record_id)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     params![
                         id,
                         target.flight_id,
@@ -109,7 +137,9 @@ impl Database {
                         dismissed_at,
                         details.title,
                         details.note,
-                        details.author
+                        details.author,
+                        record.map(|record| record.kind.as_str()),
+                        record.map(|record| &record.id)
                     ],
                 )?;
             }
@@ -223,6 +253,58 @@ mod tests {
             Err(DatabaseError::FlightNotFound(9))
         ));
         assert!(db.list_dismissals().unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_alert_can_lead_to_a_defect_or_maintenance() {
+        let (_dir, db) = open();
+        add_flight(&db, 1, "h1");
+        let conn = db.conn.lock().unwrap();
+        conn.execute_batch(
+            "INSERT INTO defects VALUES ('d1', 'aircraft', 'AIR1', 'Compass', '2026-01-05', 1, 'h1');
+             INSERT INTO maintenance_logs (id, equipment_type, serials, maintenance_date, reset_at, recorded_at)
+             VALUES ('00000000-0000-0000-0000-000000000001', 'aircraft', ['AIR1'], '2026-01-05', 1, 1);",
+        )
+        .unwrap();
+        drop(conn);
+        let entries = [
+            json!({"kind": "defect", "id": "d1"}),
+            json!({"kind": "maintenance", "id": "00000000-0000-0000-0000-000000000001"}),
+        ];
+        for entry in entries {
+            let new = dismissal(json!({"record": entry}));
+            let saved = db.dismiss_alert(&new).unwrap();
+            assert_eq!(serde_json::to_value(&saved).unwrap()["record"], entry);
+            assert_eq!(db.list_dismissals().unwrap()[0].details.record, new.record);
+            db.undo_dismissal(&saved.id).unwrap();
+        }
+        let gone = dismissal(json!({"record": {"kind": "defect", "id": "d2"}}));
+        assert!(matches!(
+            db.dismiss_alert(&gone),
+            Err(DatabaseError::InvalidDismissal(_))
+        ));
+    }
+
+    #[test]
+    fn a_table_from_4_37_0_gets_the_new_columns() {
+        let (_dir, db) = open();
+        let conn = db.conn.lock().unwrap();
+        conn.execute_batch(
+            "DROP TABLE dismissed_alerts;
+             CREATE TABLE dismissed_alerts (dismissal_id VARCHAR NOT NULL, flight_id BIGINT NOT NULL,
+                 equipment_type VARCHAR NOT NULL, serial VARCHAR NOT NULL, finding VARCHAR NOT NULL,
+                 flight_hash VARCHAR, dismissed_at BIGINT NOT NULL, title VARCHAR NOT NULL,
+                 note VARCHAR NOT NULL, author VARCHAR NOT NULL,
+                 PRIMARY KEY (dismissal_id, flight_id, equipment_type, serial, finding));
+             INSERT INTO dismissed_alerts VALUES ('a', 1, 'aircraft', 'AIR1', 'code:5', NULL, 1, 'T', '', '');",
+        )
+        .unwrap();
+        for _ in 0..2 {
+            conn.execute_batch(CREATE_TABLE).unwrap();
+        }
+        drop(conn);
+        let listed = db.list_dismissals().unwrap();
+        assert_eq!((listed.len(), &listed[0].details.record), (1, &None));
     }
 
     #[test]

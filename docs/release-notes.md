@@ -4,6 +4,12 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.38.0 — 2026-12-30
+
+- **Act on a health alert:** **Report a defect** opens the form with the item, flight, date and message filled in, and **Record maintenance** records work that is already done. Either one takes care of the alert, and the list **Handled** on the Alerts page shows what became of it. See the [manual](../docs/manual.md#deal-with-a-health-alert).
+- **Open the entry from its alert:** selecting a defect under Alerts opens the defect, and selecting maintenance that is due lets you record it there.
+- **Fixed:** battery warnings from logs that write DJI codes as plain numbers counted for the aircraft. They now count for the batteries.
+
 ## v4.37.0 — 2026-12-30
 
 - **Deal with health alerts:** select a health alert to see the flights it comes from and open them. **Dismiss** removes it for these flights, with a note and a name if you like; it comes back only when a later flight has the same finding. **Don't alert for this message again** turns off one kind of message for the whole profile. Both can be undone at the bottom of the Alerts page, and the flight page always keeps the warning. See the [manual](../docs/manual.md#deal-with-a-health-alert).

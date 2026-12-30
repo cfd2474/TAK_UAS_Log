@@ -218,7 +218,7 @@ After registering them again, import a file with only the serial numbers and the
 1. Alerts shows a health warning for the battery DEMO-TB65-B: "Cells typically differ by 100 mV".
 2. Open **Equipment** and scroll to **Health**. The same cell, number 7, is the weakest in most flights, so this is not a single bad reading.
 3. Select **History** to see whether the difference grows from flight to flight.
-4. Report a defect for the battery, so that everyone knows. Choose **Do not fly** if it should stay on the ground.
+4. Go back to **Alerts**, select the warning and then **Report a defect**, so that everyone knows. Choose **Do not fly** if it should stay on the ground.
 5. When you dispose of the battery, select **Edit** and mark it as retired. Its past flights stay as they are.
 
 ### Example 8: Save a Filter You Use Often
@@ -1178,8 +1178,8 @@ View per-minute charge usage over time:
 | **License** | Expired | Expires within 60 days |
 | **Registration** | An aircraft's registration has expired | Expires within 60 days |
 
-- Select a health alert to see the flights it comes from, open them, or dismiss it. See [Deal with a health alert](#deal-with-a-health-alert).
-- Any other alert takes you to the Equipment or Pilots page. It cannot be dismissed. It disappears once its cause is resolved, such as when a defect is closed, maintenance is recorded or a new expiry date is entered.
+- Select a health alert to see the flights it comes from, report a defect, record maintenance, or dismiss it. See [Deal with a health alert](#deal-with-a-health-alert).
+- Select a defect to open it and add an update. Select maintenance that is due to record it. A license or registration takes you to the Pilots or Equipment page. These alerts cannot be dismissed. They disappear once their cause is resolved, such as when a defect is closed, maintenance is recorded or a new expiry date is entered.
 - Every finding about an item has its own alert. It covers the item's latest 5 flights with health data, so it also goes away after 5 flights without that finding, or when the item is marked as retired.
 - Retired equipment gives no alerts. Both batteries of a pair share their maintenance alerts.
 - Alerts are only shown in the app. No e-mail or other message is sent.
@@ -1189,13 +1189,15 @@ View per-minute charge usage over time:
 ![Window of a health alert with the flight, a note and the button Dismiss](images/alert-dialog.webp)
 
 - **Found in** lists the flights with this finding. Select one to open it.
+- **Report a defect** is for something that still has to be looked at or repaired. The item, flight, date and text are filled in. The health alert goes away, and the [defect](#defects) stays under Alerts until it is closed.
+- **Record maintenance** is for work that is already done. Choose the service and the date. The counters of that service restart, as when [recording maintenance](#recording-maintenance) on the Equipment page, and the health alert goes away.
 - **Dismiss** removes the alert for these flights. You can say why and who decided it. The alert comes back when a later flight has the same finding.
 - **Don't alert for this message again** turns off one kind of message for all equipment in the profile. It is offered for messages from the aircraft that have a DJI code, not for battery measurements.
-- Both also change the status under Health on the Equipment page. The flight page and the item's **History** always keep what was recorded.
+- All of these also change the status under Health on the Equipment page. The flight page and the item's **History** always keep what was recorded.
 
 Below the alerts:
 
-- **Dismissed** lists what was dismissed, when, by whom and why. **Undo** brings the alert back while the finding is still among the latest 5 flights.
+- **Handled** lists what was done about each alert, when, by whom and why. Select a defect to open it. **Undo** brings the alert back while the finding is still among the latest 5 flights. The defect or maintenance entry stays.
 - **Messages without alerts** lists the messages that are turned off. **Alert again** turns one back on.
 
 These messages describe the situation and not the condition of the aircraft, so they are off from the start:
@@ -1244,7 +1246,7 @@ Everything else fills in by itself once a flight log with the same serial number
 - **Batteries:** the average *typical cell difference*, the lowest cell voltage, and the cell that was weakest most often. *Trend* compares the cell difference with the 5 flights before; it needs at least 3 flights on each side, and changes under 5 mV count as steady. Capacity and cycles come from the latest flight that reports them.
 - **Aircraft:** the number of warnings with a DJI code, and the latest one.
 - Select **History** to see every flight of the item. Select a flight to open it.
-- A warning that does not say which battery it means counts for all batteries of that flight.
+- A warning that does not say which battery it means counts for all batteries of that flight. If the log does not name any battery, it counts for the aircraft.
 
 ### Defects
 

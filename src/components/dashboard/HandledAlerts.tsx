@@ -4,38 +4,61 @@ import { SortableTable, type TableColumn, type TableSort } from '@/components/ui
 import { chooseMessage, silentMessages, type AlertDecisions, type SilentMessage } from '@/lib/alertDecisions';
 import * as api from '@/lib/api';
 import type { NamedEquipmentRow } from '@/lib/equipment';
-import { equipmentKey } from '@/lib/defects';
+import { currentState, equipmentKey } from '@/lib/defects';
+import { serviceName } from '@/lib/maintenance';
 import { formatDateTime } from '@/lib/utils';
 import { useFlightStore } from '@/stores/flightStore';
-import type { Dismissal, Flight } from '@/types';
+import type { Defect, Dismissal, Flight } from '@/types';
 import { useSubmit } from './DefectFields';
 import { FlightLinks } from './FlightLinks';
 
 const NEWEST_FIRST: TableSort = { key: 'at', descending: true };
 const BY_MESSAGE: TableSort = { key: 'message', descending: false };
 const linkClass = 'text-drone-primary hover:underline disabled:opacity-50';
-const wrap = (text: string) => <span className="block min-w-[10rem] max-w-[24rem] whitespace-pre-wrap break-words">{text || '—'}</span>;
+const wrap = (text: string) => <span className="block min-w-[7rem] max-w-[24rem] whitespace-pre-wrap break-words">{text || '—'}</span>;
 
 interface HandledAlertsProps {
   decisions: AlertDecisions;
   rows: NamedEquipmentRow[];
+  /** Null until loaded. */
+  defects: Defect[] | null;
   flights: Flight[];
   onOpenFlight: (flightId: number) => void;
+  onOpenDefect: (id: string) => void;
 }
 
 /** What was dismissed and which messages give no alerts, with a way back for both. */
-export function HandledAlerts({ decisions, rows, flights, onOpenFlight }: HandledAlertsProps) {
+export function HandledAlerts({ decisions, rows, defects, flights, onOpenFlight, onOpenDefect }: HandledAlertsProps) {
   const { t } = useTranslation();
   const dateLocale = useFlightStore((state) => state.dateLocale);
   const appLanguage = useFlightStore((state) => state.appLanguage);
   const timeFormat = useFlightStore((state) => state.timeFormat);
   const displaySerial = useFlightStore((state) => state.getDisplaySerial);
+  const logs = useFlightStore((state) => state.maintenanceLogs);
+  const services = useFlightStore((state) => state.maintenanceServices);
   const [dismissedSort, setDismissedSort] = useState(NEWEST_FIRST);
   const [silentSort, setSilentSort] = useState(BY_MESSAGE);
   const { busy, error, run } = useSubmit();
   const { dismissals, choices } = decisions;
   const silent = useMemo(() => silentMessages(choices), [choices]);
   const nameByKey = useMemo(() => new Map(rows.map((row) => [row.key, row.name])), [rows]);
+  const outcomeOf = ({ record }: Dismissal) => t(
+    !record ? 'alerts.onlyDismissed' : record.kind === 'defect' ? 'alerts.defect' : 'overview.maintenance');
+  const outcome = (dismissal: Dismissal) => {
+    const { record } = dismissal;
+    if (!record) return outcomeOf(dismissal);
+    if (record.kind === 'defect') {
+      const defect = defects?.find(({ id }) => id === record.id);
+      if (!defect) return `${outcomeOf(dismissal)}${defects ? ` · ${t('alerts.entryDeleted')}` : ''}`;
+      return (
+        <button type="button" className={`text-left ${linkClass}`} onClick={() => onOpenDefect(defect.id)}>
+          {outcomeOf(dismissal)} · {t(`defects.${currentState(defect).stage}`)}
+        </button>
+      );
+    }
+    const log = logs.find(({ id }) => id === record.id);
+    return wrap([outcomeOf(dismissal), log && (serviceName(log.service, services) || t('services.general'))].filter(Boolean).join(' · '));
+  };
   const namesOf = ({ targets }: Dismissal) => Array.from(new Set(
     targets.map((target) => nameByKey.get(equipmentKey(target)) ?? displaySerial(target.serial)),
   )).join(' + ');
@@ -51,8 +74,11 @@ export function HandledAlerts({ decisions, rows, flights, onOpenFlight }: Handle
       key: 'flights', label: t('alerts.flights'), text: true, value: ({ targets }) => targets.length,
       render: ({ targets }) => <FlightLinks ids={targets.map(({ flightId }) => flightId)} flights={flights} onOpenFlight={onOpenFlight} />,
     },
-    { key: 'note', label: t('defects.note'), text: true, value: ({ note }) => note || null, render: ({ note }) => wrap(note) },
-    { key: 'author', label: t('defects.author'), text: true, value: ({ author }) => author || null },
+    { key: 'outcome', label: t('alerts.outcome'), text: true, value: outcomeOf, render: outcome },
+    {
+      key: 'note', label: t('defects.note'), text: true, value: ({ note, author }) => note || author || null,
+      render: ({ note, author }) => wrap([note, author && `– ${author}`].filter(Boolean).join('\n')),
+    },
     {
       key: 'undo', label: '', value: () => null,
       render: ({ id }) => (

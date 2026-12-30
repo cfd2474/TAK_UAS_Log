@@ -1,4 +1,4 @@
-import type { MaintainedType, Flight, MaintenanceLog, ServiceRef } from '@/types';
+import type { MaintainedType, Flight, MaintenanceLog, NewMaintenanceLog, ServiceRef } from '@/types';
 
 export interface MaintenanceReset { cutoff: Date; date: Date }
 /** By service and serial, see `resetKey`. */
@@ -99,6 +99,23 @@ export function servicesOf(type: MaintainedType, limits: MaintenanceLimits, serv
 }
 
 const resetKey = (serial: string, serviceId: string) => `${serviceId}\n${serial}`;
+
+/** Longest comment of an entry. */
+export const MAINTENANCE_COMMENT_LIMIT = 200;
+
+/** An entry for the history. The counters restart after the end of `day`, "YYYY-MM-DD". */
+export function maintenanceEntry(
+  equipmentType: MaintainedType, serials: string[], { id, name }: MaintenanceService, day: string, comment: string,
+): NewMaintenanceLog {
+  return {
+    equipmentType,
+    serials,
+    maintenanceDate: day,
+    resetAt: new Date(`${day}T23:59:59.999`).getTime(),
+    comment: comment.trim() || null,
+    service: id === GENERAL_SERVICE ? null : { id, name },
+  };
+}
 
 /** The latest maintenance of each serial. `legacy` holds what old versions kept in the browser. */
 export function latestResets(

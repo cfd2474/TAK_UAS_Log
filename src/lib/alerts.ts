@@ -25,6 +25,8 @@ export interface Alert {
   text: string;
   /** Where an alert about health comes from. Only these can be dismissed. */
   source?: AlertSource;
+  /** What to open to resolve it. */
+  opens?: { defectId: string } | { rowKey: string; serviceId: string };
 }
 
 export interface AlertSource {
@@ -58,6 +60,7 @@ export function defectAlerts(defects: Defect[], rows: NamedEquipmentRow[], { t, 
       // Equipment that was deleted since is not listed any more.
       name: row?.name ?? displaySerial(defect.serial),
       equipment: defect.type,
+      opens: { defectId: defect.id },
       text: [defect.title, t(`defects.${severity}`), t(`defects.${stage}`)].join(' · '),
     } satisfies Alert];
   });
@@ -67,8 +70,8 @@ export function defectAlerts(defects: Defect[], rows: NamedEquipmentRow[], { t, 
 export function maintenanceAlerts(rows: NamedEquipmentRow[], { t, locale }: AlertWording): Alert[] {
   const alerts = new Map<string, Alert>();
   const due = rows.filter((row) => !row.retired)
-    .flatMap(({ type, members, name, maintenance }) => maintenance.map((status) => ({ type, members, name, ...status })));
-  for (const { type, members, name, service: { id, name: service, limits }, progress, state } of due) {
+    .flatMap(({ key: rowKey, type, members, name, maintenance }) => maintenance.map((status) => ({ rowKey, type, members, name, ...status })));
+  for (const { rowKey, type, members, name, service: { id, name: service, limits }, progress, state } of due) {
     if (state === 'ok') continue;
     const key = `maintenance:${type}:${members.join('|')}:${id}`;
     const partner = alerts.get(key);
@@ -83,6 +86,7 @@ export function maintenanceAlerts(rows: NamedEquipmentRow[], { t, locale }: Aler
       kind: 'maintenance',
       level: state === 'due' ? 'warning' : 'caution',
       equipment: type,
+      opens: { rowKey, serviceId: id },
       text: [
         ...(service ? [service] : []),
         t(`equipment.${state}`),

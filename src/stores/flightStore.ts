@@ -184,7 +184,7 @@ interface FlightState {
   saveMaintenanceThresholds: (type: MaintainedType, thresholds: MaintenanceThresholds) => Promise<void>;
   /** Changes the saved services for everyone using the profile. Rejects when that fails. */
   updateMaintenanceServices: (change: (services: MaintenanceService[]) => MaintenanceService[]) => Promise<void>;
-  addMaintenanceLog: (entry: NewMaintenanceLog) => Promise<void>;
+  addMaintenanceLog: (entry: NewMaintenanceLog) => Promise<MaintenanceLog>;
   loadMaintenanceLogs: () => Promise<void>;
 
   // Telemetry chart color overrides (fieldId -> hex color)
@@ -430,6 +430,7 @@ export const useFlightStore = create<FlightState>((set, get) => ({
         ? state.maintenanceLogs
         : [...state.maintenanceLogs, log],
     }));
+    return log;
   },
   loadMaintenanceLogs: async () => {
     set({ maintenanceLogsStatus: 'loading' });

@@ -21,6 +21,35 @@ pub struct AlertTarget {
     pub finding: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RecordKind {
+    Defect,
+    Maintenance,
+}
+
+impl RecordKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Defect => "defect",
+            Self::Maintenance => "maintenance",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        [Self::Defect, Self::Maintenance]
+            .into_iter()
+            .find(|kind| kind.as_str() == name)
+    }
+}
+
+/// The entry an alert was turned into. It may have been deleted since.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AlertRecord {
+    pub kind: RecordKind,
+    pub id: String,
+}
+
 /// An alert to dismiss. It can stand for the same finding in several flights.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +62,9 @@ pub struct NewDismissal {
     #[serde(default)]
     pub author: String,
     pub targets: Vec<AlertTarget>,
+    /// Null when it was only dismissed.
+    #[serde(default)]
+    pub record: Option<AlertRecord>,
 }
 
 impl NewDismissal {
@@ -72,6 +104,7 @@ impl NewDismissal {
             note,
             author,
             targets: self.targets.iter().map(target).collect::<Result<_, _>>()?,
+            record: self.record.clone(),
         })
     }
 }
