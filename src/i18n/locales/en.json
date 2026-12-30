@@ -553,6 +553,7 @@
     "flightPilot": "Pilot",
     "flightCrew": "Crew",
     "missionType": "Mission type",
+    "flightAuthority": "Flight authority",
     "fratScore": "FRAT score",
     "pilotName": "Pilot Name",
     "defaultTitle": "Flight Regulation Report",
@@ -1108,6 +1109,15 @@
     "search": "Search mission types…",
     "clear": "Clear mission type filter"
   },
+  "authority": {
+    "title": "Flight authority",
+    "short": "Authority",
+    "none": "None",
+    "placeholder": "Type the flight authority…",
+    "all": "All flight authorities",
+    "search": "Search flight authorities…",
+    "clear": "Clear flight authority filter"
+  },
   "risk": {
     "title": "FRAT score",
     "short": "FRAT",
@@ -1215,6 +1225,7 @@
   "reports": {
     "byCrew": "By crew member",
     "byMission": "By mission type",
+    "byAuthority": "By flight authority",
     "byRisk": "By risk level",
     "reportedBy": "Reported by",
     "closedOn": "Closed on",

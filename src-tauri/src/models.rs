@@ -103,6 +103,8 @@ pub struct Flight {
     #[serde(default)]
     pub mission: Option<crate::mission::Mission>,
     #[serde(default)]
+    pub authority: Option<crate::authority::Authority>,
+    #[serde(default)]
     pub risk: Option<crate::risk::Risk>,
     #[serde(default)]
     pub tags: Vec<FlightTag>,

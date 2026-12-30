@@ -3,7 +3,7 @@
  */
 
 import type {
-  AdsbSummaryPage, CrewMember, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, Mission, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
+  AdsbSummaryPage, Authority, CrewMember, Defect, DefectDetails, DefectUpdate, DetailPage, DroneUsage, Equipment, EquipmentDetails, EquipmentType, Flight, FlightDataResponse, FlightHealth, FlightTag, FlightWeather, ImportResult, MaintenanceLog, Mission, NewDefect, NewEquipment, NewMaintenanceLog, OverviewStats,
   Pilot,
   PilotDetails,
   PilotEdit,
@@ -342,6 +342,14 @@ export async function setMission(flightId: number, mission: Mission | null): Pro
   return fetchJson<Mission | null>('/flights/mission', {
     method: 'PUT',
     body: JSON.stringify({ flight_id: flightId, mission }),
+  });
+}
+
+/** Set the rules a flight was flown under, or null for not set. Returns them as the server saved them. */
+export async function setAuthority(flightId: number, authority: Authority | null): Promise<Authority | null> {
+  return fetchJson<Authority | null>('/flights/authority', {
+    method: 'PUT',
+    body: JSON.stringify({ flight_id: flightId, authority }),
   });
 }
 

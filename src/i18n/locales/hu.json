@@ -553,6 +553,7 @@
     "flightPilot": "Pilóta",
     "flightCrew": "Személyzet",
     "missionType": "Küldetés típusa",
+    "flightAuthority": "Repülési engedély",
     "fratScore": "FRAT-pontszám",
     "pilotName": "Pilóta Neve",
     "defaultTitle": "Repülési Szabályozási Jelentés",
@@ -1108,6 +1109,15 @@
     "search": "Küldetéstípus keresése…",
     "clear": "Küldetéstípus-szűrő törlése"
   },
+  "authority": {
+    "title": "Repülési engedély",
+    "short": "Engedély",
+    "none": "Nincs",
+    "placeholder": "Írd be a repülési engedélyt…",
+    "all": "Minden engedély",
+    "search": "Engedély keresése…",
+    "clear": "Engedélyszűrő törlése"
+  },
   "risk": {
     "title": "FRAT-pontszám",
     "short": "FRAT",
@@ -1215,6 +1225,7 @@
   "reports": {
     "byCrew": "Személyzet szerint",
     "byMission": "Küldetéstípus szerint",
+    "byAuthority": "Repülési engedély szerint",
     "byRisk": "Kockázati szint szerint",
     "reportedBy": "Jelentette",
     "closedOn": "Lezárva",

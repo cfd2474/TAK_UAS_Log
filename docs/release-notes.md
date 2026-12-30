@@ -4,6 +4,12 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.29.0 — 2026-12-29
+
+- **Flight authority:** record whether a flight was flown under **107**, **91**, a **COA**, **COW** or **SGI**, **None**, or **Other** with your own text, next to the mission type on the flight page. See the [manual](../docs/manual.md#flight-authority).
+- Filter flights by flight authority, and see it in the new **By flight authority** report, the **Flight log** report, the HTML report and backups.
+- **Fixed:** text in the filter lists was hard to read when the app was dark and the computer was set to light, or the other way round.
+
 ## v4.28.0 — 2026-12-29
 
 - **Title card on the flight page:** the flight's name, place and start, and the aircraft, controller, batteries and payloads it was flown with, each with model, serial number and firmware. It replaces the labels at the top and **Flown with** in the Health section. See the [manual](../docs/manual.md#title-card).

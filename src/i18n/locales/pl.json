@@ -548,6 +548,7 @@
     "flightPilot": "Pilot",
     "flightCrew": "Załoga",
     "missionType": "Rodzaj misji",
+    "flightAuthority": "Zezwolenie na lot",
     "fratScore": "Wynik FRAT",
     "pilotName": "Imię Pilota",
     "defaultTitle": "Raport Regulacji Lotów",
@@ -1103,6 +1104,15 @@
     "search": "Szukaj rodzajów misji…",
     "clear": "Wyczyść filtr rodzaju misji"
   },
+  "authority": {
+    "title": "Zezwolenie na lot",
+    "short": "Zezwolenie",
+    "none": "Brak",
+    "placeholder": "Wpisz zezwolenie na lot…",
+    "all": "Wszystkie zezwolenia",
+    "search": "Szukaj zezwoleń…",
+    "clear": "Wyczyść filtr zezwolenia"
+  },
   "risk": {
     "title": "Wynik FRAT",
     "short": "FRAT",
@@ -1210,6 +1220,7 @@
   "reports": {
     "byCrew": "Według członka załogi",
     "byMission": "Według typu misji",
+    "byAuthority": "Według zezwolenia na lot",
     "byRisk": "Według poziomu ryzyka",
     "reportedBy": "Zgłosił(a)",
     "closedOn": "Zamknięto",

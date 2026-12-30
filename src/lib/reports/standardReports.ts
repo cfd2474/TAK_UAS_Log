@@ -48,12 +48,16 @@ const REPORTS: Omit<StandardReport, 'filters'>[] = [
     columns: ['mission', ...USAGE, 'pilotCount', 'aircraftCount', 'lastFlight'], sort: MOST_FLOWN,
   },
   {
+    id: 'authority', title: 'reports.byAuthority', grouping: 'authority', period: LAST_12_MONTHS,
+    columns: ['authority', ...USAGE, 'pilotCount', 'aircraftCount', 'lastFlight'], sort: MOST_FLOWN,
+  },
+  {
     id: 'risk', title: 'reports.byRisk', grouping: 'risk', period: LAST_12_MONTHS,
     columns: ['fratLevel', ...USAGE, 'pilotCount', 'aircraftCount', 'lastFlight'], sort: MOST_FLOWN,
   },
   {
     id: 'flights', title: 'reports.flightLog', grouping: 'flight', period: { preset: 'thisMonth' },
-    columns: ['start', 'flight', 'mission', 'fratScore', 'fratLevel', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'flightTime', 'distance', 'maxAltitude'],
+    columns: ['start', 'flight', 'mission', 'authority', 'fratScore', 'fratLevel', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'flightTime', 'distance', 'maxAltitude'],
     sort: { key: 'start', descending: true },
   },
   {

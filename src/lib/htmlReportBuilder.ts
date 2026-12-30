@@ -8,6 +8,7 @@
 
 import appLogo from '@/assets/icon-small.png?inline';
 import { CREW_ROLE_LABEL, crewLabel } from '@/lib/crew';
+import { authorityLabel } from '@/lib/authority';
 import { missionLabel } from '@/lib/mission';
 import { RISK_LEVEL_LABEL } from '@/lib/risk';
 import { pilotLabel } from '@/lib/pilots';
@@ -43,6 +44,7 @@ export interface HtmlReportFieldConfig {
   flightPilot: boolean;
   flightCrew: boolean;
   missionType: boolean;
+  flightAuthority: boolean;
   fratScore: boolean;
 
   // Equipment
@@ -93,6 +95,7 @@ export const DEFAULT_FIELD_CONFIG: HtmlReportFieldConfig = {
   flightPilot: true,
   flightCrew: true,
   missionType: true,
+  flightAuthority: true,
   fratScore: true,
   aircraftName: true,
   droneModel: true,
@@ -139,6 +142,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
       { key: 'flightPilot', label: 'Pilot' },
       { key: 'flightCrew', label: 'Crew' },
       { key: 'missionType', label: 'Mission Type' },
+      { key: 'flightAuthority', label: 'Flight Authority' },
       { key: 'fratScore', label: 'FRAT Score' },
     ],
   },
@@ -468,6 +472,7 @@ function buildFlightColumns(
     generalItems.push({ label: tr('report.takeoffLocation', 'Takeoff Location'), value: lat != null && lon != null ? `${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}` : '—' });
   }
   if (fc.missionType && fd.flight.mission) generalItems.push({ label: tr('report.missionType', 'Mission Type'), value: esc(missionLabel(fd.flight.mission, (key) => tr(key, key))) });
+  if (fc.flightAuthority && fd.flight.authority) generalItems.push({ label: tr('report.flightAuthority', 'Flight Authority'), value: esc(authorityLabel(fd.flight.authority, (key) => tr(key, key))) });
   if (fc.fratScore && fd.flight.risk) {
     const { score, level, notes, approvedBy } = fd.flight.risk;
     const lines = [

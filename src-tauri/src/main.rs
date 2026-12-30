@@ -4,6 +4,8 @@
 //!
 //! Licensed under the GNU Affero General Public License v3.0. See the LICENSE file for details.
 
+mod authority;
+mod authority_api;
 mod airdata_parser;
 mod api;
 mod battery_pairs;

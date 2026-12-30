@@ -91,7 +91,12 @@ export interface CrewMember {
 }
 
 /** What a flight was for. */
-export type Mission = { type: 'incident' } | { type: 'training' } | { type: 'other'; text: string };
+export type Mission = { type: 'incident' | 'training' } | { type: 'other'; text: string };
+
+/** The rules a flight was flown under. "none" is an answer; a flight without one has null. */
+export type Authority =
+  | { type: 'part107' | 'part91' | 'coa' | 'cow' | 'sgi' | 'none' }
+  | { type: 'other'; text: string };
 
 export type RiskLevel = 'low' | 'medium' | 'high';
 
@@ -230,6 +235,7 @@ export interface Flight {
   pilot?: Pilot | null;
   crew?: CrewMember[];
   mission?: Mission | null;
+  authority?: Authority | null;
   risk?: Risk | null;
 }
 

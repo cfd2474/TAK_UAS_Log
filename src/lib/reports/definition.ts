@@ -1,7 +1,7 @@
 /** What a report shows. Ready-made and saved reports are both described this way. */
 
 export const REPORT_GROUPINGS = [
-  'month', 'year', 'aircraft', 'pilot', 'crew', 'agency', 'battery', 'payload', 'mission', 'risk', 'flight',
+  'month', 'year', 'aircraft', 'pilot', 'crew', 'agency', 'battery', 'payload', 'mission', 'authority', 'risk', 'flight',
   'maintenance', 'maintenanceStatus', 'defect',
 ] as const;
 export type ReportGrouping = typeof REPORT_GROUPINGS[number];
@@ -35,6 +35,7 @@ export const REPORT_COLUMNS = {
   batteries: { label: 'equipment.batteries', kind: 'text' },
   payloads: { label: 'equipment.payloads', kind: 'text' },
   mission: { label: 'mission.title', kind: 'text' },
+  authority: { label: 'authority.title', kind: 'text' },
   fratScore: { label: 'risk.title', kind: 'count' },
   fratLevel: { label: 'risk.level', kind: 'text' },
   notes: { label: 'equipment.notes', kind: 'text' },
@@ -122,8 +123,9 @@ const COLUMNS_BY_GROUPING: Record<ReportGrouping, ReportColumn[]> = {
   battery: ['name', 'model', 'serial', 'agency', 'cycles', ...FIGURES],
   payload: ['name', 'type', 'model', 'serial', 'agency', ...FIGURES],
   mission: ['mission', ...FIGURES],
+  authority: ['authority', ...FIGURES],
   risk: ['fratLevel', ...FIGURES],
-  flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'mission', 'fratScore', 'fratLevel', ...FLIGHT_FIGURES, 'notes'],
+  flight: ['start', 'flight', 'pilot', 'agency', 'aircraft', 'batteries', 'payloads', 'mission', 'authority', 'fratScore', 'fratLevel', ...FLIGHT_FIGURES, 'notes'],
   maintenance: ['date', 'service', 'type', 'name', 'serial', 'agency', 'comment'],
   defect: ['occurredOn', 'type', 'name', 'serial', 'agency', 'defect', 'severity', 'stage', 'flight', 'reportedBy', 'closedOn', 'daysOpen'],
   maintenanceStatus: ['type', 'name', 'model', 'serial', 'agency', 'cycles', 'service', 'status', 'flightsSince', 'hoursSince', 'lastMaintenance'],

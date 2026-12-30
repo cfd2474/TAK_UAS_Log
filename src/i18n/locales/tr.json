@@ -553,6 +553,7 @@
     "flightPilot": "Pilot",
     "flightCrew": "Ekip",
     "missionType": "Görev türü",
+    "flightAuthority": "Uçuş izni",
     "fratScore": "FRAT puanı",
     "pilotName": "Pilot Adı",
     "defaultTitle": "Uçuş Yönetmeliği Raporu",
@@ -1108,6 +1109,15 @@
     "search": "Görev türü ara…",
     "clear": "Görev türü filtresini temizle"
   },
+  "authority": {
+    "title": "Uçuş izni",
+    "short": "İzin",
+    "none": "Yok",
+    "placeholder": "Uçuş iznini yazın…",
+    "all": "Tüm uçuş izinleri",
+    "search": "Uçuş izni ara…",
+    "clear": "Uçuş izni filtresini temizle"
+  },
   "risk": {
     "title": "FRAT puanı",
     "short": "FRAT",
@@ -1215,6 +1225,7 @@
   "reports": {
     "byCrew": "Ekip üyesine göre",
     "byMission": "Görev türüne göre",
+    "byAuthority": "Uçuş iznine göre",
     "byRisk": "Risk düzeyine göre",
     "reportedBy": "Bildiren",
     "closedOn": "Kapanış tarihi",

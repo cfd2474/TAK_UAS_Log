@@ -550,6 +550,7 @@
     "flightPilot": "Piloot",
     "flightCrew": "Bemanning",
     "missionType": "Missietype",
+    "flightAuthority": "Vliegtoestemming",
     "fratScore": "FRAT-score",
     "pilotName": "Pilootnaam",
     "defaultTitle": "Rapport Vluchtvoorschriften",
@@ -1105,6 +1106,15 @@
     "search": "Missietypen zoeken…",
     "clear": "Missietypefilter wissen"
   },
+  "authority": {
+    "title": "Vliegtoestemming",
+    "short": "Toestemming",
+    "none": "Geen",
+    "placeholder": "Typ de vliegtoestemming…",
+    "all": "Alle toestemmingen",
+    "search": "Toestemmingen zoeken…",
+    "clear": "Toestemmingsfilter wissen"
+  },
   "risk": {
     "title": "FRAT-score",
     "short": "FRAT",
@@ -1212,6 +1222,7 @@
   "reports": {
     "byCrew": "Per crewlid",
     "byMission": "Per missietype",
+    "byAuthority": "Per vliegtoestemming",
     "byRisk": "Per risiconiveau",
     "reportedBy": "Gemeld door",
     "closedOn": "Gesloten op",

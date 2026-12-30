@@ -21,6 +21,8 @@ mod weather_store;
 pub use weather_store::{FlightWeather, WeatherTask};
 #[path = "flight_record.rs"]
 mod flight_record;
+#[path = "authority_store.rs"]
+mod authority_store;
 #[path = "mission_store.rs"]
 mod mission_store;
 #[path = "pilot_store.rs"]
@@ -78,6 +80,9 @@ pub enum DatabaseError {
 
     #[error("Invalid mission type: {0}")]
     InvalidMission(&'static str),
+
+    #[error("Invalid flight authority: {0}")]
+    InvalidAuthority(&'static str),
 
     #[error("Invalid risk assessment: {0}")]
     InvalidRisk(&'static str),
@@ -556,6 +561,7 @@ impl Database {
         conn.execute_batch(weather_store::CREATE_TABLE)?;
         crew_store::CREWS.create_table(&conn)?;
         mission_store::MISSIONS.create_table(&conn)?;
+        authority_store::AUTHORITIES.create_table(&conn)?;
         risk_store::RISKS.create_table(&conn)?;
 
         // Run type optimization migration (DOUBLE -> FLOAT for non-critical metrics)
@@ -1377,6 +1383,7 @@ impl Database {
                     pilot: linked_pilot(row, &pilots)?,
                     crew: Vec::new(),
                     mission: None,
+                    authority: None,
                     risk: None,
                     batteries: Vec::new(),
                     id: row.get(0)?,
@@ -1429,11 +1436,13 @@ impl Database {
         }
         let mut crews = crew_store::by_flight(&conn, &pilots)?;
         let mut missions = mission_store::MISSIONS.load(&conn)?;
+        let mut authorities = authority_store::AUTHORITIES.load(&conn)?;
         let mut risks = risk_store::RISKS.load(&conn)?;
         for f in &mut flights {
             f.batteries = battery_map.remove(&f.id).unwrap_or_default();
             f.crew = crews.remove(&f.id).unwrap_or_default();
             f.mission = missions.remove(&f.id);
+            f.authority = authorities.remove(&f.id);
             f.risk = risks.remove(&f.id);
         }
         // Load all tags and attach to flights
@@ -1505,6 +1514,7 @@ impl Database {
                         pilot: linked_pilot(row, &pilots)?,
                         crew: Vec::new(),
                         mission: None,
+                        authority: None,
                         risk: None,
                         batteries: Vec::new(),
                         id: row.get(0)?,
@@ -1553,9 +1563,11 @@ impl Database {
             .collect::<Result<Vec<_>, _>>()?;
         let mut crews = crew_store::by_flight(&conn, &pilots)?;
         let mut missions = mission_store::MISSIONS.load(&conn)?;
+        let mut authorities = authority_store::AUTHORITIES.load(&conn)?;
         let mut risks = risk_store::RISKS.load(&conn)?;
         flight.crew = crews.remove(&flight_id).unwrap_or_default();
         flight.mission = missions.remove(&flight_id);
+        flight.authority = authorities.remove(&flight_id);
         flight.risk = risks.remove(&flight_id);
         // Load tags for this flight
         if let Ok(mut stmt) =
@@ -1919,6 +1931,7 @@ impl Database {
         weather_store::forget(&conn, Some(flight_id))?;
         crew_store::CREWS.forget(&conn, Some(flight_id))?;
         mission_store::MISSIONS.forget(&conn, Some(flight_id))?;
+        authority_store::AUTHORITIES.forget(&conn, Some(flight_id))?;
         risk_store::RISKS.forget(&conn, Some(flight_id))?;
         conn.execute(
             "DELETE FROM telemetry WHERE flight_id = ?",
@@ -1961,6 +1974,7 @@ impl Database {
         weather_store::forget(&conn, None)?;
         crew_store::CREWS.forget(&conn, None)?;
         mission_store::MISSIONS.forget(&conn, None)?;
+        authority_store::AUTHORITIES.forget(&conn, None)?;
         risk_store::RISKS.forget(&conn, None)?;
         conn.execute("DELETE FROM telemetry", params![])?;
         let _ = conn.execute("DELETE FROM flight_tags", params![]);
@@ -3476,6 +3490,7 @@ impl Database {
             "flight_weather",
             "flight_crew",
             "flight_mission",
+            "flight_authority",
             "flight_risk",
         ] {
             conn.execute_batch(&format!(
@@ -3555,6 +3570,7 @@ impl Database {
             "flight_weather.parquet",
             "flight_crew.parquet",
             "flight_mission.parquet",
+            "flight_authority.parquet",
             "flight_risk.parquet",
             "flights.parquet",
             "telemetry.parquet",
@@ -3815,11 +3831,12 @@ impl Database {
             ));
         }
 
-        // --- Restore crews, mission types and risks (may not exist in old backups) ---
+        // --- Restore crews, mission types, flight authorities and risks (may not exist in old backups) ---
         // Before the pilots, which may give crew members another record ID.
         for records in [
             crew_store::CREWS,
             mission_store::MISSIONS,
+            authority_store::AUTHORITIES,
             risk_store::RISKS,
         ] {
             let path = temp_dir.join(format!("{}.parquet", records.table));

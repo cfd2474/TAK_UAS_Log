@@ -87,7 +87,7 @@ The application is divided into three main areas:
 | Section | Content |
 |---------|---------|
 | **Title card** | Name, place and start of the flight, and what it was flown with |
-| **Below it** | Pilot and crew, mission type, FRAT score, notes and key figures |
+| **Below it** | Pilot and crew, mission type, flight authority, FRAT score, notes and key figures |
 | **Middle** | Telemetry charts and the interactive 3D flight map with replay controls |
 | **Bottom** | Health, defects and all flight data |
 
@@ -360,6 +360,16 @@ Record what a flight was for, above the notes on the flight page:
 
 The mission type appears in the HTML report, in the **Flight log** report on the Reports page and in backups. Exported flight logs do not contain it. If you delete a flight and import its log again, the mission type returns.
 
+### Flight Authority
+
+Record the rules a flight was flown under, next to the mission type:
+
+- Choose **107**, **91**, **COA**, **COW** or **SGI**. It is saved at once.
+- Choose **Other** to type your own, and select **Save**. Texts you entered on other flights are suggested. The limit is 200 characters.
+- Choose **None** if the flight had no authority. This is an answer of its own, unlike **Not set**, which means nobody has recorded it yet.
+
+The flight authority appears in the HTML report, in the **Flight log** and **By flight authority** reports on the Reports page and in backups. Exported flight logs do not contain it. If you delete a flight and import its log again, the flight authority returns.
+
 ### FRAT Score
 
 Record the result of a flight risk assessment (FRAT) that you did on your own form:
@@ -469,6 +479,11 @@ Click the **Filters** header in the sidebar to expand or collapse the filter sec
 - Appears once a flight has a [mission type](#mission-type)
 - Shows flights of any of the selected types, or flights with **No mission type**
 
+#### Flight Authority Filter
+
+- Appears once a flight has a [flight authority](#flight-authority)
+- Shows flights with any of the selected authorities. **None** and **Not set** are separate entries
+
 #### Risk Level Filter
 
 - Appears once a flight has a [FRAT score](#frat-score)
@@ -504,7 +519,7 @@ Click the **Filters** header in the sidebar to expand or collapse the filter sec
 #### Saved Filter Profiles
 
 - Use the **Saved** dropdown to apply a previously saved filter preset
-- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, mission type, risk level, tags, color, duration, altitude, distance)
+- Click **Save filter** to store the current scroll-box filter state (date, drone, battery, controller, agency, pilot, crew, mission type, flight authority, risk level, tags, color, duration, altitude, distance)
 - If you save with an existing name, the preset is overwritten
 - Presets can be deleted from the dropdown using inline confirmation
 - **None** and the currently selected preset cannot be deleted
@@ -1002,7 +1017,7 @@ A row belongs to a listed pilot when the agency and pilot ID match, or, when nei
 
 ### Reports page
 
-**Reports**, next to Pilots, has ready-made reports: monthly and annual stats, by aircraft, pilot, crew member, agency, battery, payload, mission type and risk level, a flight log, maintenance done, maintenance status and defects.
+**Reports**, next to Pilots, has ready-made reports: monthly and annual stats, by aircraft, pilot, crew member, agency, battery, payload, mission type, flight authority and risk level, a flight log, maintenance done, maintenance status and defects.
 
 - Choose a report, then a **Period**: a preset, or **Custom** with a first and last day. Reports count all flights in the period, whatever the sidebar filters.
 - A flight belongs to the day it was where it took off. Flights without a date are only included in **All time**.

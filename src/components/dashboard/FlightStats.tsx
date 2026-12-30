@@ -10,6 +10,7 @@ import { buildCsv, buildJson, buildGpx, buildKml, buildKmlRelative } from '@/lib
 import { useMemo, useState } from 'react';
 import { WeatherModal } from './WeatherModal';
 import { HtmlReportModal } from './HtmlReportModal';
+import { FlightAuthority } from './FlightAuthority';
 import { FlightMission } from './FlightMission';
 import { FlightRisk } from './FlightRisk';
 import { FlightNotes } from './FlightNotes';
@@ -182,7 +183,10 @@ export function FlightStats({ data, health, heightAboveGround }: FlightStatsProp
     <div className="bg-drone-secondary border-b border-gray-700 px-4 py-3">
       <FlightTitleCard data={data} health={health} />
       <FlightPeople key={`people-${flight.id}`} flight={flight} />
-      <FlightMission key={`mission-${flight.id}`} flight={flight} />
+      <div className="mb-3 flex flex-wrap items-start gap-x-6 gap-y-3">
+        <FlightMission key={`mission-${flight.id}`} flight={flight} />
+        <FlightAuthority key={`authority-${flight.id}`} flight={flight} />
+      </div>
       <FlightRisk key={`risk-${flight.id}`} flight={flight} />
       <FlightNotes key={flight.id} flightId={flight.id} notes={flight.notes ?? ''} />
 

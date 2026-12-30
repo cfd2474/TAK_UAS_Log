@@ -550,6 +550,7 @@
     "flightPilot": "パイロット",
     "flightCrew": "クルー",
     "missionType": "ミッション種別",
+    "flightAuthority": "飛行許可",
     "fratScore": "FRATスコア",
     "pilotName": "パイロット名",
     "defaultTitle": "飛行規制レポート",
@@ -1105,6 +1106,15 @@
     "search": "ミッション種別を検索…",
     "clear": "ミッション種別の絞り込みを解除"
   },
+  "authority": {
+    "title": "飛行許可",
+    "short": "許可",
+    "none": "なし",
+    "placeholder": "飛行許可を入力…",
+    "all": "すべての飛行許可",
+    "search": "飛行許可を検索…",
+    "clear": "飛行許可の絞り込みを解除"
+  },
   "risk": {
     "title": "FRATスコア",
     "short": "FRAT",
@@ -1212,6 +1222,7 @@
   "reports": {
     "byCrew": "クルー別",
     "byMission": "ミッション種別",
+    "byAuthority": "飛行許可別",
     "byRisk": "リスクレベル別",
     "reportedBy": "報告者",
     "closedOn": "完了日",

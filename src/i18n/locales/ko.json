@@ -550,6 +550,7 @@
     "flightPilot": "조종사",
     "flightCrew": "승무원",
     "missionType": "임무 유형",
+    "flightAuthority": "비행 승인",
     "fratScore": "FRAT 점수",
     "pilotName": "조종사 이름",
     "defaultTitle": "비행 규정 보고서",
@@ -1105,6 +1106,15 @@
     "search": "임무 유형 검색…",
     "clear": "임무 유형 필터 지우기"
   },
+  "authority": {
+    "title": "비행 승인",
+    "short": "승인",
+    "none": "없음",
+    "placeholder": "비행 승인 입력…",
+    "all": "모든 비행 승인",
+    "search": "비행 승인 검색…",
+    "clear": "비행 승인 필터 지우기"
+  },
   "risk": {
     "title": "FRAT 점수",
     "short": "FRAT",
@@ -1212,6 +1222,7 @@
   "reports": {
     "byCrew": "승무원별",
     "byMission": "임무 유형별",
+    "byAuthority": "비행 승인별",
     "byRisk": "위험 수준별",
     "reportedBy": "보고자",
     "closedOn": "종료일",

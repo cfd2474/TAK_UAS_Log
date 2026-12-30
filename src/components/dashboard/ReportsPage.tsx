@@ -5,6 +5,7 @@ import { Dialog } from '@/components/ui/Dialog';
 import { sortRows, SortableTable, type TableColumn } from '@/components/ui/SortableTable';
 import { downloadFile, listPilots } from '@/lib/api';
 import { CREW_ROLE_LABEL } from '@/lib/crew';
+import { authorityLabel } from '@/lib/authority';
 import { missionLabel } from '@/lib/mission';
 import { serviceName } from '@/lib/maintenance';
 import { RISK_FILTER_LABEL, RISK_LEVEL_LABEL } from '@/lib/risk';
@@ -121,6 +122,7 @@ export function ReportsPage({ flights, unitPrefs }: { flights: Flight[]; unitPre
       noPilot: t('pilots.noPilot'), noAgency: t('pilots.noAgency'), noDate: t('reports.noDate'),
       noMission: t('mission.none'), crewRole: (role) => t(CREW_ROLE_LABEL[role]),
       riskGroup: (key) => t(RISK_FILTER_LABEL.find(([value]) => value === key)![1]),
+      noAuthority: t('mission.notSet'), authority: (authority) => authorityLabel(authority, t),
       mission: (mission) => missionLabel(mission, t), riskLevel: (level) => t(RISK_LEVEL_LABEL[level]),
       service: (service) => serviceName(service, services) || t('services.general'),
       type: (type, component) => componentLabel(component) || t(TYPE_NAME[type]),

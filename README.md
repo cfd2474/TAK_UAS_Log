@@ -83,7 +83,7 @@
 - **Flight weather**: Each flight keeps the airport weather report (METAR) of the nearest station around takeoff, added by the server after import.
 - **Alerts**: One page, with a count on its button, for open defects, maintenance that is due, battery and aircraft health warnings, and pilot licenses about to expire.
 - **Height Above Ground**: Height over the ground directly below the aircraft, not just over the takeoff point, from the terrain data of the 3D map.
-- **Reports**: Monthly and annual stats, use by aircraft, pilot, crew member, agency, battery, payload, mission type and risk level, a flight log, maintenance and defect reports, for any period. Create your own or modify a ready-made one. Export as CSV, print or save as PDF.
+- **Reports**: Monthly and annual stats, use by aircraft, pilot, crew member, agency, battery, payload, mission type, flight authority and risk level, a flight log, maintenance and defect reports, for any period. Create your own or modify a ready-made one. Export as CSV, print or save as PDF.
 - **Maintenance Tracking**: Separate intervals for each kind of service, such as propellers, motors or firmware checks, by flights, hours or days, with color-coded progress bars and date-based maintenance recording.
 - **Exports**: CSV, JSON, GPX, KML, and Summary CSV export. FlyCard generator for shareable 1080x1080 social media images.
 - **HTML Report**: Generate a configurable, print-ready flight regulation report (A4 layout) with selectable field groups, weather data, and day-by-day grouping. Can be printed as PDF via Ctrl+P. Pilot name and field preferences can be customized and will persist across sessions.
@@ -93,6 +93,7 @@
 - **Backup & Restore**: Export/import the full database across instances.
 - **Pilots and Agencies**: Give each flight a pilot (name, pilot ID, agency), filter by pilot or agency, and see flights, hours and distance for each in the Overview. The summary follows the active filters and downloads as CSV. Pilots found in logs are saved and stay listed after their flights are deleted, until you delete them on the **Pilots** page. That page also keeps each pilot's type (Part 107, COA/COW or Other), license number with issue and expiry date, and notes, warns before a license expires, shows recent and night flights, and imports pilots from a CSV file.
 - **Mission Type**: Mark each flight as an incident, training or anything else you type, and filter flights by it.
+- **Flight Authority**: Record whether each flight was flown under 107, 91, a COA, a COW, an SGI, none or something else you type, and filter and report by it.
 - **FRAT Score**: Record the total of your own flight risk assessment with each flight, who approved it and how the risk was lowered. Risk levels follow limits you set.
 - **Flight Crew**: Record who helped with a flight besides the pilot, such as visual observers and payload operators, from the pilot list or by name. Filter flights by crew member; crew time is counted separately from pilot time.
 - **Profile System**: Create multiple profiles to separate flight data by pilot, drone fleet, or purpose. Each profile has its own database, config, uploads, and sync folder.Optionally lock any profile (including the default) with a password.

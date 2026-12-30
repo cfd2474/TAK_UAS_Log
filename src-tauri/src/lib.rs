@@ -1,3 +1,5 @@
+pub mod authority;
+pub mod authority_api;
 pub mod airdata_parser;
 pub mod api;
 pub mod battery_pairs;

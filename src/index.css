@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+/* `dark:` styles follow the theme of the app, not that of the computer. */
+@custom-variant dark (&:where(.theme-dark, .theme-dark *));
+
 body.theme-light .text-gray-400 {
   color: #64748b !important;
 }

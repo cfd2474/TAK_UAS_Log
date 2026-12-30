@@ -550,6 +550,7 @@
     "flightPilot": "Pilot",
     "flightCrew": "Crew",
     "missionType": "Einsatzart",
+    "flightAuthority": "Fluggenehmigung",
     "fratScore": "FRAT-Wert",
     "pilotName": "Pilotenname",
     "defaultTitle": "Flugvorschriften-Bericht",
@@ -1105,6 +1106,15 @@
     "search": "Einsatzarten suchen…",
     "clear": "Einsatzartfilter löschen"
   },
+  "authority": {
+    "title": "Fluggenehmigung",
+    "short": "Genehmigung",
+    "none": "Keine",
+    "placeholder": "Fluggenehmigung eingeben…",
+    "all": "Alle Fluggenehmigungen",
+    "search": "Fluggenehmigungen suchen…",
+    "clear": "Genehmigungsfilter löschen"
+  },
   "risk": {
     "title": "FRAT-Wert",
     "short": "FRAT",
@@ -1212,6 +1222,7 @@
   "reports": {
     "byCrew": "Nach Crewmitglied",
     "byMission": "Nach Einsatzart",
+    "byAuthority": "Nach Fluggenehmigung",
     "byRisk": "Nach Risikostufe",
     "reportedBy": "Gemeldet von",
     "closedOn": "Geschlossen am",

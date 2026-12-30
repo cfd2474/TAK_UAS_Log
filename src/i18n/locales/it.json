@@ -550,6 +550,7 @@
     "flightPilot": "Pilota",
     "flightCrew": "Equipaggio",
     "missionType": "Tipo di missione",
+    "flightAuthority": "Autorizzazione di volo",
     "fratScore": "Punteggio FRAT",
     "pilotName": "Nome Pilota",
     "defaultTitle": "Report Regolamenti di Volo",
@@ -1106,6 +1107,15 @@
     "search": "Cerca tipi di missione…",
     "clear": "Cancella filtro tipo di missione"
   },
+  "authority": {
+    "title": "Autorizzazione di volo",
+    "short": "Autorizzazione",
+    "none": "Nessuna",
+    "placeholder": "Scrivi l’autorizzazione di volo…",
+    "all": "Tutte le autorizzazioni",
+    "search": "Cerca autorizzazioni…",
+    "clear": "Cancella filtro autorizzazione"
+  },
   "risk": {
     "title": "Punteggio FRAT",
     "short": "FRAT",
@@ -1213,6 +1223,7 @@
   "reports": {
     "byCrew": "Per membro dell’equipaggio",
     "byMission": "Per tipo di missione",
+    "byAuthority": "Per autorizzazione di volo",
     "byRisk": "Per livello di rischio",
     "reportedBy": "Segnalato da",
     "closedOn": "Chiuso il",

@@ -2,13 +2,14 @@ import type { NamedEquipmentRow } from '@/lib/equipment';
 import { CREW_ROLES, crewKey, crewTime } from '@/lib/crew';
 import { currentState, DEFECT_SEVERITIES, DEFECT_STAGES, equipmentKey, isClosed } from '@/lib/defects';
 import { mostUrgent, STATE_URGENCY } from '@/lib/maintenance';
+import { authorityFilterKey } from '@/lib/authority';
 import { missionFilterKey } from '@/lib/mission';
 import { flightLocalTime } from '@/lib/flightTime';
 import { agencyFilterKey, agencyKey, pilotFilterKey, pilotName } from '@/lib/pilots';
 import { RISK_FILTER_LABEL, riskFilterKey } from '@/lib/risk';
 import { summaryTotal } from '@/lib/pilotSummary';
 import { normalizeSerial } from '@/lib/utils';
-import type { CrewMember, CrewRole, Defect, EquipmentType, Flight, MaintenanceLog, Mission, Pilot, RiskLevel, ServiceRef } from '@/types';
+import type { Authority, CrewMember, CrewRole, Defect, EquipmentType, Flight, MaintenanceLog, Mission, Pilot, RiskLevel, ServiceRef } from '@/types';
 import { hasPeriod, NO_FILTERS, type ReportColumn, type ReportDefinition, type ReportFilters, type ReportGrouping } from './definition';
 import { inRange, periodRange, periodsBetween, toDay, type DayRange } from './period';
 
@@ -42,6 +43,8 @@ export interface ReportSource {
     noDate: string;
     noMission: string;
     mission: (mission: Mission) => string;
+    noAuthority: string;
+    authority: (authority: Authority) => string;
     riskLevel: (level: RiskLevel) => string;
     /** Of a value of `riskFilterKey`. */
     riskGroup: (key: string) => string;
@@ -162,6 +165,15 @@ function byMission(flights: DatedFlight[], { text }: ReportSource): Group[] {
   });
 }
 
+function byAuthority(flights: DatedFlight[], { text }: ReportSource): Group[] {
+  return Array.from(groupBy(flights, ({ flight }) => authorityFilterKey(flight)), ([key, items]) => {
+    const { authority } = items[0].flight;
+    return authority
+      ? { key, cells: { authority: text.authority(authority) }, flights: items }
+      : { key, cells: { authority: text.noAuthority }, flights: items, last: true };
+  });
+}
+
 function byRisk(flights: DatedFlight[], { text }: ReportSource): Group[] {
   const groups = groupBy(flights, ({ flight }) => riskFilterKey(flight));
   return RISK_FILTER_LABEL.flatMap(([key]) => {
@@ -230,6 +242,7 @@ function eachFlight(flights: DatedFlight[], source: ReportSource): Group[] {
         pilot: flight.pilot && pilotName(flight.pilot), agency: flight.pilot?.agency ?? null,
         aircraft: aircraft(flight), batteries: batteries(flight), payloads: payloads(flight),
         mission: flight.mission ? source.text.mission(flight.mission) : null,
+        authority: flight.authority ? source.text.authority(flight.authority) : null,
         fratScore: flight.risk?.score ?? null,
         fratLevel: flight.risk?.level ? source.text.riskLevel(flight.risk.level) : null, notes: flight.notes ?? null,
       },
@@ -246,6 +259,7 @@ function groupFlights(flights: DatedFlight[], crewed: DatedFlight[], grouping: R
     case 'pilot': return byPilot(flights, crewed, source);
     case 'crew': return byCrew(flights, source);
     case 'mission': return byMission(flights, source);
+    case 'authority': return byAuthority(flights, source);
     case 'risk': return byRisk(flights, source);
     case 'agency': return byAgency(flights, source);
     case 'aircraft':
