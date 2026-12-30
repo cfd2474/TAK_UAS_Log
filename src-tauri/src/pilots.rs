@@ -164,6 +164,14 @@ impl PilotDetails {
         Ok(details)
     }
 
+    /// Equal in every field, whatever the capital letters.
+    pub fn reads_like(&self, other: &Self) -> bool {
+        let same = |a: &str, b: &str| a.to_lowercase() == b.to_lowercase();
+        same(&self.agency, &other.agency)
+            && same(&self.name, &other.name)
+            && same(&self.pilot_id, &other.pilot_id)
+    }
+
     /// The same ID within an agency, or with no ID the same name within an
     /// agency, ignoring case. The flight app uses this rule too; keep them equal.
     pub fn same_pilot(&self, other: &Self) -> bool {

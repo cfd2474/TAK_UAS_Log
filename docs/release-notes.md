@@ -4,6 +4,10 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.35.0 — 2026-12-30
+
+- **Corrected pilots stay one pilot:** after you change a pilot's name, pilot ID or agency, uploads that still carry the old details go to the corrected pilot instead of adding a second one. Agency, name and pilot ID all have to match the old details, so flights of somebody else who has the old ID now are not mixed up. It works for changes made from this version on. See the [manual](../docs/manual.md#pilots-page).
+
 ## v4.34.0 — 2026-12-30
 
 - **Pilot list for flight apps:** a flight app such as TAKPilot2 can download the profile's pilots as a CSV file with name, agency and pilot ID, so that a pilot is chosen instead of typed. Every upload key can do this; license details, dates and notes are never included. The app has to support it, see the [upload guide](../docs/upload-api.md#download-the-pilot-list).

@@ -1243,6 +1243,7 @@ Record what is wrong with an aircraft, battery, payload or controller, and what 
 
 - Pilots appear by themselves when a flight log names them. Select **Add pilot** to add one yourself.
 - Select **Edit** to set the agency, name, pilot ID, pilot type (**Part 107**, **COA/COW** or **Other**), license number, issue and expiry date, and notes. A changed name, pilot ID or agency shows on all the pilot's flights.
+- If a flight app still sends the details from before a change, its flights go to the corrected pilot. Agency, name and pilot ID all have to be as they were, because an ID alone may belong to somebody else by now. This works for changes made since version 4.35.0.
 - Only pilots without flights can be deleted. First give their flights to another pilot, and remove them from every crew.
 - **Crew flights** and **Crew time** count the flights a pilot helped with as [crew](#flight-crew). They are not part of the flights and flight time.
 - Pilot type, license details and notes are only shown on this page. [Alerts](#alerts-page) also shows a pilot's name and expiry date when a license is about to expire or has expired. Flights, exports, reports and the list for [flight apps](#device-uploads) do not contain them. Backups do, so keep those safe.

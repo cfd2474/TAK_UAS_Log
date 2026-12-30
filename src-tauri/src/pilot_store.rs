@@ -3,11 +3,9 @@
 //! A record stays until a user deletes it: deleting flights never removes one.
 
 use super::equipment_store::in_transaction;
-use super::{crew_store, Database, DatabaseError};
+use super::{crew_store, former_pilot_store, Database, DatabaseError};
 use crate::import_row::ImportRow;
-use crate::pilots::{
-    Pilot, PilotCredentials, PilotDetails, PilotEdit, PilotListEntry, PilotType,
-};
+use crate::pilots::{Pilot, PilotCredentials, PilotDetails, PilotEdit, PilotListEntry, PilotType};
 use duckdb::{params, Connection};
 use std::collections::HashMap;
 use std::path::Path;
@@ -129,19 +127,41 @@ pub(super) fn by_id(conn: &Connection) -> Result<HashMap<String, Pilot>, Databas
     Ok(pilots.map(|p| (p.id.clone(), p)).collect())
 }
 
+/// The listed pilot a log means. Someone's old ID may be another pilot's now,
+/// so old details count before the ID only when they include the name.
+fn find(conn: &Connection, details: &PilotDetails) -> Result<Option<Pilot>, DatabaseError> {
+    let known = all(conn)?;
+    let listed = |matches: &dyn Fn(&Pilot) -> bool| known.iter().find(|p| matches(p)).cloned();
+    if let Some(pilot) = listed(&|p| p.details.reads_like(details)) {
+        return Ok(Some(pilot));
+    }
+    let former = former_pilot_store::find(conn, details)?;
+    let former = former.and_then(|id| listed(&|p| p.id == id));
+    let current = listed(&|p| p.details.same_pilot(details));
+    Ok(if details.name.is_empty() {
+        current.or(former)
+    } else {
+        former.or(current)
+    })
+}
+
 /// The record for the pilot named in a log, added to the list if new. Existing
 /// records win over the log, so corrections made here are not undone.
 pub(super) fn find_or_create(
     conn: &Connection,
     details: &PilotDetails,
 ) -> Result<String, DatabaseError> {
-    let known = all(conn)?;
-    let Some(pilot) = known.into_iter().find(|p| p.details.same_pilot(details)) else {
+    let Some(pilot) = find(conn, details)? else {
         let pilot = new_pilot(details.clone());
         insert(conn, &pilot)?;
         return Ok(pilot.id);
     };
     if pilot.details.name.is_empty() && !details.name.is_empty() {
+        let named = PilotDetails {
+            name: details.name.clone(),
+            ..pilot.details.clone()
+        };
+        former_pilot_store::remember(conn, &pilot, &named)?;
         conn.execute(
             "UPDATE pilots SET name = ? WHERE id = ?",
             params![details.name, pilot.id],
@@ -198,7 +218,11 @@ pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseE
             continue;
         }
         crew_store::replace_pilot(conn, &pilot.id, &current.id)?;
-        for table in ["flights", "flight_customizations"] {
+        for table in [
+            "flights",
+            "flight_customizations",
+            former_pilot_store::TABLE,
+        ] {
             conn.execute(
                 &format!("UPDATE {table} SET pilot_ref = ? WHERE pilot_ref = ?"),
                 params![current.id, pilot.id],
@@ -208,12 +232,9 @@ pub(super) fn restore(conn: &Connection, parquet: &Path) -> Result<(), DatabaseE
     Ok(())
 }
 
-fn require(conn: &Connection, id: &str) -> Result<(), DatabaseError> {
-    if all(conn)?.iter().any(|p| p.id == id) {
-        Ok(())
-    } else {
-        Err(DatabaseError::PilotNotFound)
-    }
+fn require(conn: &Connection, id: &str) -> Result<Pilot, DatabaseError> {
+    let pilot = all(conn)?.into_iter().find(|p| p.id == id);
+    pilot.ok_or(DatabaseError::PilotNotFound)
 }
 
 /// Clean details that no pilot other than `except` already has.
@@ -279,16 +300,20 @@ impl Database {
     /// Correct a pilot. All their flights show the change.
     pub fn update_pilot(&self, id: &str, edit: &PilotEdit) -> Result<Pilot, DatabaseError> {
         let conn = self.conn.lock().unwrap();
-        require(&conn, id)?;
+        let current = require(&conn, id)?;
         let credentials = checked_credentials(edit)?;
         let details = checked(&conn, &edit.details, Some(id))?;
-        conn.execute(
-            "UPDATE pilots SET name = ?, pilot_id = ?, agency = ? WHERE id = ?",
-            params![details.name, details.pilot_id, details.agency, id],
-        )?;
-        if let Some(credentials) = credentials {
-            save_credentials(&conn, id, &credentials)?;
-        }
+        in_transaction(&conn, || {
+            former_pilot_store::remember(&conn, &current, &details)?;
+            conn.execute(
+                "UPDATE pilots SET name = ?, pilot_id = ?, agency = ? WHERE id = ?",
+                params![details.name, details.pilot_id, details.agency, id],
+            )?;
+            match &credentials {
+                Some(credentials) => save_credentials(&conn, id, credentials),
+                None => Ok(()),
+            }
+        })?;
         Ok(Pilot {
             id: id.to_owned(),
             details,
@@ -358,6 +383,8 @@ impl Database {
                 if *is_new {
                     insert(&conn, pilot)?;
                 } else {
+                    let current = require(&conn, &pilot.id)?;
+                    former_pilot_store::remember(&conn, &current, &pilot.details)?;
                     conn.execute(
                         "UPDATE pilots SET name = ? WHERE id = ?",
                         params![pilot.details.name, pilot.id],
@@ -385,8 +412,11 @@ impl Database {
         if let Some(&flights) = crew_store::flights_by_pilot(&conn)?.get(id) {
             return Err(DatabaseError::PilotInCrew(flights));
         }
-        conn.execute("DELETE FROM pilots WHERE id = ?", params![id])?;
-        Ok(())
+        in_transaction(&conn, || {
+            former_pilot_store::forget(&conn, id)?;
+            conn.execute("DELETE FROM pilots WHERE id = ?", params![id])?;
+            Ok(())
+        })
     }
 
     /// Set who flew these flights, or nobody. Changes all of them or none.

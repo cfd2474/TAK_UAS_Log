@@ -25,6 +25,8 @@ mod flight_record;
 mod authority_store;
 #[path = "mission_store.rs"]
 mod mission_store;
+#[path = "former_pilot_store.rs"]
+mod former_pilot_store;
 #[path = "pilot_store.rs"]
 mod pilot_store;
 #[path = "risk_store.rs"]
@@ -556,6 +558,7 @@ impl Database {
         Self::migrate_flight_messages_table(&conn)?;
         Self::migrate_keychains_table(&conn)?;
         conn.execute_batch(pilot_store::CREATE_TABLE)?;
+        conn.execute_batch(former_pilot_store::CREATE_TABLE)?;
         equipment_store::prepare_tables(&conn)?;
         conn.execute_batch(defect_store::CREATE_TABLES)?;
         conn.execute_batch(weather_store::CREATE_TABLE)?;
@@ -3489,6 +3492,7 @@ impl Database {
             "defect_events",
             "flight_weather",
             "flight_crew",
+            former_pilot_store::TABLE,
             "flight_mission",
             "flight_authority",
             "flight_risk",
@@ -3564,6 +3568,7 @@ impl Database {
             "flight_detail_samples.parquet",
             "maintenance_logs.parquet",
             "pilots.parquet",
+            "former_pilot_details.parquet",
             "equipment.parquet",
             "defects.parquet",
             "defect_events.parquet",
@@ -3843,6 +3848,13 @@ impl Database {
             if path.exists() {
                 records.restore(&conn, &path)?;
             }
+        }
+
+        // --- Restore pilots' earlier details (may not exist in old backups) ---
+        // Before the pilots, for the same reason.
+        let former_path = temp_dir.join("former_pilot_details.parquet");
+        if former_path.exists() {
+            former_pilot_store::restore(&conn, &former_path)?;
         }
 
         // --- Restore pilots (backward compatible — may not exist in old backups) ---
