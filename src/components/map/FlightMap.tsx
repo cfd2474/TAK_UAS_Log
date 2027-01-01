@@ -833,11 +833,6 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
 
   // Optionally render only the travelled portion of the path while replay is active.
   const tracePathActive = tracePath && replayActive;
-  const displayedTrack = useMemo(() => {
-    if (!tracePathActive || track.length < 2) return track;
-    const maxIdx = Math.max(1, Math.min(track.length - 1, Math.floor(replayProgress * (track.length - 1))));
-    return track.slice(0, maxIdx + 1);
-  }, [tracePathActive, track, replayProgress]);
 
   // Interpolate telemetry at current replay position
   const replayTelemetry = useMemo(() => {
@@ -1601,8 +1596,9 @@ export function FlightMap({ flightId, track, homeLat, homeLon, durationSecs, tel
   }, [showMedia, mediaClusters]);
 
   // Start and end markers
-  const startPoint = displayedTrack.length > 0 ? displayedTrack[0] : undefined;
-  const endPoint = displayedTrack.length > 0 ? displayedTrack[displayedTrack.length - 1] : undefined;
+  // Always the ends of the whole flight, also while the replay draws only part of the path.
+  const startPoint = track.length > 0 ? track[0] : undefined;
+  const endPoint = track.length > 0 ? track[track.length - 1] : undefined;
 
   const handleMapMove = useCallback(
     ({ viewState: nextViewState, originalEvent }: { viewState: typeof viewState; originalEvent?: unknown }) => {

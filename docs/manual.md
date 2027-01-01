@@ -970,7 +970,7 @@ In 3D, slopes are shaded so that gentle hills are easier to see. Ground heights 
 | **Color By** | Change how the flight path is colored (see below) |
 | **Show Aircraft** | Toggle the 3D aircraft marker |
 | **Show Media** | Display photo/video capture points on the path |
-| **Trace path** | Draw the path only up to the current moment during a replay |
+| **Trace path** | Draw the path only up to the current moment during a replay. The **End** marker stays at the landing point |
 | **Tooltip** | Toggle hover information display |
 | **Line Thickness** | Adjust flight path line width (1-5, default 3) |
 

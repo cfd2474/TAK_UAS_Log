@@ -4,6 +4,10 @@ Newest version first. To update, see [Updating](../README.md#updating).
 
 TAK UAS Log is based on Open DroneLog 4.0.0 by Arpan Ghosh and counts on from that number. Its numbers are independent of later Open DroneLog versions. Versions before 4.11.0 were numbered afterwards and cannot be installed separately.
 
+## v4.39.1 — 2027-01-01
+
+- **Fixed:** during a flight replay with **Trace path** on, the **End** marker moved along with the aircraft. It now stays at the landing point.
+
 ## v4.39.0 — 2026-12-30
 
 - **Keep a warning on the flight record:** select a health alert and then **Keep on flight record**. The alert goes away, and its flights show the warning at the top with your note and name until you remove it. See the [manual](../docs/manual.md#keep-a-warning-on-the-flight-record).
